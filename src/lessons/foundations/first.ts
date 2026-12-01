@@ -468,6 +468,31 @@ export const basics: Record<string, Experiment> = {
         },
         {
           title: t(
+            'Try the updated weight on kitten',
+            '用改过的权重再猜 kitten',
+          ),
+          body: t(
+            'The update saw only cat. Run kitten through the same network before and after changing w. Since both words use that weight, the prediction for kitten can change too. The hand-set coordinates determine how much carries over. To find out whether that change helps, we would need actual kitten examples.',
+            '刚才只给模型看了 cat 的答案。换成 kitten，把权重更新前后分别算一次。这两个词共用同一个权重，kitten 的预测也可能跟着变。能借到多少经验取决于给定的坐标。借来的经验好不好，要等看到真实的 kitten 样本才能检验。',
+          ),
+          formula: `w: ${fmt(w)} → ${fmt(m.nextWeight)}　 P(${endings[target]} | the kitten)`,
+          figure: {
+            kind: 'table',
+            head: [
+              t('Input word', '输入词'),
+              t('Chance before', '更新前概率'),
+              t('Chance after', '更新后概率'),
+            ],
+            rows: nouns.map((word, i) => [
+              word,
+              fmt(predict(i, w, 0).p[target]),
+              fmt(predict(i, m.nextWeight, 0).p[target]),
+            ]),
+            highlight: 2,
+          },
+        },
+        {
+          title: t(
             'Let the word learn its own coordinates',
             '让词也能学出自己的坐标',
           ),

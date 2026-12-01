@@ -106,3 +106,29 @@ test('catalog, remedial feedback and reading checks lead back into the existing 
     '一句话怎样进入模型',
   )
 })
+
+test('the same training example changes a shared weight or one embedding row in separate runs', async ({
+  page,
+}) => {
+  await page.goto('/#before-transformer-learning')
+  const steps = page.locator('.nn-steps')
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(page.locator('.playback input')).toHaveValue('2')
+  await page.getByRole('button', { name: 'Pause', exact: true }).click()
+  await steps.getByRole('button', { name: /updated weight on kitten/ }).click()
+  const kitten = page.locator('.nn-table tbody tr').last().locator('td')
+  expect(await kitten.nth(1).innerText()).not.toBe(
+    await kitten.nth(2).innerText(),
+  )
+  await page.getByRole('slider', { name: 'Step size' }).press('Home')
+  expect(await kitten.nth(1).innerText()).toBe(await kitten.nth(2).innerText())
+  await page.getByRole('slider', { name: 'Step size' }).press('ArrowRight')
+  await steps.getByRole('button', { name: /learn its own coordinates/ }).click()
+  const rows = page.locator('.nn-table tbody tr')
+  for (const i of [0, 1, 2]) {
+    const cells = rows.nth(i).locator('td')
+    const changed =
+      (await cells.nth(1).innerText()) !== (await cells.nth(2).innerText())
+    expect(changed).toBe(i === 0)
+  }
+})

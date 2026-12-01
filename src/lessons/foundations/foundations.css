@@ -3,6 +3,10 @@
   --nn-rule: #cdd9d6;
   --nn-paper: #fafcf8;
 }
+.fd-side h2 {
+  word-break: keep-all;
+  text-wrap: balance;
+}
 .fd-side ol {
   margin: 20px 0 0;
 }
