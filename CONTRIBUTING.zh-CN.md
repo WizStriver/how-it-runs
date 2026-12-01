@@ -94,6 +94,8 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
 
 添加多篇系列时，为每篇分配独立、稳定的实验 ID，并登记同一个 `series` ID 和英中双语系列名。目录会按注册顺序把篇目分组。[Transformer 篇目表](src/lessons/transformer/outline.ts)演示了多条路由怎样复用同一个视图和数值模型。
 
+扩展 Nielsen 课程时，在[课程目录](src/lessons/nielsen/catalog.ts)定义双语标题、简介和稳定路由，在相应的 `chN.ts` 中定义计算和分帧。每帧的图、公式与正文共用同一组计算结果。图形和可调参数的类型在[实验接口](src/lessons/nielsen/types.ts)中；第四章的[曲线构造](src/lessons/nielsen/ch4.ts)提供了一个可手算的例子。两份练习索引中的四列表格同时供页面读取，变更时保留离线位置与实验路由，并运行课程测试核对两种语言。[中文练习索引](docs/lessons/nielsen-practice.zh-CN.md)
+
 ## 验证改动
 
 ```sh

@@ -94,6 +94,8 @@ For a larger lesson, move trace generation to a pure function and test it with a
 
 For a multi-part course, give each part its own stable lesson ID and register a shared `series` ID and bilingual name. The catalog groups the parts in registration order. The [Transformer outline](src/lessons/transformer/outline.ts) shows how several routes share a view and a numerical model.
 
+To extend the Nielsen companion, add a bilingual entry to the [book catalog](src/lessons/nielsen/catalog.ts) and define the calculations and frames in its chapter module. Drive the figure, formula and prose from the same computed values. The [unit contract](src/lessons/nielsen/types.ts) describes controls and figure shapes, and the [chapter 4 construction](src/lessons/nielsen/ch4.ts) is a small worked example. The app also reads the four-column practice tables in both languages. Preserve each offline locator and route, then run the course tests to check the translations agree. [Exercise index](docs/lessons/nielsen-practice.md)
+
 ## Check the change
 
 ```sh

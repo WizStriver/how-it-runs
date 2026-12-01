@@ -16,6 +16,7 @@ The site opens in English. Choose **简体中文** in the header to switch the i
 | --- | --- |
 | [How does a vector database find similar items?](docs/lessons/vector-search.md) | Encode a query with a hand-calculable 2D vocabulary. Compare an exact scan of 12 records with a budget-limited search on a fixed, single-layer graph. |
 | [Transformer, step by step](docs/lessons/transformer.md) · 8 lessons | Start with three words and follow a runnable decoder through attention, generation and a training update. Finish by comparing encoder and decoder attention paths. |
+| [Neural Networks and Deep Learning](docs/lessons/nielsen.md) · 26 experiments | Read Michael Nielsen’s book with a trainable digit classifier, a backpropagation trace, a function builder and a convolutional learner. |
 
 Try the vector lesson's default query. With a budget of eight distance calculations, the graph finds **two of the three** true nearest neighbors. Before raising the budget to nine, pause on the last search step: the highlighted edge shows exactly which record the next comparison will recover. Follow the [vector search walkthrough](docs/lessons/vector-search.md) to reproduce the result.
 
@@ -24,6 +25,12 @@ Try the vector lesson's default query. With a budget of eight distance calculati
 First time studying deep learning? Open the **Lesson catalog**, expand **Transformer, step by step**, and start with *How does a sentence enter a model?* Each lesson lets you change one part of the calculation. In the attention lesson, select the first token and predict how many other positions can give it information. Step forward to check your answer. [Course guide and chapter routes](docs/lessons/transformer.md)
 
 ![English causal attention lesson. The selected token mixes the visible values in proportion to their displayed weights.](docs/transformer-attention.webp)
+
+## Neural Networks and Deep Learning
+
+Start with *When does a neuron switch on?* and work through the book’s six chapters and appendix. For a quick preview, open chapter 4’s curve builder, pause on **Build with finite slopes**, and change the number of intervals. Watch where the network’s output departs from the target. Each experiment includes a chapter primer and a prediction to test. [Chapter guide](docs/lessons/nielsen.md) · [Index of the book’s 38 exercise and problem groups](docs/lessons/nielsen-practice.md)
+
+![English function approximation experiment. With five intervals and steepness 70, the green target and orange network output differ by at most about 0.165 on 101 sampled points.](docs/nielsen-approximation.webp)
 
 ## Run locally
 
