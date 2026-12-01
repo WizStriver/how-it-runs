@@ -25,7 +25,9 @@ function InspectSequence({
   const selected = Math.min(position, trail.length - 1)
   return (
     <>
-      <ExperimentFigure fig={{ ...figure, focus: selected }} />
+      <ExperimentFigure
+        fig={{ ...figure, focus: selected, xTicks: figure.x }}
+      />
       <fieldset className="fd-sequence">
         <legend>
           {t('Trace the memory one word at a time', '每读一个词，检查一次记忆')}

@@ -74,6 +74,9 @@ function Curves({ fig }: { fig: Extract<Figure, { kind: 'lines' }> }) {
     dy = ymax - ymin || 1
   const X = (v: number) => 62 + 396 * (xmax === xmin ? 0.5 : (v - xmin) / dx)
   const Y = (v: number) => 187 - 153 * (ymax === ymin ? 0.5 : (v - ymin) / dy)
+  const xTicks =
+    fig.xTicks ??
+    Array.from({ length: xmax === xmin ? 1 : 5 }, (_, i) => xmin + (dx * i) / 4)
   const focused =
     focus !== undefined && focus >= 0 && focus < x.length ? focus : undefined
   return (
@@ -106,8 +109,7 @@ function Curves({ fig }: { fig: Extract<Figure, { kind: 'lines' }> }) {
             </g>
           )
         })}
-        {Array.from({ length: xmax === xmin ? 1 : 5 }, (_, i) => {
-          const v = xmin + (dx * i) / 4
+        {xTicks.map((v, i) => {
           return (
             <g key={i}>
               <line className="rule" x1={X(v)} x2={X(v)} y1="34" y2="187" />
@@ -117,7 +119,7 @@ function Curves({ fig }: { fig: Extract<Figure, { kind: 'lines' }> }) {
                 textAnchor={
                   xmax === xmin
                     ? 'middle'
-                    : i === 4
+                    : i === xTicks.length - 1
                       ? 'end'
                       : i === 0
                         ? 'start'
@@ -237,9 +239,22 @@ function Matrix({ fig }: { fig: Extract<Figure, { kind: 'grid' }> }) {
           className={'nn-matrix' + (dense ? ' dense' : '')}
           aria-label={fig.label}
         >
+          {fig.columnLabels && (
+            <thead>
+              <tr>
+                {fig.rowLabels && <td />}
+                {fig.columnLabels.map((label, i) => (
+                  <th key={i} scope="col">
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+          )}
           <tbody>
             {fig.values.map((row, i) => (
               <tr key={i}>
+                {fig.rowLabels && <th scope="row">{fig.rowLabels[i]}</th>}
                 {row.map((v, j) => {
                   const active = fig.active?.some(
                       ([r, c]) => r === i && c === j,
@@ -272,10 +287,11 @@ function Matrix({ fig }: { fig: Extract<Figure, { kind: 'grid' }> }) {
       </div>
       {!!fig.active?.length && (
         <p className="nn-reading">
-          {t(
-            'Outlined cells participate in this step.',
-            '带边框的格子参与这一步计算。',
-          )}
+          {fig.activeLegend ??
+            t(
+              'Outlined cells participate in this step.',
+              '带边框的格子参与这一步计算。',
+            )}
         </p>
       )}
       {dense && (

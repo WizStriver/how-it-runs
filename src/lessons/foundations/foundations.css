@@ -202,3 +202,13 @@
 .fd-trail button[aria-pressed='true'] {
   border: 2px solid var(--nn-teal);
 }
+
+.fd-book .nn-matrix th {
+  padding: 5px 8px;
+  color: var(--nn-teal);
+  font-size: 13px;
+  text-align: center;
+}
+.fd-book .nn-matrix th[scope='row'] {
+  text-align: end;
+}

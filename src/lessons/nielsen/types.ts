@@ -9,6 +9,7 @@ export type Figure =
       xLabel: string
       yLabel: string
       x: number[]
+      xTicks?: number[]
       series: { name: string; values: number[] }[]
       focus?: number
     }
@@ -16,6 +17,9 @@ export type Figure =
       kind: 'grid'
       label: string
       values: number[][]
+      rowLabels?: string[]
+      columnLabels?: string[]
+      activeLegend?: string
       active?: [number, number][]
     }
   | { kind: 'table'; head: string[]; rows: Scalar[][]; highlight?: number }
