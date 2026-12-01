@@ -46,8 +46,8 @@ const cards = {
   'ch2-matrix-forward': {
     chapter: 2,
     title: [
-      'Vectorized forward pass, cost assumptions & Hadamard product',
-      '矩阵正传、代价两假设与 Hadamard 乘积',
+      'How does a layer compute all its outputs at once?',
+      '一层神经元怎样一次算出所有输出？',
     ],
     intro: [
       'Pack layer inputs into matrices, examine the two rules a cost function needs for backpropagation, and isolate elementwise multiplication.',
@@ -57,8 +57,8 @@ const cards = {
   'ch2-bp-equations': {
     chapter: 2,
     title: [
-      'The four fundamental equations (BP1–BP4)',
-      '反向传播四大基本方程（BP1–BP4）',
+      'How does one error tell each weight what to change?',
+      '一次预测误差怎样分到每个权重？',
     ],
     intro: [
       'Compute δ at the output and hidden layers, turn δ into bias and weight gradients, and verify every derivative against finite differences.',
@@ -68,8 +68,8 @@ const cards = {
   'ch2-minibatch-step': {
     chapter: 2,
     title: [
-      'Mini-batch backpropagation & one SGD step',
-      '小批量反向传播算法与单步梯度更新',
+      'How do several examples share one update?',
+      '多个样本怎样共同决定一次更新？',
     ],
     intro: [
       'Run the full loop over a mini-batch, compare sample-by-sample updates with matrix batching, and watch five gradient steps reduce the cost.',
@@ -79,8 +79,8 @@ const cards = {
   'ch2-speed-big-picture': {
     chapter: 2,
     title: [
-      'Why backprop is fast & computational-graph big picture',
-      '反向传播的效率来源与计算图全局视角',
+      'What work does backpropagation reuse?',
+      '反向传播究竟省去了哪些重复计算？',
     ],
     intro: [
       'Measure why finite differences collapse at scale, then trace a single weight perturbation through every intermediate node in the graph.',
@@ -90,8 +90,8 @@ const cards = {
   'ch3-cross-entropy-softmax': {
     chapter: 3,
     title: [
-      'Cross-entropy cost, neuron saturation & Softmax',
-      '交叉熵代价、神经元饱和与 Softmax',
+      'Why can a confidently wrong neuron learn slowly?',
+      '一个自信却答错的神经元，为什么会学得很慢？',
     ],
     intro: [
       'Escape flat sigmoid plateaus where wrong predictions learn slowly, trace entropy surprise, and normalize multi-class outputs with Softmax.',
@@ -101,8 +101,8 @@ const cards = {
   'ch3-overfitting-l1-l2': {
     chapter: 3,
     title: [
-      'Overfitting, L2 weight decay & L1 sparsity',
-      '过拟合、L2 权重衰减与 L1 稀疏惩罚',
+      'When does a closer fit make worse predictions?',
+      '训练集拟合得更好，预测为什么反而变差？',
     ],
     intro: [
       'Fit a high-degree curve to 8 noisy points, watch validation error separate from training error, and contrast how L2 and L1 shrink parameters.',
@@ -112,8 +112,8 @@ const cards = {
   'ch3-dropout-augmentation': {
     chapter: 3,
     title: [
-      'Dropout ensembles & dataset augmentation',
-      'Dropout 随机失活与训练数据扩充',
+      'What changes when training hides some neurons?',
+      '训练时暂时关掉一些神经元，会发生什么？',
     ],
     intro: [
       'Turn off hidden units during training to average many sub-networks, verify test-time weight scaling by p, and measure how synthetic data beats overfitting.',
@@ -123,8 +123,8 @@ const cards = {
   'ch3-weight-init': {
     chapter: 3,
     title: [
-      'Weight initialization: 1/√n_in prevents saturation',
-      '权重初始化：用 1/√n_in 避开早期饱和停滞',
+      'How large should the starting weights be?',
+      '网络刚开始学习时，权重应该多大？',
     ],
     intro: [
       'Compare naive N(0, 1) initialization against 1/√n_in scaling as fan-in grows, count saturated tails (|z| > 4), and track the first 20 training epochs.',
@@ -134,8 +134,8 @@ const cards = {
   'ch3-hyperparams-splits': {
     chapter: 3,
     title: [
-      'Tuning hyper-parameters: η, early stopping & splits',
-      '超参数调优：学习率、早停与三集划分',
+      'How do you choose a learning rate and when to stop?',
+      '怎样选学习率，又该什么时候停止训练？',
     ],
     intro: [
       'Bracket a stable learning rate, enforce validation-only early stopping without peeking at the test set, and trade mini-batch noise against throughput.',
@@ -145,8 +145,8 @@ const cards = {
   'ch3-momentum-neurons-stories': {
     chapter: 3,
     title: [
-      'Momentum, Hessian curvature, activations & stories',
-      '动量、Hessian 曲率、其他激活函数与经验反思',
+      'What helps an optimizer move through a narrow valley?',
+      '误差曲面像一条窄谷时，怎样让优化走得更稳？',
     ],
     intro: [
       'Speed across narrow ravines with momentum instead of inverting giant Hessians, compare sigmoid vs tanh vs ReLU derivatives, and separate heuristic stories from empirical tests.',
@@ -189,8 +189,8 @@ const cards = {
   'ch5-vanishing-exploding': {
     chapter: 5,
     title: [
-      'Vanishing & exploding gradients along a deep chain',
-      '深层链式反传中的梯度消失与梯度爆炸',
+      'Why can a gradient disappear or explode?',
+      '为什么梯度穿过多层后会消失或爆炸？',
     ],
     intro: [
       'Multiply w · σ′(z_l) backward through L layers and watch how weights, bias saturation, and depth conspire to crush or blow up early-layer learning.',
@@ -200,8 +200,8 @@ const cards = {
   'ch5-wide-matrix-products': {
     chapter: 5,
     title: [
-      'Wide networks: matrix products & unstable directions',
-      '宽网络中的矩阵连乘与不稳定的方向放大',
+      'Can the same layers amplify one direction and erase another?',
+      '同一组网络层能放大一个方向，却削弱另一个吗？',
     ],
     intro: [
       'Extend the scalar chain to 2-neuron-wide layers, inspect the backward Jacobian matrix product, and watch orthogonal error directions diverge across depth.',
@@ -211,8 +211,8 @@ const cards = {
   'ch5-other-obstacles': {
     chapter: 5,
     title: [
-      'Other obstacles: activation saturation, init & momentum',
-      '深度训练的其他障碍：激活饱和、初始化与动量配合',
+      'How do activation, initialization and momentum interact?',
+      '激活函数、初始化与动量怎样共同影响学习？',
     ],
     intro: [
       'Explore the companion obstacles highlighted at the end of Chapter 5: sigmoid final-hidden-layer saturation (Glorot & Bengio 2010) and initialization × momentum sensitivity (Sutskever et al. 2013).',
