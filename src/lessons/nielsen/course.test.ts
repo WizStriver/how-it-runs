@@ -39,6 +39,16 @@ function numericState(f: Figure): number[] {
   }
 }
 function presets(u: Unit) {
+  for (const knob of u.controls) {
+    assert.ok(knob.initial >= knob.min && knob.initial <= knob.max, u.slug)
+    for (const value of [knob.initial, knob.max]) {
+      const ticks = (value - knob.min) / knob.step
+      assert.ok(
+        Math.abs(ticks - Math.round(ticks)) < 1e-8,
+        u.slug + ' / ' + knob.label[0],
+      )
+    }
+  }
   const defaults = u.controls.map((k) => k.initial)
   return [
     defaults,

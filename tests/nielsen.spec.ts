@@ -75,3 +75,29 @@ test('book catalog, source practice, reversible controls and mobile chapter jump
   await page.goBack()
   await expect(page).toHaveURL(/#nielsen-convolution$/)
 })
+
+test('backprop arrows, tabular decimals and focused curve values remain legible on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#nielsen-ch2-bp-equations')
+  await page.locator('.nn-steps button').nth(1).click()
+  const arrows = page.locator('.nn-network line[marker-end]')
+  expect(await arrows.count()).toBe(2)
+  for (const edge of await arrows.all()) {
+    expect(Number(await edge.getAttribute('x1'))).toBeGreaterThan(
+      Number(await edge.getAttribute('x2')),
+    )
+  }
+  await page.locator('.nn-steps button').nth(2).click()
+  const cells = page.locator('.nn-table td.nn-number')
+  expect(await cells.count()).toBeGreaterThan(0)
+  await expect(cells.first()).toHaveCSS('white-space', 'nowrap')
+  await page.goto('/#nielsen-ch5-vanishing-exploding')
+  await page.locator('.nn-steps button').last().click()
+  await expect(page.locator('.nn-readout span').first()).toContainText('=')
+  await expect(page.locator('.nn-readout span').nth(1)).toContainText('·')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  )
+})

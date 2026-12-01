@@ -480,7 +480,7 @@ const dropoutControls: Knob[] = [
     label: ['Input noise', '输入扰动强度'],
     min: 0,
     max: 0.6,
-    step: 0.1,
+    step: 0.05,
     initial: 0.25,
   },
 ]

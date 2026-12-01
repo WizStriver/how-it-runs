@@ -42,7 +42,15 @@ function DataTable({
           {rows.map((row, i) => (
             <tr key={i} className={i === highlight ? 'chosen' : ''}>
               {row.map((cell, j) => (
-                <td key={j}>
+                <td
+                  key={j}
+                  className={
+                    typeof cell === 'number' ||
+                    /^[-+−]?\d[.,\d]*(?:e[+-]?\d+)?%?$/.test(String(cell))
+                      ? 'nn-number'
+                      : undefined
+                  }
+                >
                   {typeof cell === 'number' ? numberLabel(cell) : cell}
                 </td>
               ))}
@@ -103,7 +111,19 @@ function Curves({ fig }: { fig: Extract<Figure, { kind: 'lines' }> }) {
           return (
             <g key={i}>
               <line className="rule" x1={X(v)} x2={X(v)} y1="34" y2="187" />
-              <text x={X(v)} y="203" textAnchor="middle">
+              <text
+                x={X(v)}
+                y="203"
+                textAnchor={
+                  xmax === xmin
+                    ? 'middle'
+                    : i === 4
+                      ? 'end'
+                      : i === 0
+                        ? 'start'
+                        : 'middle'
+                }
+              >
                 {numberLabel(v)}
               </text>
             </g>
@@ -147,11 +167,16 @@ function Curves({ fig }: { fig: Extract<Figure, { kind: 'lines' }> }) {
         </text>
       </svg>
       {focused !== undefined && (
-        <p className="nn-reading">
-          {fig.xLabel} = {numberLabel(x[focused])}　
-          {series
-            .map((s) => s.name + ' = ' + numberLabel(s.values[focused]))
-            .join('　')}
+        <p className="nn-reading nn-readout">
+          <span>
+            {fig.xLabel} = {numberLabel(x[focused])}
+          </span>
+          {series.map((line, i) => (
+            <span key={i}>
+              {' · '}
+              {line.name} = {numberLabel(line.values[focused])}
+            </span>
+          ))}
         </p>
       )}
       <details className="nn-data">
@@ -369,7 +394,10 @@ function Network({ fig }: { fig: Extract<Figure, { kind: 'network' }> }) {
                 x={X(l)}
                 y={Y(l, j) + 3.5}
                 textAnchor="middle"
-                style={{ fill: l === fig.activeLayer ? 'white' : undefined }}
+                style={{
+                  fill: l === fig.activeLayer ? 'white' : undefined,
+                  fontSize: Math.min(9, 43 / numberLabel(v).length),
+                }}
               >
                 {numberLabel(v)}
               </text>

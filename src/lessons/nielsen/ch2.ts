@@ -337,7 +337,7 @@ const minibatchControls: Knob[] = [
     label: ['Hidden weight w²₁₁', '隐藏层权重 w²₁₁'],
     min: -2,
     max: 2,
-    step: 0.25,
+    step: 0.05,
     initial: 0.8,
   },
 ]
@@ -682,7 +682,7 @@ export const ch2: Unit[] = [
         {
           title: t('Chain-rule proof summary', '链式法则推导链条总览'),
           body: t(
-            'Defining δ^l_j ≡ ∂C/∂z^l_j turns every gradient into a single local chain: ∂z^l_j/∂b^l_j = 1 gives BP3, ∂z^l_j/∂w^l_{jk} = a^{l-1}_k gives BP4, and summing over downstream neurons z^{l+1}_m gives BP2.',
+            'Define δ as the cost derivative with respect to a neuron’s weighted input z. Locally, ∂z/∂b = 1 gives BP3. For a weight on an incoming edge, ∂z/∂w is the activation on that edge, giving BP4. Adding contributions from all downstream paths gives BP2.',
             '把 δ^l_j 定义为 ∂C/∂z^l_j 后，四条公式均由多变量链式法则直接得出：对偏置求导得 1（BP3），对权重求导得上游激活（BP4），对下一层全部分支求和得 BP2。',
           ),
           formula: t(

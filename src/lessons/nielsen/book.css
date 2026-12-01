@@ -210,7 +210,7 @@
   border-collapse: collapse;
   background: #fffdf9;
   font: 13px/1.45 var(--mono);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .nn-table th,
 .nn-table td {
@@ -554,4 +554,13 @@
   .nn-signal {
     display: none;
   }
+}
+
+.nn-table td.nn-number {
+  white-space: nowrap;
+}
+.nn-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
 }

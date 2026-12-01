@@ -241,8 +241,8 @@ export const ch4: Unit[] = [
         {
           title: t('Stagger the boundaries', '把几组边界错开'),
           body: t(
-            'Build three grids with displaced boundaries and average their contributions before the final sigmoid. With narrow transition windows, their worst edge effects occur at different positions. Compare the error traces. Existence of approximating weights says nothing about how easily SGD finds them.',
-            '将三套网格的边界错开，在输出 sigmoid 之前平均它们的贡献。过渡窗口足够窄时，最严重的边界偏差出现在不同位置。对照两条误差曲线。知道权重存在，还需要另外解释 SGD 能否找到它。',
+            'Build three grids with displaced boundaries and average their contributions before the final sigmoid. With narrow transition windows, their worst edge effects occur at different positions. Compare the error traces. With 14 intervals and steepness 70 the three-grid maximum is slightly higher. Existence of approximating weights says nothing about how easily SGD finds them.',
+            '将三套网格的边界错开，在输出 sigmoid 之前平均它们的贡献。过渡窗口足够窄时，最严重的边界偏差出现在不同位置。对照两条误差曲线。设 14 个区间、陡度 70 时，三组错位的最大采样误差反而略高。知道权重存在，还需要另外解释 SGD 能否找到它。',
           ),
           formula: `max₁ = ${n(Math.max(...err(predicted)))}  ·  max₃ = ${n(Math.max(...err(shifted)))}`,
           figure: {
