@@ -10,6 +10,11 @@ import {
   courseName as bookName,
   routeFor as bookRoute,
 } from './nielsen/catalog'
+import {
+  outline as foundations,
+  courseName as foundationsName,
+  routeFor as foundationRoute,
+} from './foundations/catalog'
 import type { Locale } from '../i18n/locale'
 
 export interface LessonInfo {
@@ -27,6 +32,7 @@ export interface RegisteredLesson {
 }
 const TransformerView = lazy(() => import('./transformer/Lesson'))
 
+const FoundationsView = lazy(() => import('./foundations/Lesson'))
 const BookView = lazy(() => import('./nielsen/Lesson'))
 
 export const lessons: RegisteredLesson[] = [
@@ -50,6 +56,22 @@ export const lessons: RegisteredLesson[] = [
     },
     View: lazy(() => import('./vector/Lesson')),
   },
+  ...foundations.map((entry): RegisteredLesson => {
+    function copy(i: 0 | 1) {
+      return {
+        category: i === 0 ? 'Deep learning foundations' : '深度学习基础',
+        topic: entry.short[i],
+        title: entry.title[i],
+        summary: entry.intro[i],
+      }
+    }
+    return {
+      id: foundationRoute(entry.slug),
+      series: { id: 'foundations', name: foundationsName },
+      copy: { en: copy(0), 'zh-CN': copy(1) },
+      View: FoundationsView,
+    }
+  }),
   ...outline.map((chapter): RegisteredLesson => {
     function description(locale: Locale) {
       return {

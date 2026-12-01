@@ -147,6 +147,16 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
         </div>
         <h1>{lesson.title}</h1>
         <p className="tf-intro">{lesson.summary}</p>
+        {part === 0 && (
+          <p className="tf-prerequisite">
+            <a href="#before-transformer-examples">
+              {t(
+                'New to deep learning? Start with seven prerequisite experiments →',
+                '第一次接触深度学习？从七篇前置实验开始 →',
+              )}
+            </a>
+          </p>
+        )}
         <div className="tf-workbench">
           <section
             className="tf-lab"

@@ -816,3 +816,14 @@
     min-width: 0;
   }
 }
+
+.tf-prerequisite {
+  margin: -6px 0 18px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.tf-prerequisite a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
