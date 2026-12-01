@@ -239,3 +239,24 @@ select {
     gap: 5px;
   }
 }
+
+.catalog-series {
+  border-top: 1px solid var(--line);
+}
+.catalog-series summary {
+  cursor: pointer;
+  padding: 18px 0;
+  color: var(--green);
+}
+.catalog-series summary small {
+  margin-left: 10px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.catalog-series .catalog-item {
+  padding: 12px 4px;
+}
+.catalog-item[aria-current='page'] strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

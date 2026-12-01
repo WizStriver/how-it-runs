@@ -7,7 +7,11 @@ import {
   type ReactNode,
 } from 'react'
 import { useLanguage } from './i18n/Language'
-import { lessons } from './lessons/registry'
+import {
+  catalogGroups,
+  lessons,
+  type RegisteredLesson,
+} from './lessons/registry'
 import { Icon } from './ui/Icon'
 import './base.css'
 
@@ -52,7 +56,11 @@ export function App() {
   const catalog = useRef<HTMLDialogElement>(null)
   const lesson = lessons.find((item) => item.id === id)
   useEffect(() => {
-    const change = () => setId(readLessonId())
+    const change = () => {
+      setId(readLessonId())
+      document.getElementById('main-content')?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
@@ -72,6 +80,27 @@ export function App() {
           ),
       )
   }, [lesson, locale, t])
+  function catalogLink(item: RegisteredLesson, i: number) {
+    return (
+      <a
+        className="catalog-item"
+        key={item.id}
+        href={'#' + item.id}
+        aria-current={item.id === id ? 'page' : undefined}
+        onClick={() => catalog.current?.close()}
+      >
+        <span className="catalog-no">{String(i + 1).padStart(2, '0')}</span>
+        <span>
+          <small>
+            {item.copy[locale].category} / {item.copy[locale].topic}
+          </small>
+          <strong>{item.copy[locale].title}</strong>
+          <span>{item.copy[locale].summary}</span>
+        </span>
+        <Icon name="arrow" />
+      </a>
+    )
+  }
   return (
     <>
       <a
@@ -167,24 +196,21 @@ export function App() {
             <Icon name="close" />
           </button>
         </div>
-        {lessons.map((item, i) => (
-          <a
-            className="catalog-item"
-            key={item.id}
-            href={'#' + item.id}
-            onClick={() => catalog.current?.close()}
-          >
-            <span className="catalog-no">{String(i + 1).padStart(2, '0')}</span>
-            <span>
-              <small>
-                {item.copy[locale].category} / {item.copy[locale].topic}
-              </small>
-              <strong>{item.copy[locale].title}</strong>
-              <span>{item.copy[locale].summary}</span>
-            </span>
-            <Icon name="arrow" />
-          </a>
-        ))}
+        {Array.from(catalogGroups, ([key, group], i) => {
+          const series = group[0].series
+          if (!series) return catalogLink(group[0], i)
+          return (
+            <details key={key} className="catalog-series">
+              <summary>
+                <strong>{series.name[locale]}</strong>
+                <small>
+                  {group.length} {t('lessons', '篇实验')}
+                </small>
+              </summary>
+              {group.map(catalogLink)}
+            </details>
+          )
+        })}
       </dialog>
     </>
   )

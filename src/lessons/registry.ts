@@ -1,4 +1,10 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
+import {
+  courseName,
+  outline,
+  routeFor,
+  type Bilingual,
+} from './transformer/outline'
 import type { Locale } from '../i18n/locale'
 
 export interface LessonInfo {
@@ -8,11 +14,14 @@ export interface LessonInfo {
   title: string
   summary: string
 }
-interface RegisteredLesson {
+export interface RegisteredLesson {
+  series?: { id: string; name: Bilingual }
   id: string
   copy: Record<Locale, Omit<LessonInfo, 'id'>>
   View: LazyExoticComponent<ComponentType<{ lesson: LessonInfo }>>
 }
+const TransformerView = lazy(() => import('./transformer/Lesson'))
+
 export const lessons: RegisteredLesson[] = [
   {
     id: 'vector-search',
@@ -34,4 +43,28 @@ export const lessons: RegisteredLesson[] = [
     },
     View: lazy(() => import('./vector/Lesson')),
   },
+  ...outline.map((chapter): RegisteredLesson => {
+    function description(locale: Locale) {
+      return {
+        category: locale === 'en' ? 'Deep learning' : '深度学习',
+        topic: chapter.short[locale],
+        title: chapter.title[locale],
+        summary: chapter.intro[locale],
+      }
+    }
+    return {
+      id: routeFor(chapter.slug),
+      series: { id: 'transformer', name: courseName },
+      copy: { en: description('en'), 'zh-CN': description('zh-CN') },
+      View: TransformerView,
+    }
+  }),
 ]
+
+export const catalogGroups = new Map<string, RegisteredLesson[]>()
+for (const lesson of lessons) {
+  const key = lesson.series?.id ?? lesson.id
+  const group = catalogGroups.get(key)
+  if (group) group.push(lesson)
+  else catalogGroups.set(key, [lesson])
+}
