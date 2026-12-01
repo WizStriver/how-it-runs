@@ -35,6 +35,7 @@
 
 - 损失怎样改变前面一层的权重？[Rumelhart、Hinton 与 Williams，1986](https://www.cs.toronto.edu/~hinton/absps/naturebp.pdf)
 - 按次序读入信息时，上下文怎样逐步累积？[Elman，1990](https://doi.org/10.1207/s15516709cog1402_1)
+- 循环网络的遗忘门怎样选择保留多少旧记忆？[Gers、Schmidhuber 与 Cummins，2000](https://doi.org/10.1162/089976600300015015)
 - 为什么可以同时学词的坐标和下一个词的概率？[Bengio 等，2003](https://www.jmlr.org/papers/v3/bengio03a.html)
 - 解码器怎样凭一份定长表示生成序列？[Sutskever、Vinyals 与 Le，2014](https://arxiv.org/abs/1409.3215)
 - 循环解码器每次写词时，怎样重新取用不同的原文位置？[Bahdanau、Cho 与 Bengio，2014 年预印本](https://arxiv.org/abs/1409.0473)

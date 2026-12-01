@@ -13,9 +13,50 @@ import '../nielsen/book.css'
 import './foundations.css'
 
 const experiments: Record<string, Experiment> = { ...basics, ...historyLessons }
+function InspectSequence({
+  figure,
+  trail,
+}: {
+  figure: Extract<Frame['figure'], { kind: 'lines' }>
+  trail: NonNullable<Frame['trail']>
+}) {
+  const { t } = useLanguage()
+  const [position, setPosition] = useState(0)
+  const selected = Math.min(position, trail.length - 1)
+  return (
+    <>
+      <ExperimentFigure fig={{ ...figure, focus: selected }} />
+      <fieldset className="fd-sequence">
+        <legend>
+          {t('Trace the memory one word at a time', '每读一个词，检查一次记忆')}
+        </legend>
+        <div className="fd-trail">
+          {trail.map((item, i) => (
+            <button
+              key={i}
+              aria-pressed={i === selected}
+              onClick={() => setPosition(i)}
+            >
+              <small>{i === 0 ? t('Start', '起点') : item.label}</small>
+              <b>{item.value}</b>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </>
+  )
+}
+
 function Scene({ frame }: { frame: Frame }) {
   const { t } = useLanguage()
   const { figure, sampleView } = frame
+  if (
+    figure.kind === 'lines' &&
+    frame.trail?.length === figure.x.length &&
+    frame.trail.length > 0
+  ) {
+    return <InspectSequence figure={figure} trail={frame.trail} />
+  }
   return (
     <>
       {sampleView && figure.kind === 'table' ? (
@@ -207,6 +248,14 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
             {t('Reading notation', '读论文里的记号')} · {t(...note.term)}
           </summary>
           <p>{t(...note.text)}</p>
+          {note.example && <p>{t(...note.example)}</p>}
+          {note.source && (
+            <p>
+              <a href={note.source.url}>
+                {t('Original research', '原始研究')} · {note.source.name} ↗
+              </a>
+            </p>
+          )}
         </details>
         {index === outline.length - 1 && <ReadingCheck />}
         <nav

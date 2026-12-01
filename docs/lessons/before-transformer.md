@@ -35,6 +35,7 @@ The teaching models use fixed, inspectable numbers. The papers below show how re
 
 - How can one loss change an earlier weight? [Rumelhart, Hinton & Williams, 1986](https://www.cs.toronto.edu/~hinton/absps/naturebp.pdf)
 - How can context accumulate as inputs arrive? [Elman, 1990](https://doi.org/10.1207/s15516709cog1402_1)
+- How can a recurrent memory cell choose how much to retain? [Gers, Schmidhuber & Cummins, 2000](https://doi.org/10.1162/089976600300015015)
 - Why learn word coordinates and next-word probabilities together? [Bengio et al., 2003](https://www.jmlr.org/papers/v3/bengio03a.html)
 - What can a decoder do with a fixed-length representation? [Sutskever, Vinyals & Le, 2014](https://arxiv.org/abs/1409.3215)
 - How can a recurrent decoder consult different source positions at each step? [Bahdanau, Cho & Bengio, 2014 preprint](https://arxiv.org/abs/1409.0473)

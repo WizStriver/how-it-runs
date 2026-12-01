@@ -93,13 +93,15 @@
   margin: 0;
   padding: 0;
 }
-.fd-trail li {
+.fd-trail li,
+.fd-trail button {
   flex: 1 1 85px;
   padding: 8px 10px;
   border-top: 2px solid #70a698;
   background: #edf4ee;
 }
-.fd-trail li:last-child {
+.fd-trail li:last-child,
+.fd-trail button[aria-pressed='true'] {
   background: #dcece8;
 }
 .fd-trail small,
@@ -179,4 +181,24 @@
   .fd-book .nn-work {
     grid-template-columns: minmax(0, 1.3fr) minmax(265px, 1fr);
   }
+}
+
+.fd-sequence {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fd-sequence legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.fd-trail button {
+  text-align: start;
+  border: 1px solid var(--nn-rule);
+  cursor: pointer;
+}
+.fd-trail button[aria-pressed='true'] {
+  border: 2px solid var(--nn-teal);
 }

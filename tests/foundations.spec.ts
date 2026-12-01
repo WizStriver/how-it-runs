@@ -132,3 +132,27 @@ test('the same training example changes a shared weight or one embedding row in 
     expect(changed).toBe(i === 0)
   }
 })
+
+test('a reader can follow one source word at a time in both recurrent traces', async ({
+  page,
+}) => {
+  for (const [unit, frame] of [
+    ['recurrent', 1],
+    ['translation', 0],
+  ] as const) {
+    await page.goto('/#' + routeFor(unit))
+    await page.locator('.nn-steps button').nth(frame).click()
+    const states = page.locator('.fd-sequence button')
+    await expect(states.first()).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.nn-readout span').first()).toContainText('= 0')
+    await states.nth(1).click()
+    await expect(states.nth(1)).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.nn-readout span').first()).toContainText('= 1')
+    await page.locator('.language-switch').click()
+    await expect(states.nth(1)).toHaveAttribute('aria-pressed', 'true')
+    await states.last().click()
+    await expect(page.locator('.nn-readout span').first()).toContainText(
+      '= ' + String((await states.count()) - 1),
+    )
+  }
+})

@@ -1,5 +1,11 @@
 import type { Pair } from './types'
-export const readingNotes: Record<string, { term: Pair; text: Pair }> = {
+interface ReadingNote {
+  term: Pair
+  text: Pair
+  example?: Pair
+  source?: { name: string; url: string }
+}
+export const readingNotes: Record<string, ReadingNote> = {
   examples: {
     term: ['Conditional probability', '条件概率'],
     text: [
@@ -8,6 +14,10 @@ export const readingNotes: Record<string, { term: Pair; text: Pair }> = {
     ],
   },
   coordinates: {
+    source: {
+      name: 'Bengio et al. (2003)',
+      url: 'https://www.jmlr.org/papers/v3/bengio03a.html',
+    },
     term: ['Shape, length and transpose', '形状、维数与转置'],
     text: [
       'A single number is a scalar. A list of d numbers is a vector of dimension d. Put n word vectors in rows and the shape is n × d. A superscript T means transpose: exchange rows and columns. A 3 × 2 table becomes 2 × 3, with the same six entries.',
@@ -22,6 +32,10 @@ export const readingNotes: Record<string, { term: Pair; text: Pair }> = {
     ],
   },
   learning: {
+    source: {
+      name: 'Rumelhart, Hinton & Williams (1986)',
+      url: 'https://www.cs.toronto.edu/~hinton/absps/naturebp.pdf',
+    },
     term: ['Gradient and training objective', '梯度与训练目标'],
     text: [
       '∂C/∂w is the local slope of loss C when one weight w changes and the others stay fixed. The list of these slopes for all parameters is the gradient. Training usually averages losses over many examples. Accuracy counts correct top guesses and can stay flat while the probabilities improve.',
@@ -29,6 +43,14 @@ export const readingNotes: Record<string, { term: Pair; text: Pair }> = {
     ],
   },
   recurrent: {
+    source: {
+      name: 'Gers, Schmidhuber & Cummins (2000)',
+      url: 'https://doi.org/10.1162/089976600300015015',
+    },
+    example: [
+      'Some early translators used long short-term memory (LSTM), a recurrent network with a separate memory cell. A forget gate sets the fraction of old memory to carry forward. Suppose the cell starts at 1, the model writes nothing new and the gate passes 0.9 at each step. After three steps 0.9 × 0.9 × 0.9 = 0.729 remains. A learned gate can keep different fractions at different steps. The next state still needs the previous one.',
+      '有些早期翻译器使用长短期记忆网络（LSTM）。它在循环网络里单独留出记忆单元，用遗忘门决定保留旧记忆的多少。假设起始值为 1，不写入新内容，每步保留九成。三步后还剩 0.9 × 0.9 × 0.9 = 0.729。学出来的门可以在不同步保留不同份额，计算下一步时依然需要上一步的状态。',
+    ],
     term: ['Time index and sequential work', '时间下标与顺序计算'],
     text: [
       'hₜ means the memory after the t-th word, hₜ₋₁ the memory just before it. If each step needs its predecessor’s output, reading n words creates n dependent updates. Running multiple sentences together still leaves that dependency within each sentence.',
@@ -36,6 +58,10 @@ export const readingNotes: Record<string, { term: Pair; text: Pair }> = {
     ],
   },
   translation: {
+    source: {
+      name: 'Sutskever, Vinyals & Le (2014)',
+      url: 'https://arxiv.org/abs/1409.3215',
+    },
     term: ['Source, target and decoding', '源序列、目标序列与解码'],
     text: [
       'The source is the sentence supplied to a translation system. The target is a reference translation. “Autoregressive” means that what the decoder has already written becomes input for its next decision. Different output lengths are possible when the decoder can choose an end symbol.',
@@ -43,6 +69,10 @@ export const readingNotes: Record<string, { term: Pair; text: Pair }> = {
     ],
   },
   alignment: {
+    source: {
+      name: 'Bahdanau, Cho & Bengio (2014)',
+      url: 'https://arxiv.org/abs/1409.0473',
+    },
     term: ['Read a weighted sum', '读懂加权和'],
     text: [
       'In cₜ = Σᵢ αₜᵢ hᵢ, i ranges over source positions and t identifies the word being written. For this t, take each saved source vector hᵢ, multiply every coordinate by its share αₜᵢ, then add coordinate by coordinate. The resulting cₜ has the same dimension as one source vector.',
