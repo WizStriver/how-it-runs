@@ -247,29 +247,31 @@ export function obstaclesSimulation(
   finalLossGood: number
   finalLossPoor: number
 } {
-  // 4-layer propagation starting from representative activation x0 = 0.8
-  // Sigmoid has positive output in [0.5, 1] for positive weights + shift, pushing later hidden layers toward saturation.
+  // Transparent 4-layer scalar proxy chain evaluated over a balanced 12-point signed grid in [-1.1, 1.1]
+  const inputs = [-1.1, -0.9, -0.7, -0.5, -0.3, -0.1, 0.1, 0.3, 0.5, 0.7, 0.9, 1.1]
   const layerDerivs: number[] = []
   const layerSignalStd: number[] = []
-  const wEff = kind === 'sigmoid' ? 2.4 * initScale : initScale
-  const biasShift = kind === 'sigmoid' ? 0.6 : 0.0
+  const bias = kind === 'sigmoid' ? 0.25 : 0.0
 
-  let a = 0.8
-  let varSignal = 1.0
+  let curActs = [...inputs]
   for (let l = 0; l < 4; l += 1) {
-    const z = wEff * a + biasShift * (l + 1) * 0.45
-    const act = activate(z, kind)
-    layerDerivs.push(n(act.deriv, 4))
-    varSignal =
-      varSignal *
-      (kind === 'sigmoid' ? Math.max(0.05, act.deriv * wEff * 2.2) : initScale)
-    layerSignalStd.push(
-      n(Math.min(10, Math.sqrt(Math.max(1e-6, varSignal))), 3),
-    )
-    a = act.a
+    const nextActs: number[] = []
+    let derivSum = 0
+    for (const x of curActs) {
+      const z = initScale * x + bias
+      const res = activate(z, kind)
+      nextActs.push(res.a)
+      derivSum += res.deriv
+    }
+    const meanAct = nextActs.reduce((s, v) => s + v, 0) / nextActs.length
+    const variance =
+      nextActs.reduce((s, v) => s + (v - meanAct) ** 2, 0) / nextActs.length
+    layerDerivs.push(n(derivSum / nextActs.length, 4))
+    layerSignalStd.push(n(Math.min(10, Math.sqrt(variance)), 3))
+    curActs = nextActs
   }
 
-  // Real 30-step optimization of coupled 4-layer scalar deep net toward target y = 0.25
+  // Coupled 4-layer scalar proxy optimization toward target y = 0.25
   const runDeepOpt = (scale: number, momentum: number) => {
     const w = [scale, scale, scale, scale]
     const v = [0, 0, 0, 0]
@@ -277,13 +279,11 @@ export function obstaclesSimulation(
     const checkpoints: number[] = []
     const forwardLoss = () => {
       let cur = 0.9
-      const zs: number[] = []
       const acts: number[] = [cur]
       const ds: number[] = []
       for (let l = 0; l < 4; l += 1) {
         const z = w[l] * cur + (kind === 'sigmoid' ? 0.5 : 0)
         const res = activate(z, kind)
-        zs.push(z)
         ds.push(res.deriv)
         acts.push(res.a)
         cur = res.a
@@ -443,6 +443,16 @@ export const ch5: Unit[] = [
       })
 
       const isExploding = res.ratioLayer1ToLast > 1.05
+      const ratioStr =
+        res.ratioLayer1ToLast >= 1e-3
+          ? String(n(res.ratioLayer1ToLast, 4))
+          : res.ratioLayer1ToLast.toExponential(2)
+      const regimeHintEn = isExploding
+        ? 'When |∂C/∂b₁| exceeds the output layer by orders of magnitude, shallow layers blow up or oscillate wildly.'
+        : 'Missing orders of magnitude mean early weights crawl or freeze while deeper layers still move.'
+      const regimeHintZh = isExploding
+        ? '浅层梯度远超末层几个数量级时，靠前的层极易剧烈震荡甚至溢出。'
+        : '浅层落后末层几个数量级时，靠前隐藏层几乎学不动，而末层仍在更新。'
 
       return [
         {
@@ -454,7 +464,10 @@ export const ch5: Unit[] = [
             `At w = ${n(w, 1)}, b = ${n(b, 1)}, Layer 1 gets z₁ = ${n(res.layers[0].z, 2)} (σ′ = ${n(res.layers[0].sp, 4)}) while output Layer ${depth} sees z_${depth} = ${n(res.layers[depth - 1].z, 2)} (σ′ = ${n(res.layers[depth - 1].sp, 4)}). Notice how b ≈ 0 with large w saturates σ′ toward 0.`,
             `在 w = ${n(w, 1)}、b = ${n(b, 1)} 时，第 1 层 z₁ = ${n(res.layers[0].z, 2)}（σ′ = ${n(res.layers[0].sp, 4)}），第 ${depth} 层 z_${depth} = ${n(res.layers[depth - 1].z, 2)}（σ′ = ${n(res.layers[depth - 1].sp, 4)}）。若 w 很大而 b ≈ 0，层层正数累加会把 σ′ 推向 0。`,
           ),
-          formula: `z_l = w·a_{l-1} + b,   max σ'(z) = 0.25 at z = 0`,
+          formula: t(
+            "z(l) = w·a(l−1) + b,   max σ'(z) = 0.25 at z = 0",
+            "z(l) = w·a(l−1) + b，在 z = 0 处 σ'(z) 达到上限 0.25",
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Layer index l', '层号 l'),
@@ -482,7 +495,7 @@ export const ch5: Unit[] = [
             `Each step backward multiplies by w·σ'(z_l). With w = 1, σ' ≤ 0.25 guarantees decay by at least 4× per layer; with w = 6 and b = -3 keeping z near 0, w·σ' > 1 amplifies error backward.`,
             `从输出层往回每退一步，梯度都要再乘一次 w·σ'(z_l)。当 w = 1 时每层至少缩水 4 倍；而 w = 6、b = -3 把 z 拉回 0 附近时，w·σ' > 1 反而令梯度向浅层指数放大。`,
           ),
-          formula: `|∂C/∂b₁| / |∂C/∂b_${depth}| = ${n(res.ratioLayer1ToLast, 4)} (${isExploding ? t('exploding', '爆炸放大') : t('vanishing', '逐层衰减')})`,
+          formula: `|∂C/∂b₁| / |∂C/∂b(${depth})| = ${ratioStr} (${isExploding ? t('exploding', '爆炸放大') : t('vanishing', '逐层衰减')})`,
           figure: {
             kind: 'table',
             head: [
@@ -506,13 +519,16 @@ export const ch5: Unit[] = [
             '各层梯度对数尺度分布 log₁₀|∂C/∂b_l|',
           ),
           body: t(
-            `Early Layer 1 logs ${n(res.layers[0].logMag, 2)} vs output Layer ${depth} log ${n(res.layers[depth - 1].logMag, 2)}. Missing orders of magnitude mean early weights freeze while later weights spin.`,
-            `第 1 层梯度量级 log₁₀|∂C/∂b₁| = ${n(res.layers[0].logMag, 2)}，末层为 ${n(res.layers[depth - 1].logMag, 2)}。几个数量级的落差意味着深层先学完而浅层几乎停止更新（或反之爆掉）。`,
+            `Early Layer 1 logs ${n(res.layers[0].logMag, 2)} vs output Layer ${depth} log ${n(res.layers[depth - 1].logMag, 2)}. ${regimeHintEn}`,
+            `第 1 层梯度量级 log₁₀|∂C/∂b₁| = ${n(res.layers[0].logMag, 2)}，末层为 ${n(res.layers[depth - 1].logMag, 2)}。${regimeHintZh}`,
           ),
-          formula: `log₁₀|∂C/∂b₁| = ${n(res.layers[0].logMag, 2)}   vs   log₁₀|∂C/∂b_${depth}| = ${n(res.layers[depth - 1].logMag, 2)}`,
+          formula: t(
+            `log₁₀|∂C/∂b₁| = ${n(res.layers[0].logMag, 2)}   vs   log₁₀|∂C/∂b(${depth})| = ${n(res.layers[depth - 1].logMag, 2)}`,
+            `log₁₀|∂C/∂b₁| = ${n(res.layers[0].logMag, 2)}   对比   log₁₀|∂C/∂b(${depth})| = ${n(res.layers[depth - 1].logMag, 2)}`,
+          ),
           figure: {
             kind: 'bars',
-            label: 'log₁₀(|∂C/∂b_l|) by layer',
+            label: t('log₁₀(|∂C/∂b_l|) by layer', '各层梯度的 log₁₀(|∂C/∂b_l|)'),
             labels: res.layers.map((item) => `L${item.layer}`),
             values: res.layers.map((item) => n(item.logMag, 2)),
           },
@@ -526,7 +542,10 @@ export const ch5: Unit[] = [
             'Sweeping w from 0.5 to 8 at fixed b shows why hand-balancing fails: keeping every factor w·σ′(z_l) ≈ 1 across many layers is fragile, especially once bias or input shifts push z into saturation.',
             '固定偏置 b 扫描权重 w：绝大多数区域要么掉进 < 0（梯度消失），要么冲向 > 0（梯度爆炸），靠手调刚好令多层连乘等于 1 极为脆弱。',
           ),
-          formula: `log₁₀(|δ¹/δ^L|) across w ∈ [0.5..8] at b = ${n(b, 1)}`,
+          formula: t(
+            `log₁₀(|δ¹/δ^L|) across w ∈ [0.5..8] at b = ${n(b, 1)}`,
+            `在 b = ${n(b, 1)} 下扫描 w ∈ [0.5..8] 的 log₁₀(|δ¹/δ^L|)`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Weight w', '权重 w'),
@@ -582,7 +601,10 @@ export const ch5: Unit[] = [
             `Each layer multiplies by an anisotropic 2×2 matrix of scale s = ${n(scale, 1)} rotated by ${angleDeg}° per layer, giving output activations [${n(res.activations[depth][0], 3)}, ${n(res.activations[depth][1], 3)}].`,
             `每一层采用尺度为 s = ${n(scale, 1)}、逐层旋转 ${angleDeg}° 的各向异性 2×2 权重矩阵（主轴强度 s 与次轴 0.35s），前传至第 ${depth} 层得激活 [${n(res.activations[depth][0], 3)}, ${n(res.activations[depth][1], 3)}]。`,
           ),
-          formula: `a^l = σ(W^l a^{l-1} + b^l),   θ_step = ${angleDeg}°`,
+          formula: t(
+            `a^l = σ(W^l a^{l-1} + b^l),   θ_step = ${angleDeg}°`,
+            `a^l = σ(W^l a^{l-1} + b^l)，每层偏转角 = ${angleDeg}°`,
+          ),
           figure: {
             kind: 'network',
             label: t(
@@ -628,15 +650,18 @@ export const ch5: Unit[] = [
             `Propagating unit error along e₁ = [1, 0] gives ||δ¹|| = ${Number(res.normsDir1[0].toExponential(2))}, whereas orthogonal e₂ = [0, 1] gives ${Number(res.normsDir2[0].toExponential(2))} (${n(res.anisotropyRatio, 2)}× spread at Layer 1).`,
             `沿输出误差 e₁ = [1, 0] 反传到第 1 层的模长为 ${Number(res.normsDir1[0].toExponential(2))}，正交方向 e₂ = [0, 1] 则为 ${Number(res.normsDir2[0].toExponential(2))}，首层分离比达 ${n(res.anisotropyRatio, 2)}×。`,
           ),
-          formula: `||δ¹(e₁)|| / ||δ¹(e₂)|| = ${n(res.anisotropyRatio, 2)}×   (log₁₀ span: ${res.logNormsDir1[0]} vs ${res.logNormsDir2[0]})`,
+          formula: t(
+            `||δ¹(e₁)|| / ||δ¹(e₂)|| = ${n(res.anisotropyRatio, 2)}×   (log₁₀ span: ${res.logNormsDir1[0]} vs ${res.logNormsDir2[0]})`,
+            `||δ¹(e₁)|| / ||δ¹(e₂)|| = ${n(res.anisotropyRatio, 2)}×（log₁₀ 跨度：${res.logNormsDir1[0]} 对比 ${res.logNormsDir2[0]}）`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Layer index l', '层号 l'),
             yLabel: 'log₁₀(||δ^l||₂)',
             x: layerXs,
             series: [
-              { name: 'e₁ = [1, 0] (primary axis)', values: res.logNormsDir1 },
-              { name: 'e₂ = [0, 1] (orthogonal)', values: res.logNormsDir2 },
+              { name: t('e₁ = [1, 0] (primary axis)', 'e₁ = [1, 0]（主轴方向）'), values: res.logNormsDir1 },
+              { name: t('e₂ = [0, 1] (orthogonal)', 'e₂ = [0, 1]（正交方向）'), values: res.logNormsDir2 },
             ],
             focus: 0,
           },
@@ -647,10 +672,17 @@ export const ch5: Unit[] = [
             '层间旋转角 θ 如何混合模式并造成普遍不稳定',
           ),
           body: t(
-            `At θ = 0°, e₁ and e₂ stay uncoupled; rotating θ = ${angleDeg}° couples the 0.35s axis into the strong axis across depth. Either way, unless singular values stay near 1 after Σ', norms shrink or diverge exponentially.`,
-            `θ = 0° 时两个正交轴互不串扰；当 θ = ${angleDeg}° 时，次轴能量会逐步偏转到主轴（或被反复削弱）。无论如何，在 sigmoid Σ' 压制下深层梯度总倾向指数衰减。`,
+            angleDeg === 0
+              ? `At θ = 0°, e₁ and e₂ stay uncoupled across every layer, so each axis scales independently along s vs 0.35s. Rotating θ away from 0° couples the weaker 0.35s mode into the strong axis.`
+              : `At θ = 0° e₁ and e₂ stay uncoupled; with current θ = ${angleDeg}°, successive rotations mix the weaker 0.35s axis with the primary s axis across depth, yet sigmoid Σ' saturation still shrinks norms unless balanced.`,
+            angleDeg === 0
+              ? `当 θ = 0° 时，e₁ 与 e₂ 在各层互不串扰，两个方向各自按主轴 s 与次轴 0.35s 独立缩放；将 θ 调离 0° 才会使两者相互耦合。`
+              : `θ = 0° 时两轴互不串扰；当前 θ = ${angleDeg}° 会逐层把次轴 0.35s 与主轴 s 混合传递，但在 Sigmoid Σ' 压制下深层梯度仍普遍趋于衰减。`,
           ),
-          formula: `Scale s = ${n(scale, 1)}, θ = ${angleDeg}°, Depth L = ${depth} → ||δ¹(e₁)|| = ${Number(res.normsDir1[0].toExponential(2))}`,
+          formula: t(
+            `Scale s = ${n(scale, 1)}, θ = ${angleDeg}°, Depth L = ${depth} → ||δ¹(e₁)|| = ${Number(res.normsDir1[0].toExponential(2))}`,
+            `尺度 s = ${n(scale, 1)}，θ = ${angleDeg}°，深度 L = ${depth} → ||δ¹(e₁)|| = ${Number(res.normsDir1[0].toExponential(2))}`,
+          ),
           figure: {
             kind: 'table',
             head: [
@@ -708,52 +740,72 @@ export const ch5: Unit[] = [
       const optXs = [0, 5, 10, 15, 20, 25, 30]
       const layers = [1, 2, 3, 4]
 
+      const beatBaseline = sim.finalLossGood <= sim.finalLossPoor + 1e-9
+      const actNuanceEn =
+        kind === 'sigmoid'
+          ? `Sigmoid stays capped at ≤ 0.25 and its positive (0, 1) outputs bias deeper layers toward flat saturation (Glorot & Bengio 2010 found evidence of final-hidden-layer saturation early in training).`
+          : kind === 'tanh'
+            ? `tanh is zero-centered near moderate scale, giving healthy slopes around 0—yet pushing init scale large (such as ≥ 2) still saturates its ±1 tails visibly.`
+            : `ReLU keeps slope 1 on positive pre-activations (z > 0), but negative pre-activations (z ≤ 0) output 0 with zero gradient (~0.5 mean slope on signed inputs), so dead negative units can stop updating.`
+      const actNuanceZh =
+        kind === 'sigmoid'
+          ? `Sigmoid 导数上限只有 0.25，且输出恒正会抬高深层加权和；Glorot & Bengio（2010，原书文献背景）发现它容易在最后几个隐藏层过早饱和而拖慢学习。`
+          : kind === 'tanh'
+            ? `tanh 在温和尺度下以 0 为中心、斜率较高，但若把初始化尺度拉大（例如 ≥ 2），同样会被推入 ±1 饱和区而使导数变小。`
+            : `ReLU 在正半轴 (z > 0) 保留斜率 1，但在非正区间 (z ≤ 0) 导数为 0（对称有符号输入下平均斜率约 0.5），落入负半轴的失活单元可能停止更新。`
+
       return [
         {
           title: t(
-            'Activation saturation in deeper hidden layers (Glorot & Bengio ref)',
-            '深层隐藏层的激活饱和对比（Glorot & Bengio 2010 线索）',
+            '4-layer scalar proxy: activation slopes across signed inputs',
+            '四层标量代理模型：有符号输入下的逐层平均导数',
           ),
           body: t(
-            `Under "${t(actOptions[actIdx][0], actOptions[actIdx][1])}" at scale ${n(initScale, 1)}, Layer 4 local slope is ${sim.layerDerivs[3]}. Glorot & Bengio (2010, historical note) found sigmoid units saturate early near final hidden layers; tanh and ReLU retain healthy slopes on the active branch.`,
-            `在「${t(actOptions[actIdx][0], actOptions[actIdx][1])}」（尺度 ${n(initScale, 1)}）下，第 4 层局部导数为 ${sim.layerDerivs[3]}。原书引用的 Glorot & Bengio（2010，历史文献背景）指出 Sigmoid 在最后几个隐藏层容易过早饱和，而 tanh 与 ReLU 能保留有效导数。`,
+            `Across 12 signed inputs in [−1.1, 1.1] through this 4-layer scalar proxy (${t(actOptions[actIdx][0], actOptions[actIdx][1])}, scale ${n(initScale, 1)}), Layer 4 mean derivative is ${sim.layerDerivs[3]}. ${actNuanceEn}`,
+            `在该四层标量代理模型中取 [−1.1, 1.1] 内 12 个对称输入（${t(actOptions[actIdx][0], actOptions[actIdx][1])}，尺度 ${n(initScale, 1)}），第 4 层平均导数为 ${sim.layerDerivs[3]}。${actNuanceZh}`,
           ),
-          formula: `Layer derivatives [L1..L4] = [${sim.layerDerivs.join(', ')}]`,
+          formula: t(
+            `Proxy mean |f'(z_l)| [L1..L4] = [${sim.layerDerivs.join(', ')}]`,
+            `代理模型各层平均导数 [L1..L4] = [${sim.layerDerivs.join(', ')}]`,
+          ),
           figure: {
             kind: 'bars',
             label: t(
-              `Derivative f'(z_l) across 4 layers (${t(actOptions[actIdx][0], actOptions[actIdx][1])})`,
-              `4 层局部导数 f'(z_l)（${t(actOptions[actIdx][0], actOptions[actIdx][1])}）`,
+              `Mean slope f'(z_l) across 4 proxy layers (${t(actOptions[actIdx][0], actOptions[actIdx][1])})`,
+              `4 层代理模型平均导数 f'(z_l)（${t(actOptions[actIdx][0], actOptions[actIdx][1])}）`,
             ),
-            labels: ['L1', 'L2', 'L3', 'L4 (final hidden)'],
+            labels: ['L1', 'L2', 'L3', t('L4 (final hidden)', 'L4（末隐藏层）')],
             values: sim.layerDerivs,
           },
         },
         {
           title: t(
-            'Signal variance across layers under init scale',
-            '初始化尺度如何让逐层信号塌缩或膨胀',
+            'Activation spread std(a_l) across proxy layers',
+            '初始化尺度下代理模型的逐层激活标准差 std(a_l)',
           ),
           body: t(
-            `At init scale = ${n(initScale, 1)}, relative signal amplitude across layers 1→4 evolves as [${sim.layerSignalStd.join(' → ')}]. Too small collapses toward 0; too large blows activations into tails.`,
-            `初始化尺度为 ${n(initScale, 1)} 时，第 1→4 层的相对信号幅度依次为 [${sim.layerSignalStd.join(' → ')}]。尺度过小会让信号逐层归零，过大则把非线性层顶入饱和区。`,
+            `Across the same 12 signed inputs in our scalar proxy, layerwise std(a_l) evolves as [${sim.layerSignalStd.join(' → ')}] (capped at 10 on plot). Scales too small shrink signals toward 0; scales too large drive nonlinear saturation or blowup.`,
+            `同一组有符号输入经四层标量代理前传后，各层激活标准差 std(a_l) 为 [${sim.layerSignalStd.join(' → ')}]（纵轴上限截断为 10）。尺度过小令信号衰减归零，过大则引向饱和或发散。`,
           ),
-          formula: `Signal propagation [L1..L4] = [${sim.layerSignalStd.join(', ')}]`,
+          formula: t(
+            `Proxy layer std(a_l) [L1..L4] = [${sim.layerSignalStd.join(', ')}]`,
+            `代理模型各层标准差 std(a_l) [L1..L4] = [${sim.layerSignalStd.join(', ')}]`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Layer index l', '层号 l'),
-            yLabel: t('Relative signal amplitude', '相对信号幅度'),
+            yLabel: t('Sample std(a_l) (plot capped at 10)', '样本标准差 std(a_l)（上限 10）'),
             x: layers,
             series: [
               {
                 name: t(
-                  `Scale = ${n(initScale, 1)}`,
-                  `当前尺度 = ${n(initScale, 1)}`,
+                  `Scale = ${n(initScale, 1)} (proxy)`,
+                  `当前尺度 = ${n(initScale, 1)}（代理模型）`,
                 ),
                 values: sim.layerSignalStd,
               },
               {
-                name: t('Ideal unit preserve (1.0)', '理想保幅参考 (1.0)'),
+                name: t('Unit std reference (1.0)', '单位标准差参考 (1.0)'),
                 values: [1, 1, 1, 1],
               },
             ],
@@ -762,18 +814,21 @@ export const ch5: Unit[] = [
         },
         {
           title: t(
-            'Initialization × momentum schedule (Sutskever et al. ref)',
-            '初始化与动量联合影响训练（Sutskever 等 2013 线索）',
+            'Coupled 4-layer optimization: init scale × momentum μ',
+            '初始化尺度与动量 μ 的耦合优化对比（Sutskever 等 2013 线索）',
           ),
           body: t(
-            `Over 30 steps, zero-momentum poorly initialized baseline ends at loss ${sim.finalLossPoor}, while scale = ${n(initScale, 1)} with momentum μ = ${n(mu, 1)} reaches ${sim.finalLossGood}. Sutskever et al. (2013, historical note) showed both matter decisively together.`,
-            `30 步真实迭代后，无动量且坏初始化基线停在损失 ${sim.finalLossPoor}，而尺度 ${n(initScale, 1)} + 动量 μ = ${n(mu, 1)} 达到 ${sim.finalLossGood}。Sutskever 等（2013，原书文献背景）证明初始化分布与动量调度需协同设计。`,
+            `In this 30-step 4-layer scalar proxy optimization, fixed poor-scale / zero-momentum baseline ends at loss ${sim.finalLossPoor}, while scale = ${n(initScale, 1)} and μ = ${n(mu, 1)} ends at ${sim.finalLossGood} (${beatBaseline ? 'matches or improves over baseline' : 'worse than baseline at this setting'}). Sutskever et al. (2013, historical note) studied how random init and momentum schedule work together.`,
+            `在该 30 步四层标量代理优化中，固定差尺度且无动量基线停在损失 ${sim.finalLossPoor}，当前尺度 ${n(initScale, 1)} 与动量 μ = ${n(mu, 1)} 达到 ${sim.finalLossGood}（${beatBaseline ? '不差于或优于基线' : '当前设置反而劣于基线'}）。原书引用的 Sutskever 等（2013）探讨了初始化尺度与动量调度如何协同影响深网训练。`,
           ),
-          formula: `Loss after 30 steps: ${sim.finalLossGood} (tuned μ=${n(mu, 1)})   vs   ${sim.finalLossPoor} (poor baseline)`,
+          formula: t(
+            `Proxy 30-step loss: ${sim.finalLossGood} (scale=${n(initScale, 1)}, μ=${n(mu, 1)})   vs   ${sim.finalLossPoor} (baseline)`,
+            `30 步代理损失：${sim.finalLossGood}（尺度=${n(initScale, 1)}，μ=${n(mu, 1)}）   对比   ${sim.finalLossPoor}（基线）`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Training step', '训练步数'),
-            yLabel: t('Coupled 4-layer loss', '四层串联损失'),
+            yLabel: t('Proxy 4-layer loss', '四层代理模型损失'),
             x: optXs,
             series: [
               {
@@ -797,33 +852,35 @@ export const ch5: Unit[] = [
             '小结：不稳定梯度只是深网训练多因素拼图中的关键一块',
           ),
           body: t(
-            'Chapter 5 concludes that vanishing gradients interact closely with activation choice, random weight initialization, and optimizer dynamics such as momentum—setting the stage for Chapter 6 deep architectures.',
-            '第 5 章总结：训练深层网络并非单一问题，而是梯度传播、激活函数选择、随机初始化尺度与动量等优化机制共同作用的结果，由此引出第 6 章的现代深层架构实践。',
+            'Chapter 5 concludes that unstable gradients interact with activation choices, random weight initialization, and optimization dynamics such as momentum—together shaping deep trainability.',
+            '第 5 章总结：训练深层网络并非单一问题，梯度传播、激活函数选择、随机初始化尺度与动量等优化机制彼此耦合，共同决定深层网络能否顺利训练。',
           ),
-          formula:
-            'Unstable gradients + Activation + Weight init + Momentum = Deep trainability',
+          formula: t(
+            'Unstable gradients + Activation + Weight init + Momentum → Deep trainability',
+            '梯度稳定性 + 激活函数 + 初始化尺度 + 动量优化 → 深网可训练性',
+          ),
           figure: {
             kind: 'table',
             head: [
               t('Obstacle (Ch. 5)', '第 5 章讨论的障碍'),
-              t('Key paper cited in book', '原书引用经典论文'),
-              t('Measured effect in live sim', '本课实时仿真表现'),
+              t('Research context cited in book', '原书引用文献线索'),
+              t('Current proxy readout', '当前代理模型实测'),
             ],
             rows: [
               [
-                t('Sigmoid saturation', 'Sigmoid 深层饱和'),
+                t('Hidden activation saturation', '深层激活饱和/失活特性'),
                 'Glorot & Bengio (2010)',
-                `L4 slope = ${sim.layerDerivs[3]}`,
+                t(`L4 mean slope = ${sim.layerDerivs[3]}`, `L4 平均导数 = ${sim.layerDerivs[3]}`),
               ],
               [
-                t('Scale mismatch across depth', '逐层初始化尺度失衡'),
-                'LeCun (1998) / Glorot (2010)',
-                `L4 signal = ${sim.layerSignalStd[3]}`,
+                t('Signal spread across depth', '逐层信号尺度传播'),
+                'LeCun et al. (1998) / Glorot (2010)',
+                t(`L4 std(a) = ${sim.layerSignalStd[3]}`, `L4 标准差 std(a) = ${sim.layerSignalStd[3]}`),
               ],
               [
                 t('Init × momentum coupling', '初始化与动量调度耦合'),
                 'Sutskever et al. (2013)',
-                `30-step loss = ${sim.finalLossGood}`,
+                t(`30-step loss = ${sim.finalLossGood}`, `30 步损失 = ${sim.finalLossGood}`),
               ],
             ],
             highlight: 2,

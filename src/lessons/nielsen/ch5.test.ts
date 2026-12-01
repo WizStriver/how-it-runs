@@ -67,6 +67,32 @@ function assertFigureValid(fig: Figure, slug: string): void {
   }
 }
 
+const ALLOWED_LATIN_IN_ZH = new Set([
+  'Sigmoid',
+  'sigmoid',
+  'Tanh',
+  'tanh',
+  'ReLU',
+  'Glorot',
+  'Bengio',
+  'LeCun',
+  'Sutskever',
+  'log',
+  'std',
+  'exp',
+  'et',
+  'al',
+])
+
+function assertNoEnglishProseInZh(text: string, context: string): void {
+  const tokens = text.match(/[A-Za-z][A-Za-z0-9]*/g) ?? []
+  for (const tok of tokens) {
+    if (tok.length <= 2) continue
+    if (ALLOWED_LATIN_IN_ZH.has(tok)) continue
+    assert.fail(`${context}: unexpected English word "${tok}" in zh-CN text: ${text}`)
+  }
+}
+
 function assertUnitStructureAndBilingual(units: Unit[]): void {
   const slugs = new Set<string>()
   for (const unit of units) {
@@ -104,9 +130,38 @@ function assertUnitStructureAndBilingual(units: Unit[]): void {
         )
         assertFigureValid(f.figure, `${unit.slug}#${idx}(en)`)
       })
-      zhFrames.forEach((f, idx) =>
-        assertFigureValid(f.figure, `${unit.slug}#${idx}(zh)`),
-      )
+      zhFrames.forEach((f, idx) => {
+        assertNoEnglishProseInZh(f.title, `${unit.slug}#${idx}(zh.title)`)
+        assertNoEnglishProseInZh(f.body, `${unit.slug}#${idx}(zh.body)`)
+        assertNoEnglishProseInZh(f.formula, `${unit.slug}#${idx}(zh.formula)`)
+        const fig = f.figure
+        if (fig.kind === 'bars' || fig.kind === 'grid' || fig.kind === 'network') {
+          assertNoEnglishProseInZh(fig.label, `${unit.slug}#${idx}(zh.fig.label)`)
+        }
+        if (fig.kind === 'bars') {
+          fig.labels.forEach((lbl) =>
+            assertNoEnglishProseInZh(lbl, `${unit.slug}#${idx}(zh.bars.lbl)`),
+          )
+        } else if (fig.kind === 'lines') {
+          assertNoEnglishProseInZh(fig.xLabel, `${unit.slug}#${idx}(zh.xLabel)`)
+          assertNoEnglishProseInZh(fig.yLabel, `${unit.slug}#${idx}(zh.yLabel)`)
+          fig.series.forEach((s) =>
+            assertNoEnglishProseInZh(s.name, `${unit.slug}#${idx}(zh.series)`),
+          )
+        } else if (fig.kind === 'table') {
+          fig.head.forEach((h) =>
+            assertNoEnglishProseInZh(h, `${unit.slug}#${idx}(zh.head)`),
+          )
+          fig.rows.forEach((row) =>
+            row.forEach((cell) => {
+              if (typeof cell === 'string') {
+                assertNoEnglishProseInZh(cell, `${unit.slug}#${idx}(zh.cell)`)
+              }
+            }),
+          )
+        }
+        assertFigureValid(f.figure, `${unit.slug}#${idx}(zh)`)
+      })
     }
 
     const base = JSON.stringify(
@@ -202,13 +257,20 @@ test('wideJacobian2x2 matches numerical d(a^L)/d(b^1)^T and separates orthogonal
   assert.ok(spread > 1.5, 'anisotropic directions should diverge across depth')
 })
 
-test('obstaclesSimulation contrasts sigmoid saturation vs ReLU and shows momentum advantage', () => {
+test('obstaclesSimulation reflects signed-input ReLU < 1 mean slope, tanh large-scale saturation, and momentum advantage', () => {
   const sig = obstaclesSimulation('sigmoid', 1.0, 0.7)
   const relu = obstaclesSimulation('relu', 1.0, 0.7)
+  const tanhSmall = obstaclesSimulation('tanh', 0.6, 0.7)
+  const tanhLarge = obstaclesSimulation('tanh', 2.6, 0.7)
 
+  assert.ok(sig.layerDerivs[3] <= 0.25 + 1e-12, 'sigmoid derivative never exceeds 0.25')
   assert.ok(
-    relu.layerDerivs[3] > sig.layerDerivs[3],
-    'ReLU preserves Layer 4 slope vs saturated sigmoid',
+    relu.layerDerivs[3] > sig.layerDerivs[3] && relu.layerDerivs[3] < 0.9,
+    'ReLU across signed inputs has mean slope ~0.5 (zeroed on negative branch) yet exceeds sigmoid',
+  )
+  assert.ok(
+    tanhLarge.layerDerivs[3] < tanhSmall.layerDerivs[3],
+    'tanh DOES saturate when init scale is pushed large',
   )
   assert.ok(
     sig.finalLossGood <= sig.finalLossPoor,
