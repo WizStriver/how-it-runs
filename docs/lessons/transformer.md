@@ -2,7 +2,7 @@
 
 **English** · [简体中文](transformer.zh-CN.md) · [Project overview](../../README.md)
 
-How does a model read *the cat sat* and choose what comes next? This eight-part course assumes no deep learning background. Each lesson has a live diagram, reversible steps, an experiment and a question you can answer by changing the input. The six English vocabulary entries are the same in both language versions so the numbers remain comparable.
+How does a model read *the cat sat* and choose what comes next? If word vectors, gradients or sequence models are new to you, begin with the four sentences in [Before the Transformer](before-transformer.md). Each lesson has a live diagram, reversible steps, an experiment and a question you can answer by changing the input. The six English vocabulary entries are the same in both language versions so the numbers remain comparable.
 
 Start the site with the [local setup instructions](../../README.md#run-locally). Open the lesson catalog, expand **Transformer, step by step**, and choose the first lesson. You can also append any of the routes below to the local address.
 

@@ -15,14 +15,21 @@ The site opens in English. Choose **简体中文** in the header to switch the i
 | Lesson | What you can investigate |
 | --- | --- |
 | [How does a vector database find similar items?](docs/lessons/vector-search.md) | Encode a query with a hand-calculable 2D vocabulary. Compare an exact scan of 12 records with a budget-limited search on a fixed, single-layer graph. |
+| [Before the Transformer](docs/lessons/before-transformer.md) · 7 lessons | Begin with four sentences, train a tiny predictor, then trace how early recurrent translators read, remember and write. |
 | [Transformer, step by step](docs/lessons/transformer.md) · 8 lessons | Start with three words and follow a runnable decoder through attention, generation and a training update. Finish by comparing encoder and decoder attention paths. |
 | [Neural Networks and Deep Learning](docs/lessons/nielsen.md) · 26 experiments | Read Michael Nielsen’s book with a trainable digit classifier, a backpropagation trace, a function builder and a convolutional learner. |
 
 Try the vector lesson's default query. With a budget of eight distance calculations, the graph finds **two of the three** true nearest neighbors. Before raising the budget to nine, pause on the last search step: the highlighted edge shows exactly which record the next comparison will recover. Follow the [vector search walkthrough](docs/lessons/vector-search.md) to reproduce the result.
 
+## Before the Transformer
+
+First time studying deep learning? Start with four sentences. Three end in *naps* after *the cat*. How should your guess change if you see two more that end in *runs*? Build from this question to word vectors, a trainable predictor and the reasons an early translator might look back at its source. [Seven experiments and paper-reading checks](docs/lessons/before-transformer.md)
+
+![English prerequisite experiment. Four matching sentences follow the cat prompt. Controls let the reader change the noun or add examples ending in runs.](docs/before-transformer.webp)
+
 ## Transformer, step by step
 
-First time studying deep learning? Open the **Lesson catalog**, expand **Transformer, step by step**, and start with *How does a sentence enter a model?* Each lesson lets you change one part of the calculation. In the attention lesson, select the first token and predict how many other positions can give it information. Step forward to check your answer. [Course guide and chapter routes](docs/lessons/transformer.md)
+When you are ready to follow the model itself, open **Transformer, step by step** in the lesson catalog and start with *How does a sentence enter a model?* Each lesson lets you change one part of the calculation. In the attention lesson, select the first token and predict how many other positions can give it information. Step forward to check your answer. [Course guide and chapter routes](docs/lessons/transformer.md)
 
 ![English causal attention lesson. The selected token mixes the visible values in proportion to their displayed weights.](docs/transformer-attention.webp)
 

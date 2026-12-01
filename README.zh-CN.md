@@ -15,14 +15,21 @@
 | 实验 | 可以观察什么 |
 | --- | --- |
 | [向量数据库怎样找到相似内容？](docs/lessons/vector-search.zh-CN.md) | 用可手算的二维词表编码查询，对比扫描全部 12 条资料与在固定单层图上按预算搜索的结果。 |
+| [读 Transformer 之前](docs/lessons/before-transformer.zh-CN.md) · 七篇 | 从四句样本学条件概率，亲手更新一个权重，再看早期翻译器怎样按顺序读、凭记忆写和回看原句。 |
 | [从零理解 Transformer](docs/lessons/transformer.zh-CN.md) · 八篇 | 从三个词出发，运行一个小型解码器，亲手验证注意力、逐词生成和一次训练更新，最后比较编码器与解码器的信息路径。 |
 | [神经网络与深度学习](docs/lessons/nielsen.zh-CN.md) · 26 篇 | 配合 Michael Nielsen 全书，训练一个数字分类器、追踪误差如何回传，再动手检验深层梯度和卷积。 |
 
 试试向量检索的默认查询。预算为 8 次距离计算时，图搜索只找回 **3 个真实近邻中的 2 个**。先停在「停止探索」，看看画布高亮了哪条边，再把预算调到 9，验证下一次比较找回了哪条记录。[查看完整实验说明](docs/lessons/vector-search.zh-CN.md)
 
+## 读 Transformer 之前
+
+第一次学深度学习，可以从四句话开始。选中 cat，四条样本里有三条以 naps 结尾。如果再看到两条以 runs 结尾的句子，应该怎样改口？沿着这个问题，你会学会读词向量、算一次预测、用误差改动权重，再看循环翻译器为什么需要回看原句。[七篇实验与论文读前自测](docs/lessons/before-transformer.zh-CN.md)
+
+![中文版前置实验。左侧列出 the cat 的四条匹配样本，右侧可更换名词或添加以 runs 结尾的样本。](docs/before-transformer.zh-CN.webp)
+
 ## 从零理解 Transformer
 
-第一次学深度学习，可以打开「实验目录」，展开「从零理解 Transformer」，从《一句话怎样进入模型？》开始。每篇都可以改变一项输入，观察计算怎样变化。学到因果注意力时，试着选中第一个词元，先猜它能从几个其他位置读取信息，再走一步验证。[系列导读与各篇入口](docs/lessons/transformer.zh-CN.md)
+准备好追踪模型内部计算时，打开「从零理解 Transformer」，从《一句话怎样进入模型？》开始。每篇都可以改变一项输入，观察计算怎样变化。学到因果注意力时，试着选中第一个词元，先猜它能从几个其他位置读取信息，再走一步验证。[系列导读与各篇入口](docs/lessons/transformer.zh-CN.md)
 
 ![中文版因果注意力实验。选中的词元按图中给出的权重混合各可见位置的值。](docs/transformer-attention.zh-CN.webp)
 
