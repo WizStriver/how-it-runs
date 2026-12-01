@@ -136,6 +136,7 @@ export const ch1: Unit[] = [
       },
       {
         label: ['Training epochs', '训练轮数'],
+        sweep: { label: ['Watch training progress', '观看训练过程'], frame: 3 },
         min: 0,
         max: 200,
         step: 10,

@@ -504,3 +504,54 @@
     gap: 10px;
   }
 }
+
+.nn-reading-notes {
+  display: grid;
+  gap: 1px;
+  margin: 0 0 18px;
+}
+.nn-reading-notes details {
+  padding: 10px 0;
+  border-top: 1px solid var(--nn-rule);
+}
+.nn-reading-notes summary {
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--nn-teal);
+}
+.nn-reading-notes p,
+.nn-reading-notes li {
+  margin: 8px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.nn-reading-notes ul {
+  padding-inline-start: 20px;
+}
+.nn-reading-notes code {
+  color: var(--muted);
+  font: 12px var(--mono);
+  overflow-wrap: anywhere;
+}
+.nn-reading-notes li a {
+  display: block;
+  color: var(--nn-teal);
+}
+
+.nn-sweep {
+  margin-top: 10px;
+  padding: 7px 10px;
+  border: 1px solid #91ada1;
+  border-radius: 5px;
+  color: var(--nn-teal);
+  font-size: 13px;
+}
+.nn-sweep:hover {
+  background: #eaf2e8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nn-signal {
+    display: none;
+  }
+}

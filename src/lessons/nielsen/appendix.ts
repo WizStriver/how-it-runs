@@ -47,7 +47,7 @@ export const appendix: Unit[] = [
             'Repeatedly testing where both rules agree adds no evidence between these two alternatives. At the exceptional position they give opposite predictions. Increase the observation count past that point and compare disagreements.',
             '在两条规则本来就一致的位置反复检验，无法区分这两个解释。在例外位置，它们的预测相反。把观测数调到该位置之后，再比较错误次数。',
           ),
-          formula: `errors(B) = Σ 1[B(i) ≠ observed(i)] = ${Number(length >= exception)}`,
+          formula: `E(B) = Σ 1[B(i) ≠ yᵢ] = ${Number(length >= exception)}`,
           figure: {
             kind: 'lines',
             xLabel: t('Position', '位置'),

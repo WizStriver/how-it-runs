@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { LessonInfo } from '../registry'
 import { useLanguage } from '../../i18n/Language'
 import { Playback, usePlayback } from '../../player/Playback'
 import { courseEntries, chapterNames, routeFor } from './catalog'
 import { bookUnits } from './units'
+import { Reading } from './Reading'
 import { ExperimentFigure } from './Figure'
 import './book.css'
 
@@ -20,6 +21,43 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
   )
   const player = usePlayback(frames.length)
   const frame = frames[player.index]
+  const sweepIndex = unit.controls.findIndex((k) => k.sweep)
+  const sweepKnob = unit.controls[sweepIndex]
+  const [sweepStep, setSweepStep] = useState<number | null>(null)
+  const runningSweep = sweepStep === player.index && !player.playing
+  function setInput(i: number, value: number) {
+    setSweepStep(null)
+    setParameters((p) => p.map((v, j) => (j === i ? value : v)))
+  }
+  useEffect(() => {
+    if (sweepStep === null) return
+    if (
+      !runningSweep ||
+      !sweepKnob ||
+      parameters[sweepIndex] >= sweepKnob.max
+    ) {
+      setSweepStep(null)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setParameters((p) =>
+        p.map((v, j) =>
+          j === sweepIndex ? Math.min(sweepKnob.max, v + sweepKnob.step) : v,
+        ),
+      )
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [parameters, runningSweep, sweepIndex, sweepKnob, sweepStep])
+  function toggleSweep() {
+    if (runningSweep) {
+      setSweepStep(null)
+      return
+    }
+    const step = sweepKnob.sweep!.frame
+    player.seek(step)
+    setInput(sweepIndex, sweepKnob.min)
+    setSweepStep(step)
+  }
   const chapterLabel = (chapter: number) =>
     chapter === 7
       ? t('Appendix', '附录')
@@ -137,14 +175,9 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
                   </span>
                   {k.options ? (
                     <select
+                      aria-label={t(...k.label)}
                       value={parameters[i]}
-                      onChange={(e) =>
-                        setParameters((p) =>
-                          p.map((v, j) =>
-                            j === i ? Number(e.target.value) : v,
-                          ),
-                        )
-                      }
+                      onChange={(e) => setInput(i, Number(e.target.value))}
                     >
                       {k.options.map((o, j) => (
                         <option key={j} value={k.min + j * k.step}>
@@ -160,14 +193,22 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
                       max={k.max}
                       step={k.step}
                       value={parameters[i]}
-                      onChange={(e) => {
-                        const v = Number(e.target.value)
-                        setParameters((p) => p.map((x, j) => (j === i ? v : x)))
-                      }}
+                      onChange={(e) => setInput(i, Number(e.target.value))}
                     />
                   )}
                 </label>
               ))}
+              {sweepKnob?.sweep && (
+                <button
+                  className="nn-sweep"
+                  onClick={toggleSweep}
+                  type="button"
+                >
+                  {runningSweep
+                    ? t('Pause input animation', '暂停参数动画')
+                    : t(...sweepKnob.sweep.label)}
+                </button>
+              )}
             </fieldset>
           </section>
         </div>
@@ -186,6 +227,7 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
             </button>
           ))}
         </nav>
+        <Reading unit={unit} />
         <section className="nn-challenge">
           <h2>{t('Predict and check', '先预测，再验证')}</h2>
           <p>{t(...unit.challenge)}</p>

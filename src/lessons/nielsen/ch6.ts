@@ -39,6 +39,10 @@ export const ch6: Unit[] = [
       },
       {
         label: ['Window position (0–15)', '窗口位置（0–15）'],
+        sweep: {
+          label: ['Scan all 16 windows', '扫描全部 16 个窗口'],
+          frame: 0,
+        },
         min: 0,
         max: 15,
         step: 1,
@@ -105,7 +109,10 @@ export const ch6: Unit[] = [
             'Each nonoverlapping 2 × 2 window keeps its largest activation. This reduces spatial detail and can tolerate some small shifts. Moving across a pooling boundary can still change the output. Other pooling rules include the Euclidean norm of a patch.',
             '每个互不重叠的 2 × 2 窗口保留最大激活值。这样会减少空间细节，对某些轻微平移更宽容；跨过池化边界仍可能改变结果。另一种汇聚方式是取窗口的欧氏范数。',
           ),
-          formula: '6×6 → valid 3×3 → 4×4 → max pool → 2×2',
+          formula: t(
+            '6×6 → valid 3×3 → 4×4 → max pool → 2×2',
+            '6×6 → 不补边的 3×3 卷积 → 4×4 → 最大池化 → 2×2',
+          ),
           figure: {
             kind: 'grid',
             label: t('Pooled map', '池化后的图'),

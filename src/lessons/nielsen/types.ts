@@ -24,6 +24,7 @@ export type Figure =
       label: string
       layers: number[][]
       weights?: number[][][]
+      direction?: 'forward' | 'backward'
       activeLayer?: number
     }
 
@@ -40,6 +41,7 @@ export interface Knob {
   step: number
   initial: number
   options?: Pair[]
+  sweep?: { label: Pair; frame: number }
 }
 export interface Unit {
   slug: string

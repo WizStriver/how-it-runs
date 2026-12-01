@@ -123,7 +123,6 @@ function Curves({ fig }: { fig: Extract<Figure, { kind: 'lines' }> }) {
           <g key={i}>
             <polyline
               className="nn-trace"
-              pathLength="1"
               points={s.values.map((v, j) => X(x[j]) + ',' + Y(v)).join(' ')}
               fill="none"
               stroke={ink(i)}
@@ -269,6 +268,7 @@ function Matrix({ fig }: { fig: Extract<Figure, { kind: 'grid' }> }) {
 
 function Network({ fig }: { fig: Extract<Figure, { kind: 'network' }> }) {
   const { t } = useLanguage()
+  const backward = fig.direction === 'backward'
   const base = useId().replace(/:/g, '')
   const height = Math.max(
     174,
@@ -305,28 +305,51 @@ function Network({ fig }: { fig: Extract<Figure, { kind: 'network' }> }) {
           s.map((_, j) =>
             fig.layers[l].map((__, i) => {
               const w = fig.weights?.[l]?.[j]?.[i],
-                active = fig.activeLayer === l + 1
-              const x1 = X(l),
-                y1 = Y(l, i),
-                x2 = X(l + 1),
-                y2 = Y(l + 1, j),
+                active = fig.activeLayer === (backward ? l : l + 1)
+              const x1 = backward ? X(l + 1) : X(l),
+                y1 = backward ? Y(l + 1, j) : Y(l, i),
+                x2 = backward ? X(l) : X(l + 1),
+                y2 = backward ? Y(l, i) : Y(l + 1, j),
                 length = Math.hypot(x2 - x1, y2 - y1)
               return (
-                <line
-                  key={l + '-' + i + '-' + j}
-                  x1={x1 + ((x2 - x1) * 17) / length}
-                  y1={y1 + ((y2 - y1) * 17) / length}
-                  x2={x2 - ((x2 - x1) * 18) / length}
-                  y2={y2 - ((y2 - y1) * 18) / length}
-                  stroke={w === undefined ? '#92a298' : w < 0 ? ink(1) : ink(0)}
-                  strokeWidth={
-                    w === undefined ? 1.2 : Math.min(4, 0.7 + Math.abs(w))
-                  }
-                  opacity={active ? 1 : 0.55}
-                  markerEnd={`url(#${base})`}
-                >
-                  <title>{w === undefined ? '' : numberLabel(w)}</title>
-                </line>
+                <g key={l + '-' + i + '-' + j}>
+                  <line
+                    x1={x1 + ((x2 - x1) * 17) / length}
+                    y1={y1 + ((y2 - y1) * 17) / length}
+                    x2={x2 - ((x2 - x1) * 18) / length}
+                    y2={y2 - ((y2 - y1) * 18) / length}
+                    stroke={
+                      w === undefined ? '#92a298' : w < 0 ? ink(1) : ink(0)
+                    }
+                    strokeWidth={
+                      w === undefined ? 1.2 : Math.min(4, 0.7 + Math.abs(w))
+                    }
+                    opacity={active ? 1 : 0.55}
+                    markerEnd={`url(#${base})`}
+                  >
+                    <title>{w === undefined ? '' : numberLabel(w)}</title>
+                  </line>
+                  {active && w !== 0 && (
+                    <circle className="nn-signal" r="3" fill="#6e491a">
+                      <animate
+                        attributeName="cx"
+                        from={x1 + ((x2 - x1) * 18) / length}
+                        to={x2 - ((x2 - x1) * 18) / length}
+                        dur="1.15s"
+                        repeatCount="2"
+                        fill="freeze"
+                      />
+                      <animate
+                        attributeName="cy"
+                        from={y1 + ((y2 - y1) * 18) / length}
+                        to={y2 - ((y2 - y1) * 18) / length}
+                        dur="1.15s"
+                        repeatCount="2"
+                        fill="freeze"
+                      />
+                    </circle>
+                  )}
+                </g>
               )
             }),
           ),
@@ -355,10 +378,15 @@ function Network({ fig }: { fig: Extract<Figure, { kind: 'network' }> }) {
         )}
       </svg>
       <p className="nn-reading">
-        {t(
-          'Read the layers left to right. Each circle shows its current value.',
-          '从左向右读各层，圆内是当前位置的数值。',
-        )}
+        {backward
+          ? t(
+              'Follow the arrows right to left as the error travels back.',
+              '沿箭头从右向左看误差怎样传回。',
+            )
+          : t(
+              'Read the layers left to right. Each circle shows its current value.',
+              '从左向右读各层，圆内是当前位置的数值。',
+            )}
         {fig.weights &&
           t(
             ' Green weights are nonnegative, orange weights are negative.',

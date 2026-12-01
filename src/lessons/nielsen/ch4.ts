@@ -187,7 +187,7 @@ export const ch4: Unit[] = [
         {
           title: t('Pick one height per interval', '为每段选取高度'),
           body: t(
-            'On a bounded interval a continuous target varies only a little over sufficiently short distances. Divide the domain into bins and sample the midpoint of each. More bins shorten the distance to a representative point.',
+            'On a closed, bounded interval a continuous target varies only a little over sufficiently short distances. Divide the domain into bins and sample the midpoint of each. More bins shorten the distance to a representative point.',
             '闭区间上的连续目标，在足够短的距离内变化也足够小。把定义域切成若干段，取各段中点的值作代表。段数增加时，各点离代表点更近。',
           ),
           formula: `Δx = 1 / ${bins} ≈ ${n(1 / bins)}`,
@@ -226,7 +226,7 @@ export const ch4: Unit[] = [
             'Start at the first height and add each change in height through a sigmoid edge. The sloping transitions are visible near bin boundaries. The largest error shown is measured on 101 points; that measurement alone cannot prove a bound everywhere.',
             '从第一段高度出发，每到一道 sigmoid 边界就加上相邻高度差。平台交界处可以看到平滑过渡。这里的最大误差来自 101 个采样点，单靠采样无法证明区间上的误差上界。',
           ),
-          formula: `max sampled |ŷ−y| ≈ ${n(Math.max(...err(predicted)))}`,
+          formula: `${t('Maximum sampled error', '采样点的最大误差')} |ŷ−y| ≈ ${n(Math.max(...err(predicted)))}`,
           figure: {
             kind: 'lines',
             xLabel: 'x',
