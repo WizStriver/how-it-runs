@@ -35,8 +35,8 @@ const notes = {
   block: [
     text('Normalize one row by hand', '怎样手算一次归一化？'),
     text(
-      'Take [1, 3]. Its mean is 2. The centered row is [−1, 1] and the mean squared deviation is 1. Divide by √(1 + ε) to get approximately [−1, 1]. Our model uses ε = 0.00001, unit gain and zero offset. The same operation applies to each four-number row.',
-      '拿 [1, 3] 为例。均值为 2，减去均值得到 [−1, 1]，这两个偏差的平方平均为 1。再除以 √(1 + ε)，结果约为 [−1, 1]。实验取 ε = 0.00001，增益为 1，偏移为 0。界面里的每个四维词元都独立进行同样的计算。',
+      'Take [1, 3]. Its mean is 2. The centered row is [−1, 1] and the mean squared deviation is 1. Divide by √(1 + ε) to get approximately [−1, 1]. The tiny constant ε = 0.00001 keeps division defined even if all coordinates are equal. Here gain is one and offset is zero. The same operation applies to each four-number row.',
+      '拿 [1, 3] 为例。均值为 2，减去均值得到 [−1, 1]，这两个偏差的平方平均为 1。再除以 √(1 + ε)，结果约为 [−1, 1]。ε 是一个很小的常数（这里为 0.00001），即使各项都相等，分母也不会变成零。实验取增益为 1、偏移为 0。界面里的每个四维词元都独立进行同样的计算。',
     ),
   ],
   generation: [

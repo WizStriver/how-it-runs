@@ -74,7 +74,7 @@ export function Playback({ player }: { player: Player }) {
         onChange={(event) => seek(Number(event.target.value) - 1)}
       />
       <span className="counter">
-        {String(index + 1).padStart(2, '0')} / {length}
+        {String(index + 1).padStart(2, '0')} / {String(length).padStart(2, '0')}
       </span>
       <select
         className="speed"

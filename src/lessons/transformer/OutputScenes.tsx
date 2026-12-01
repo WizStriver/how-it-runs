@@ -70,10 +70,9 @@ export function GenerationScene({
       {step === 3 && (
         <Caption>
           {t(
-            'Round 2 · probability of the token after',
-            '第二轮 · 现在预测这个词元的下一项',
-          )}{' '}
-          “{vocab[chosen]}”
+            `Round 2 · predict the token after “${vocab[chosen]}”`,
+            `第二轮 · 预测「${vocab[chosen]}」后面的词元`,
+          )}
         </Caption>
       )}
     </>

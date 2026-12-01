@@ -231,7 +231,7 @@ select {
     min-height: 36px;
   }
 }
-@media (max-width: 365px) {
+@media (max-width: 420px) {
   .catalog-trigger span {
     display: none;
   }
