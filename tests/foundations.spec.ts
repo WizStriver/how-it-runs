@@ -156,3 +156,29 @@ test('a reader can follow one source word at a time in both recurrent traces', a
     )
   }
 })
+
+test('the early translation alignment labels both axes and distinguishes peak share from total participation', async ({
+  page,
+}) => {
+  await page.goto('/#before-transformer-alignment')
+  await page.locator('.nn-steps button').last().click()
+  const matrix = page.locator('.nn-matrix')
+  await expect(matrix.getByRole('columnheader')).toHaveText([
+    'le',
+    'chat',
+    'noir',
+  ])
+  await expect(matrix.getByRole('rowheader')).toHaveText([
+    'the',
+    'black',
+    'cat',
+  ])
+  const black = matrix.getByRole('row', { name: /black/ })
+  expect(Number(await black.locator('td.active').innerText())).toBeGreaterThan(
+    0.5,
+  )
+  expect(Number(await black.locator('td').first().innerText())).toBeGreaterThan(
+    0,
+  )
+  await expect(page.locator('.nn-reading')).toContainText('largest share')
+})
