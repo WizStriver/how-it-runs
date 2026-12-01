@@ -2,19 +2,19 @@
 
 **English** · [简体中文](vector-search.zh-CN.md) · [Project overview](../../README.md)
 
-A text query and 12 coffee records share a two-dimensional flavor space. Follow one query from words to coordinates and on to a ranked result. The page opens paused at `/#vector-search` on the local dev server.
+A text query and 12 coffee records share a two-dimensional flavor space. Follow one query from words to coordinates and on to a ranked result. The page opens paused at `/#vector-search` on the local dev server. If the interface is in Chinese, select **English** in the header.
 
 ## Follow a query
 
 | Chapter in the app | What to watch |
 | --- | --- |
-| 文本向量化 · Text encoding | The default query contains citrus (柑橘), berries (莓果) and floral notes (花香). Their vectors are `[9, 2]`, `[10, 3]` and `[7, 1]`. Averaging each coordinate gives approximately `[8.67, 2]`. The encoder applies the same rule to each document's flavor description. |
-| 度量相似性 · Distance | See how the horizontal and vertical differences produce a Euclidean distance. The axes use the same scale, so the drawn segment reflects the calculation. |
-| 精确检索 · Exact search | Step through all 12 records. The nearest three are 柑橘手冲, 莓果日晒 and 果蜜特调, in that order. A smaller distance ranks higher, with the document ID breaking ties. |
-| 图索引检索 · Graph search | The search starts at a fixed entry point. It expands nearby candidates along prebuilt edges. Each newly scored document consumes one unit of budget. At **停止探索** (Stop), the queue can still contain unexplored candidates. |
-| 结果对照 · Compare results | At the default budget of 8, the graph misses 莓果日晒. Select **调整搜索预算** (Adjust budget) and raise it to 9. The search follows 柑橘手冲 → 莓果日晒, and recall@3 rises from 2/3 to 3/3. |
+| Text encoding | The default query matches citrus, berry and floral. Their vectors are `[9, 2]`, `[10, 3]` and `[7, 1]`. Averaging each coordinate gives approximately `[8.67, 2]`. Each coffee record was encoded from its flavor description using the same rule. |
+| Measuring distance | Watch the horizontal and vertical differences form the two sides of a right triangle. The length of its diagonal is the Euclidean distance from the query to the record. Both axes use the same scale. |
+| Exact search | Step through all 12 records. The nearest three are Citrus Drip, Berry Natural and Berry Honey, in that order. A smaller distance ranks higher, with the document ID breaking ties. |
+| Graph search | Follow the search from its entry point along prebuilt edges. Each newly scored record consumes one unit of budget. Pause at **Stop searching** to see which candidates are still in the queue. |
+| Compare results | At the default budget of 8, the graph misses Berry Natural. Select **Adjust search budget** and raise the budget to 9. The search follows Citrus Drip → Berry Natural, and recall@3 rises from 2/3 to 3/3. |
 
-Use **播放 / 暂停** to play or pause, and **上一步 / 下一步** to inspect individual frames. Under **实验参数** (Parameters), try a new query such as `苹果和茶感` (apple and tea notes). The encoder counts repeated terms, skips unrecognized words, and asks you to revise a query with no recognized terms. Expand the document table to inspect the flavor descriptions and stored vectors.
+Use **Play** or **Pause** to control the animation, and **Previous step** or **Next step** to inspect individual frames. Under **Parameters**, try the query `apple and tea`. The encoder counts repeated terms, skips unrecognized words, and asks you to revise a query with no recognized terms. Expand the document table to inspect the flavor descriptions and stored vectors.
 
 ## What the model captures
 

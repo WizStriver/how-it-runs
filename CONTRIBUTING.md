@@ -23,7 +23,7 @@ npm ci
 npm run dev
 ```
 
-Open the address printed by Vite. The app runs locally in your browser. The current lesson and player controls are in Simplified Chinese.
+Open the local address printed by Vite. The first visit opens in English. Select **简体中文** in the header to try the same lesson in Chinese.
 
 ## Add a lesson
 
@@ -34,6 +34,7 @@ The following two edits make a minimal lesson you can run locally. It is a worke
 **1. Create `src/lessons/linear-search/Lesson.tsx`.** This example scans until it finds the target and records each comparison.
 
 ```tsx
+import { useLanguage } from '../../i18n/Language'
 import { Playback, usePlayback } from '../../player/Playback'
 import type { LessonInfo } from '../registry'
 
@@ -52,33 +53,42 @@ function traceSearch() {
 const steps = traceSearch()
 
 export default function Lesson({ lesson }: { lesson: LessonInfo }) {
+  const { t } = useLanguage()
   const player = usePlayback(steps.length)
   const step = steps[player.index]
   return (
     <main>
       <h1>{lesson.title}</h1>
-      <p>Target {target} · values[{step.index}] = {step.value}</p>
-      <p>{step.found ? 'Found' : 'Continue'}</p>
+      <p>{t('Target', '目标')} {target} · values[{step.index}] = {step.value}</p>
+      <p>{step.found ? t('Found', '已找到') : t('Continue', '继续')}</p>
       <Playback player={player} />
     </main>
   )
 }
 ```
 
-**2. Append the following entry to the `lessons` array.** The ID becomes part of the URL, so keep it unique and stable. The catalog and the direct route both use this registration. [Lesson registry](src/lessons/registry.ts)
+**2. Append the following entry to the `lessons` array.** The ID becomes part of the URL, so keep it unique and stable. Supply both language entries. The catalog and direct route share this registration, and switching languages preserves the lesson ID. [Lesson registry](src/lessons/registry.ts)
 
 ```tsx
 {
   id: 'linear-search',
-  category: 'Algorithms',
-  topic: 'Search',
-  title: 'When does a linear search stop?',
-  summary: 'Follow a comparison through a short array.',
+  copy: {
+    en: {
+      category: 'Algorithms', topic: 'Search',
+      title: 'When does a linear search stop?',
+      summary: 'Follow a comparison through a short array.',
+    },
+    'zh-CN': {
+      category: '算法', topic: '搜索',
+      title: '线性查找在什么时候停止？',
+      summary: '在一个短数组中观察每次比较。',
+    },
+  },
   View: lazy(() => import('./linear-search/Lesson')),
 },
 ```
 
-Open `/#linear-search` on the dev server. The first frame compares 7 with 2. **下一步** (Next) finds 2 at index 1. **上一步** (Previous) restores the first comparison. Reload that URL to check that the lesson also works as a direct entry.
+Open `/#linear-search` on the dev server. The first frame compares 7 with 2. **Next step** finds 2 at index 1. **Previous step** restores the first comparison. Reload that URL to check that the lesson also works as a direct entry.
 
 For a larger lesson, move trace generation to a pure function and test it with a small, independently verifiable answer. Put the algorithm tests directly under `src/lessons/<topic>/` as `*.test.ts` so `npm test` discovers them. The vector lesson separates [trace generation](src/lessons/vector/lessonData.ts), [step types](src/lessons/vector/scene.ts), [drawing](src/lessons/vector/Space.tsx), and [algorithm tests](src/lessons/vector/trace.test.ts).
 
@@ -93,7 +103,7 @@ npm run test:e2e
 
 The build runs TypeScript checks and writes the static site to `dist/`. Playwright starts the built site's preview on port 4196. Build again after source changes before rerunning browser tests. On a minimal Linux machine, install Chromium and its OS dependencies with `npx playwright install --with-deps chromium`, as CI does. [Browser tests](tests/workbench.spec.ts) · [CI workflow](.github/workflows/ci.yml)
 
-For a lesson change, pause on the decision your explanation depends on, step backward, and change one input. Check that the diagram and numbers agree. Try the changed controls with a keyboard and a narrow viewport. Explain any teaching simplification alongside the visualization and cite the source behind the algorithm.
+For a lesson change, pause on the decision your explanation depends on, step backward, and change one input. Check that the diagram and numbers agree. Switch languages at that step and check the labels, the diagram’s accessible description and the current values. Try the changed controls with a keyboard and a narrow viewport. When refreshing the README images, capture the same paused frame and viewport once in each language. Explain any teaching simplification alongside the visualization and cite the source behind the algorithm.
 
 ## Send a pull request
 

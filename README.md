@@ -6,7 +6,7 @@
 
 How It Runs is a collection of interactive lessons on algorithms and computing systems. Each lesson follows a question through an execution you can inspect. Pause before a decision, predict the next step, then change the input and see whether your explanation still holds.
 
-The current app and its first lesson use Simplified Chinese. Both the project and contributor guides are available in English and Chinese.
+The site opens in English. Choose **简体中文** in the header to switch the interface and lesson to Chinese at the current step. The browser remembers your choice.
 
 ![A vector search in progress. The graph shows the edge being explored, while the inspector lists candidate distances and the remaining queue.](docs/vector-search.webp)
 
@@ -16,7 +16,7 @@ The current app and its first lesson use Simplified Chinese. Both the project an
 | --- | --- |
 | [How does a vector database find similar items?](docs/lessons/vector-search.md) | Encode a query with a hand-calculable 2D vocabulary. Compare an exact scan of 12 records with a budget-limited search on a fixed, single-layer graph. |
 
-Try the vector lesson's default query. With a budget of eight distance calculations, the graph finds **two of the three** true nearest neighbors. Before raising the budget to nine, pause on the last search step: the highlighted edge shows exactly which record the next comparison will recover. The [English walkthrough](docs/lessons/vector-search.md) includes the control labels.
+Try the vector lesson's default query. With a budget of eight distance calculations, the graph finds **two of the three** true nearest neighbors. Before raising the budget to nine, pause on the last search step: the highlighted edge shows exactly which record the next comparison will recover. Follow the [vector search walkthrough](docs/lessons/vector-search.md) to reproduce the result.
 
 ## Run locally
 

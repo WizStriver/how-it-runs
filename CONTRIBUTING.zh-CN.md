@@ -23,7 +23,7 @@ npm ci
 npm run dev
 ```
 
-打开 Vite 在终端显示的地址。应用在本地浏览器中运行，当前实验和播放器界面使用简体中文。
+打开 Vite 在终端显示的地址。应用在本地浏览器中运行，首次打开时使用英文，在页首可切换简体中文。两种语言共用同一个实验地址。
 
 ## 添加一篇实验
 
@@ -34,6 +34,7 @@ npm run dev
 **1. 创建 `src/lessons/linear-search/Lesson.tsx`。** 示例逐项比较并记录过程，遇到目标值时停止。
 
 ```tsx
+import { useLanguage } from '../../i18n/Language'
 import { Playback, usePlayback } from '../../player/Playback'
 import type { LessonInfo } from '../registry'
 
@@ -52,28 +53,37 @@ function traceSearch() {
 const steps = traceSearch()
 
 export default function Lesson({ lesson }: { lesson: LessonInfo }) {
+  const { t } = useLanguage()
   const player = usePlayback(steps.length)
   const step = steps[player.index]
   return (
     <main>
       <h1>{lesson.title}</h1>
-      <p>Target {target} · values[{step.index}] = {step.value}</p>
-      <p>{step.found ? 'Found' : 'Continue'}</p>
+      <p>{t('Target', '目标')} {target} · values[{step.index}] = {step.value}</p>
+      <p>{step.found ? t('Found', '已找到') : t('Continue', '继续')}</p>
       <Playback player={player} />
     </main>
   )
 }
 ```
 
-**2. 把下列条目追加到 `lessons` 数组。** ID 会出现在链接中，应当唯一并保持稳定。实验目录和直接访问都使用这条注册记录。[实验注册表](src/lessons/registry.ts)
+**2. 把下列条目追加到 `lessons` 数组。** ID 会出现在链接中，应当唯一并保持稳定。同时提供英中两版课程信息。实验目录和直接访问共用这条注册记录，切换语言时保留实验 ID。[实验注册表](src/lessons/registry.ts)
 
 ```tsx
 {
   id: 'linear-search',
-  category: 'Algorithms',
-  topic: 'Search',
-  title: 'When does a linear search stop?',
-  summary: 'Follow a comparison through a short array.',
+  copy: {
+    en: {
+      category: 'Algorithms', topic: 'Search',
+      title: 'When does a linear search stop?',
+      summary: 'Follow a comparison through a short array.',
+    },
+    'zh-CN': {
+      category: '算法', topic: '搜索',
+      title: '线性查找在什么时候停止？',
+      summary: '在一个短数组中观察每次比较。',
+    },
+  },
   View: lazy(() => import('./linear-search/Lesson')),
 },
 ```
@@ -93,7 +103,7 @@ npm run test:e2e
 
 构建会运行 TypeScript 类型检查，静态站点输出到 `dist/`。Playwright 会在 4196 端口启动构建产物的预览。修改代码后请重新构建，再运行浏览器测试。如果 Linux 开发机缺少浏览器系统依赖，可以使用 CI 的安装命令 `npx playwright install --with-deps chromium`。[浏览器测试](tests/workbench.spec.ts) · [CI 配置](.github/workflows/ci.yml)
 
-修改实验后，在决定结果的那一步暂停、后退，再改变一项输入，核对图形和数值。用键盘和窄屏试用改过的控件。采用教学简化时，请在画面附近说明简化了什么，并给出算法参考来源。
+修改实验后，在决定结果的那一步暂停、后退，再改变一项输入，核对图形和数值。停在同一步切换语言，检查标签、图表的无障碍描述和当前数值。用键盘和窄屏试用改过的控件。更新 README 截图时，请保持相同的暂停帧和窗口尺寸，分别截取英文和中文界面。采用教学简化时，请在画面附近说明简化了什么，并给出算法参考来源。
 
 ## 提交拉取请求
 
