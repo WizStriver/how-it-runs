@@ -35,6 +35,7 @@ export interface Scene {
   visited: string[]
   best: Ranked[]
   frontier?: string[]
+  nextEdge?: [string, string]
   traversed?: [string, string][]
   missed?: string[]
 }

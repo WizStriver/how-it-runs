@@ -72,3 +72,19 @@ test('all presets and budgets agree with independent distances, rankings and gra
       assert.deepEqual(buildExperiment(q, budget), run)
     }
 })
+
+test('the next edge shown at a stop really is the first new discovery with one extra comparison', () => {
+  for (const query of queries)
+    for (let budget = minBudget; budget < maxBudget; budget++) {
+      const stopped = buildExperiment(query, budget).frames.at(-2)!
+      const next = buildExperiment(query, budget + 1).frames.find(
+        (f) => f.phase === 'graph' && f.visited.length === budget + 1,
+      )!
+      assert.deepEqual(stopped.nextEdge, [next.from, next.active])
+      assert.equal(stopped.frontier?.length! > 0, true)
+    }
+  assert.deepEqual(buildExperiment(queries[0], 8).frames.at(-1)!.nextEdge, [
+    'B',
+    'D',
+  ])
+})

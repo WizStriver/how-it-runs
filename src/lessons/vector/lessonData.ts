@@ -209,42 +209,57 @@ export function buildExperiment(query: string, budget: number): Experiment {
       from,
     )
   }
+  let unfinished: string | undefined
   discover('E')
   while (queue.length && visited.size < limit) {
     const current = queue.shift()!
+    const unvisited = neighbors(current.id).filter((id) => !visited.has(id))
+    if (!unvisited.length) continue
     graphFrame(
       '展开「' + byId.get(current.id)!.name + '」',
       '取出队列中距离最小的候选，依次检查它尚未计过距离的邻居。',
       current.id,
     )
-    for (const neighbor of neighbors(current.id)) {
-      if (visited.size === limit) break
-      if (!visited.has(neighbor)) discover(neighbor, current.id)
+    for (const neighbor of unvisited) {
+      if (visited.size === limit) {
+        unfinished = current.id
+        break
+      }
+      discover(neighbor, current.id)
     }
   }
   const approx = top()
   const missed = exact
     .filter((x) => !approx.some((y) => x.id === y.id))
     .map((x) => x.id)
+  // A budget can expire halfway through a node. Resume that node before popping the queue.
+  const remaining = [
+    ...(unfinished ? [unfinished] : []),
+    ...queue.map((item) => item.id),
+  ]
+  let nextEdge: [string, string] | undefined
+  for (const from of remaining) {
+    const to = neighbors(from).find((id) => !visited.has(id))
+    if (to) {
+      nextEdge = [from, to]
+      break
+    }
+  }
+  const witness = nextEdge
+    ? '再增加一次预算，将从「' +
+      byId.get(nextEdge[0])!.name +
+      '」走到「' +
+      byId.get(nextEdge[1])!.name +
+      '」。'
+    : ''
   graphFrame(
     '停止探索',
     visited.size === docs.length
       ? '所有资料都已计算距离，可以返回前三名。'
-      : '已经用完 ' +
-          limit +
-          ' 次距离计算预算。即使队列中仍有候选，也在这里返回当前前三名。',
+      : '已经用完 ' + limit + ' 次距离计算预算，返回当前前三名。' + witness,
   )
   const missedNames = missed.map((id) => byId.get(id)!.name).join('、')
-  const waiting = missed.length
-    ? neighbors(missed[0]).filter((id) => queue.some((item) => item.id === id))
-    : []
-  const witness = waiting.length
-    ? '「' +
-      byId.get(waiting[0])!.name +
-      '」已在队列中，但预算耗尽前没能沿它走到「' +
-      byId.get(missed[0])!.name +
-      '」。'
-    : '预算耗尽时，这些近邻还没有被计算距离。'
+  frames[frames.length - 1].nextEdge = nextEdge
   frame(
     'compare',
     '核对真正的近邻',
@@ -255,6 +270,8 @@ export function buildExperiment(query: string, budget: number): Experiment {
       visited: [...visited.keys()],
       best: approx,
       missed,
+      nextEdge,
+      frontier: queue.map((item) => item.id),
       traversed: [...traversed],
     },
   )
