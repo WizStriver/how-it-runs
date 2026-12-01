@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useLanguage } from './i18n/Language'
 import { lessons } from './lessons/registry'
 import { Icon } from './ui/Icon'
 import './base.css'
@@ -24,20 +25,29 @@ class LessonBoundary extends Component<
     return { failed: true }
   }
   render() {
-    if (!this.state.failed) return this.props.children
-    return (
-      <main className="loading" role="alert">
-        <h1>实验载入失败</h1>
-        <p>检查网络连接后，可以重新载入本篇实验。</p>
-        <button className="play" onClick={() => window.location.reload()}>
-          重新载入
-        </button>
-      </main>
-    )
+    return this.state.failed ? <LoadError /> : this.props.children
   }
+}
+function LoadError() {
+  const { t } = useLanguage()
+  return (
+    <main className="loading" role="alert">
+      <h1>{t('Could not load the lesson', '实验载入失败')}</h1>
+      <p>
+        {t(
+          'Check your connection and reload this lesson.',
+          '检查网络连接后，可以重新载入本篇实验。',
+        )}
+      </p>
+      <button className="play" onClick={() => window.location.reload()}>
+        {t('Reload lesson', '重新载入')}
+      </button>
+    </main>
+  )
 }
 
 export function App() {
+  const { locale, setLocale, t } = useLanguage()
   const [id, setId] = useState(readLessonId)
   const catalog = useRef<HTMLDialogElement>(null)
   const lesson = lessons.find((item) => item.id === id)
@@ -47,8 +57,21 @@ export function App() {
     return () => window.removeEventListener('hashchange', change)
   }, [])
   useEffect(() => {
-    document.title = (lesson?.title || '实验目录') + ' · 原理现场'
-  }, [lesson])
+    document.title =
+      (lesson?.copy[locale].title || t('Lesson catalog', '实验目录')) +
+      ' · ' +
+      t('How It Runs', '原理现场')
+    document
+      .querySelector('meta[name=description]')
+      ?.setAttribute(
+        'content',
+        lesson?.copy[locale].summary ||
+          t(
+            'Interactive lessons on algorithms and computing systems.',
+            '算法与计算机系统交互实验。',
+          ),
+      )
+  }, [lesson, locale, t])
   return (
     <>
       <a
@@ -59,7 +82,7 @@ export function App() {
           document.getElementById('main-content')?.focus()
         }}
       >
-        跳到实验内容
+        {t('Skip to lesson', '跳到实验内容')}
       </a>
       <header className="topbar">
         <div className="top-inner">
@@ -71,23 +94,34 @@ export function App() {
               height="38"
             />
             <span>
-              原理现场<small>HOW IT RUNS</small>
+              {t('How It Runs', '原理现场')}
+              {locale === 'zh-CN' && <small>HOW IT RUNS</small>}
             </span>
           </a>
-          <nav aria-label="主导航">
+          <nav aria-label={t('Main navigation', '主导航')}>
+            <button
+              className="language-switch"
+              lang={locale === 'en' ? 'zh-CN' : 'en'}
+              onClick={() => setLocale(locale === 'en' ? 'zh-CN' : 'en')}
+            >
+              {t('简体中文', 'English')}
+            </button>
             <button
               className="catalog-trigger"
+              aria-label={t('Lesson catalog', '实验目录')}
               onClick={() => catalog.current?.showModal()}
             >
-              <Icon name="grid" size={16} /> 实验目录
+              <Icon name="grid" size={16} />{' '}
+              <span>{t('Catalog', '实验目录')}</span>
             </button>
             <a
               className="repo"
+              aria-label="GitHub"
               href={repository}
               target="_blank"
               rel="noreferrer"
             >
-              <Icon name="github" size={18} /> GitHub{' '}
+              <Icon name="github" size={18} /> <span>GitHub</span>{' '}
               <Icon name="external" size={13} />
             </a>
           </nav>
@@ -99,18 +133,18 @@ export function App() {
             <Suspense
               fallback={
                 <p className="loading" role="status">
-                  正在载入实验…
+                  {t('Loading lesson…', '正在载入实验…')}
                 </p>
               }
             >
-              <lesson.View lesson={lesson} />
+              <lesson.View lesson={{ id: lesson.id, ...lesson.copy[locale] }} />
             </Suspense>
           </LessonBoundary>
         ) : (
           <main className="loading">
-            <h1>没有找到这个实验</h1>
+            <h1>{t('Lesson not found', '没有找到这个实验')}</h1>
             <button onClick={() => catalog.current?.showModal()}>
-              查看实验目录
+              {t('Browse lessons', '查看实验目录')}
             </button>
           </main>
         )}
@@ -124,10 +158,10 @@ export function App() {
         }}
       >
         <div className="dialog-head">
-          <h2 id="catalog-title">实验目录</h2>
+          <h2 id="catalog-title">{t('Lesson catalog', '实验目录')}</h2>
           <button
             className="icon-button"
-            aria-label="关闭目录"
+            aria-label={t('Close catalog', '关闭目录')}
             onClick={() => catalog.current?.close()}
           >
             <Icon name="close" />
@@ -143,10 +177,10 @@ export function App() {
             <span className="catalog-no">{String(i + 1).padStart(2, '0')}</span>
             <span>
               <small>
-                {item.category} / {item.topic}
+                {item.copy[locale].category} / {item.copy[locale].topic}
               </small>
-              <strong>{item.title}</strong>
-              <span>{item.summary}</span>
+              <strong>{item.copy[locale].title}</strong>
+              <span>{item.copy[locale].summary}</span>
             </span>
             <Icon name="arrow" />
           </a>

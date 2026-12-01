@@ -209,3 +209,33 @@ select {
     font-size: 17px;
   }
 }
+.language-switch {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.language-switch:hover {
+  background: #edf3e8;
+}
+@media (max-width: 540px) {
+  .top-inner nav {
+    gap: 8px;
+  }
+  .repo span,
+  .repo svg:last-child {
+    display: none;
+  }
+  .top-inner .repo,
+  .top-inner .catalog-trigger {
+    min-height: 36px;
+  }
+}
+@media (max-width: 365px) {
+  .catalog-trigger span {
+    display: none;
+  }
+  .top-inner nav {
+    gap: 5px;
+  }
+}

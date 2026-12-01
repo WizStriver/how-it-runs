@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../ui/Icon'
+import { useLanguage } from '../i18n/Language'
 import './playback.css'
 
 export function usePlayback(length: number, initial: number = 0) {
@@ -29,19 +30,24 @@ export function usePlayback(length: number, initial: number = 0) {
 export type Player = ReturnType<typeof usePlayback>
 
 export function Playback({ player }: { player: Player }) {
+  const { t } = useLanguage()
   const { index, length, playing, speed, setSpeed, seek, toggle } = player
   return (
     <div className="playback">
       <div className="transport">
         <button className="play" type="button" onClick={toggle}>
           <Icon name={playing ? 'pause' : 'play'} size={15} />
-          {playing ? '暂停' : index === length - 1 ? '重播' : '播放'}
+          {playing
+            ? t('Pause', '暂停')
+            : index === length - 1
+              ? t('Replay', '重播')
+              : t('Play', '播放')}
         </button>
         <button
           className="icon-button"
           type="button"
-          title="上一步"
-          aria-label="上一步"
+          title={t('Previous step', '上一步')}
+          aria-label={t('Previous step', '上一步')}
           disabled={!index}
           onClick={() => seek(index - 1)}
         >
@@ -50,8 +56,8 @@ export function Playback({ player }: { player: Player }) {
         <button
           className="icon-button"
           type="button"
-          title="下一步"
-          aria-label="下一步"
+          title={t('Next step', '下一步')}
+          aria-label={t('Next step', '下一步')}
           disabled={index === length - 1}
           onClick={() => seek(index + 1)}
         >
@@ -60,7 +66,7 @@ export function Playback({ player }: { player: Player }) {
       </div>
       <input
         className="range"
-        aria-label="动画进度"
+        aria-label={t('Playback position', '动画进度')}
         type="range"
         min={1}
         max={length}
@@ -72,7 +78,7 @@ export function Playback({ player }: { player: Player }) {
       </span>
       <select
         className="speed"
-        aria-label="播放速度"
+        aria-label={t('Playback speed', '播放速度')}
         value={speed}
         onChange={(event) => setSpeed(Number(event.target.value))}
       >
@@ -85,8 +91,8 @@ export function Playback({ player }: { player: Player }) {
       <button
         className="icon-button restart"
         type="button"
-        title="回到开头"
-        aria-label="回到开头"
+        title={t('Restart', '回到开头')}
+        aria-label={t('Restart', '回到开头')}
         onClick={() => seek(0)}
       >
         <Icon name="restart" size={16} />

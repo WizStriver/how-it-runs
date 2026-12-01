@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('how-it-runs.locale', 'zh-CN'),
+  )
+})
+
 test('reversible playback, comparison and changing inputs', async ({
   page,
 }) => {
