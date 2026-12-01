@@ -1,9 +1,15 @@
-import type { Frame as BaseFrame, Knob, Pair, Translate } from '../nielsen/types'
+import type {
+  Frame as BaseFrame,
+  Knob,
+  Pair,
+  Translate,
+} from '../nielsen/types'
 export type { Knob, Pair, Translate } from '../nielsen/types'
 
 export interface Frame extends BaseFrame {
+  sampleView?: { prefix: string; label: string; empty: string }
   // The calculation can also expose the intermediate values as a reading sequence.
-  trail?: {label:string; value:string}[]
+  trail?: { label: string; value: string }[]
 }
 export interface Experiment {
   controls: Knob[]
