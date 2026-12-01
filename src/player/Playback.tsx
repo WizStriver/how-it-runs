@@ -29,16 +29,67 @@ export type Player = ReturnType<typeof usePlayback>
 
 export function Playback({ player }: { player: Player }) {
   const { index, length, playing, speed, setSpeed, seek, toggle } = player
-  return <div className="playback">
-    <div className="transport">
-      <button className="play" type="button" onClick={toggle}><Icon name={playing ? 'pause' : 'play'} size={15}/>{playing ? '暂停' : index === length - 1 ? '重播' : '播放'}</button>
-      <button className="icon-button" type="button" title="上一步" aria-label="上一步" disabled={!index} onClick={() => seek(index - 1)}><Icon name="back" size={16}/></button>
-      <button className="icon-button" type="button" title="下一步" aria-label="下一步" disabled={index === length - 1} onClick={() => seek(index + 1)}><Icon name="next" size={16}/></button>
+  return (
+    <div className="playback">
+      <div className="transport">
+        <button className="play" type="button" onClick={toggle}>
+          <Icon name={playing ? 'pause' : 'play'} size={15} />
+          {playing ? '暂停' : index === length - 1 ? '重播' : '播放'}
+        </button>
+        <button
+          className="icon-button"
+          type="button"
+          title="上一步"
+          aria-label="上一步"
+          disabled={!index}
+          onClick={() => seek(index - 1)}
+        >
+          <Icon name="back" size={16} />
+        </button>
+        <button
+          className="icon-button"
+          type="button"
+          title="下一步"
+          aria-label="下一步"
+          disabled={index === length - 1}
+          onClick={() => seek(index + 1)}
+        >
+          <Icon name="next" size={16} />
+        </button>
+      </div>
+      <input
+        className="range"
+        aria-label="动画进度"
+        type="range"
+        min={1}
+        max={length}
+        value={index + 1}
+        onChange={(event) => seek(Number(event.target.value) - 1)}
+      />
+      <span className="counter">
+        {String(index + 1).padStart(2, '0')} / {length}
+      </span>
+      <select
+        className="speed"
+        aria-label="播放速度"
+        value={speed}
+        onChange={(event) => setSpeed(Number(event.target.value))}
+      >
+        {[0.5, 1, 1.5, 2].map((n) => (
+          <option key={n} value={n}>
+            {n}×
+          </option>
+        ))}
+      </select>
+      <button
+        className="icon-button restart"
+        type="button"
+        title="回到开头"
+        aria-label="回到开头"
+        onClick={() => seek(0)}
+      >
+        <Icon name="restart" size={16} />
+      </button>
     </div>
-    <input className="range" aria-label="动画进度" type="range" min={1} max={length} value={index + 1} onChange={event => seek(Number(event.target.value) - 1)}/>
-    <span className="counter">{String(index + 1).padStart(2, '0')} / {length}</span>
-    <select className="speed" aria-label="播放速度" value={speed} onChange={event => setSpeed(Number(event.target.value))}>{[0.5,1,1.5,2].map(n => <option key={n} value={n}>{n}×</option>)}</select>
-    <button className="icon-button restart" type="button" title="回到开头" aria-label="回到开头" onClick={() => seek(0)}><Icon name="restart" size={16}/></button>
-  </div>
+  )
 }
-

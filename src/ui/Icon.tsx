@@ -18,16 +18,40 @@ const paths = {
   scan: 'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5 M9 12h6m-3-3v6',
   terminal: 'm4 7 5 5-5 5m8 0h8',
   close: 'm6 6 12 12 M18 6 6 18',
-  github: 'M9 21v-3c-4 1-4-2-6-2m12 5v-3c0-1 0-2-1-2 4-.5 6-2.5 6-6 0-1.5-.5-3-1.5-4 .2-1 .2-2-.2-3-2 0-3.5 1.2-4 1.5a10 10 0 0 0-5 0c-.5-.3-2-1.5-4-1.5-.4 1-.4 2-.2 3C4.2 7 4 8.5 4 10c0 3.5 2 5.5 6 6-1 0-1 1-1 2',
+  github:
+    'M9 21v-3c-4 1-4-2-6-2m12 5v-3c0-1 0-2-1-2 4-.5 6-2.5 6-6 0-1.5-.5-3-1.5-4 .2-1 .2-2-.2-3-2 0-3.5 1.2-4 1.5a10 10 0 0 0-5 0c-.5-.3-2-1.5-4-1.5-.4 1-.4 2-.2 3C4.2 7 4 8.5 4 10c0 3.5 2 5.5 6 6-1 0-1 1-1 2',
   message: 'M4 4h16v13H9l-5 4z',
   check: 'm4 12 5 5L20 6',
   route: 'M5 18v-4c0-3 3-4 7-4s7-1 7-5 M3 18h4v4H3z M17 2h4v4h-4z',
-  target: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
+  target:
+    'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
   menu: 'M4 6h16M4 12h16M4 18h16',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M12 6v6l4 2',
 } as const
 
-export function Icon({ name, size = 18, style }: { name: keyof typeof paths; size?: number; style?: CSSProperties }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={style}><path d={paths[name]} /></svg>
+export function Icon({
+  name,
+  size = 18,
+  style,
+}: {
+  name: keyof typeof paths
+  size?: number
+  style?: CSSProperties
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={style}
+    >
+      <path d={paths[name]} />
+    </svg>
+  )
 }
-
