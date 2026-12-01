@@ -1,0 +1,13 @@
+import type { Frame as BaseFrame, Knob, Pair, Translate } from '../nielsen/types'
+export type { Knob, Pair, Translate } from '../nielsen/types'
+
+export interface Frame extends BaseFrame {
+  // The calculation can also expose the intermediate values as a reading sequence.
+  trail?: {label:string; value:string}[]
+}
+export interface Experiment {
+  controls: Knob[]
+  frames: (parameters: number[], t: Translate) => Frame[]
+  challenge: Pair
+  answer: Pair
+}
