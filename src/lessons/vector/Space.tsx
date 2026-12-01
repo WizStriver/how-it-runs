@@ -1,0 +1,84 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Experiment, Scene, Point } from './scene'
+import { fmt } from './scene'
+
+type Box = { x: number; y: number; w: number; h: number }
+function touches(a: Box, b: Box) {return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y}
+
+export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
+  const container = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(620)
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(270, Math.round(entry.contentRect.width))))
+    if (container.current) observer.observe(container.current)
+    return () => observer.disconnect()
+  }, [])
+  const height = width < 460 ? 299 : 342
+  const padX = width < 460 ? 30 : 54
+  const padY = 44
+  const points = [...run.docs.map(d => d.point), ...run.terms.map(t => t.point),run.queryPoint]
+  const lower = Math.min(0,...points.flat())
+  const upper = Math.max(1,...points.flat())
+  const unit = Math.min((width-2*padX)/(upper-lower), (height-2*padY)/(upper-lower))
+  const x0 = (width-unit*(upper-lower))/2
+  const y0 = height-padY
+  const xy = (p: Point): Point => [x0+(p[0]-lower)*unit, y0-(p[1]-lower)*unit]
+  const docs = new Map(run.docs.map(d=>[d.id, d]))
+  const hit = new Set(frame.best.map(x=>x.id))
+  const showEdges = frame.phase === 'graph' || frame.phase === 'compare'
+  const showQuery = frame.phase !== 'encode' || !!frame.mean
+  const q = xy(frame.mean ?? run.queryPoint)
+  const grid = unit*(upper-lower)/5
+  const bounds: Box[] = run.docs.map(d=>{const [x,y]=xy(d.point);return {x:x-5,y:y-5,w:10,h:10}})
+  if(showQuery) bounds.push({x:q[0]-9,y:q[1]-9,w:18,h:18})
+  const labels: { x:number;y:number;w:number;text:string;kind:string;anchor:Point }[]=[]
+  function label(anchor: Point, text: string, kind: string) {
+    const [x,y] = anchor
+    const w = [...text].reduce((sum,c)=>sum+(c.charCodeAt(0)>255?11.5:6.7),0)+14
+    const h=20
+    for (const [dx,dy] of [[12,-24],[12,6],[-w-12,-24],[-w-12,6],[12,-10],[-w-12,-10],[-w/2,-39],[-w/2,15],[20,-40],[-w-20,22]]) {
+      const box={x:x+dx,y:y+dy,w,h}
+      if(box.x<5 || box.x+w>width-5 || box.y<7 || box.y+h>height-25 || bounds.some(b=>touches(box,b))) continue
+      bounds.push(box); labels.push({...box,text,kind,anchor});break
+    }
+  }
+  if(showQuery) label(q,frame.phase==='encode'?'查询均值':'查询 Q','query')
+  const activeDoc = docs.get(frame.active ?? '')
+  if(activeDoc) label(xy(activeDoc.point),activeDoc.name,'active')
+  if(frame.phase === 'encode') for(const term of frame.terms ?? []) label(xy(term.point),term.word,'term')
+  const labelDocs = frame.best.length ? frame.best.flatMap(r=>docs.get(r.id) ?? []) : run.docs
+  for(const d of labelDocs) {
+    if(labels.length>=(width<430?4:6)) break
+    if(d.id!==frame.active) label(xy(d.point),d.name,'doc')
+  }
+  const ticks=Array.from({length:6},(_,i)=>lower+(upper-lower)*i/5)
+  const a = activeDoc ? xy(activeDoc.point) : undefined
+  const fromDoc = docs.get(frame.from ?? '')
+  const origin = fromDoc ? xy(fromDoc.point) : q
+  return <div className="space" ref={container}>
+    <svg className="plot" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`二维风味空间。${frame.title}。${frame.detail}`}>
+      <defs>
+        <pattern id="mesh" patternUnits="userSpaceOnUse" width={grid} height={grid} x={x0} y={y0}><path d={`M ${grid} 0 H0 V${grid}`} fill="none" stroke="#789984" strokeOpacity=".18"/></pattern>
+        <pattern id="dots" patternUnits="userSpaceOnUse" width={grid/4} height={grid/4} x={x0} y={y0}><circle cx=".7" cy=".7" r=".7" fill="#9bb5a0" opacity=".24"/></pattern>
+        <radialGradient id="plane"><stop stopColor="#263d31"/><stop offset="1" stopColor="#172720"/></radialGradient>
+      </defs>
+      <rect width={width} height={height} fill="url(#plane)"/><rect width={width} height={height} fill="url(#dots)"/><rect width={width} height={height} fill="url(#mesh)"/>
+      <g className="plot-axes"><path d={`M${Math.max(13,x0-24)} ${y0}H${width-14} M${x0} ${y0+12}V20`} fill="none" stroke="#829d89" strokeWidth="1"/>
+        {ticks.map((t,i)=>{const [x,y]=xy([t,t]);return <g key={i}><text x={x} y={y0+17} textAnchor="middle">{fmt(t)}</text>{i>0&&<text x={x0-7} y={y+3} textAnchor="end">{fmt(t)}</text>}</g>})}
+        <text x={x0+7} y={17} className="axis-name">Y · {run.axes[1]}</text><text x={width-14} y={height-8} textAnchor="end" className="axis-name">X · {run.axes[0]}</text>
+      </g>
+      {showEdges && run.edges.map(([u,v])=>{const s=docs.get(u), t=docs.get(v); if(!s||!t)return null;const [x1,y1]=xy(s.point),[x2,y2]=xy(t.point); const explored=frame.visited.includes(u)&&frame.visited.includes(v);return <line key={u+':'+v} x1={x1} y1={y1} x2={x2} y2={y2} stroke={explored?'#83a582':'#567061'} strokeWidth={explored?1.8:1.2} strokeDasharray={explored?undefined:'4 4'}/>})}
+      {frame.phase==='encode'&&frame.mean&&(frame.terms??[]).map((t,i)=>{const [x,y]=xy(t.point);return <line key={i} className="trace" pathLength="1" x1={x} y1={y} x2={q[0]} y2={q[1]} stroke="#ecbe78" strokeWidth="1.7"/>})}
+      {a && frame.phase ==='distance' && <path d={`M${q[0]} ${q[1]} H${a[0]} V${a[1]}`} stroke="#d4c697" fill="none" strokeDasharray="4 4"/>}
+      {a && <line key={frame.title+frame.active+frame.from} className="trace" pathLength="1" x1={origin[0]} y1={origin[1]} x2={a[0]} y2={a[1]} stroke="#c4f584" strokeWidth="2.2"/>}
+      {run.docs.map(d=>{const [x,y]=xy(d.point);const active=d.id===frame.active, top=hit.has(d.id), miss=frame.missed?.includes(d.id), seen=frame.visited.includes(d.id);return <g key={d.id}><title>{d.name} · {d.point.map(fmt).join(', ')}</title>
+        {(top||active||miss)&&<circle cx={x} cy={y} r={active?12:9} fill={miss?'none':'#c4f58414'} stroke={miss?'#ffab9a':'#c4f584'} strokeWidth="1.6" strokeDasharray={miss?'3 2':undefined}/>}
+        <circle cx={x} cy={y} r={active?5.7:4.5} fill={top||active?'#c4f584':seen?'#f2f2df':'#98bef5'} stroke="#192b23" strokeWidth="1.3"/>
+      </g>})}
+      {frame.phase==='encode'&&(frame.terms??[]).map((t,i)=>{const [x,y]=xy(t.point);return <rect key={i} className="appear" x={x-4.5} y={y-4.5} width="9" height="9" fill="#edbc7b" stroke="#1a2a22"/>})}
+      {showQuery&&<g className="query-point" style={{transform:`translate(${q[0]}px,${q[1]}px)`}}><circle r="16" fill="#edbc7b18" stroke="#edbc7b" strokeOpacity=".55" strokeDasharray="3 4"/><path d="M0-8 8 0 0 8-8 0z" fill="#edbc7b" stroke="#342d21"/><circle r="2" fill="#382f20"/></g>}
+      {labels.map((l,i)=><g key={i} className={'point-label '+l.kind}><line x1={l.anchor[0]} y1={l.anchor[1]} x2={Math.max(l.x, Math.min(l.x+l.w,l.anchor[0]))} y2={l.y+10}/><rect x={l.x} y={l.y} width={l.w} height="20" rx="4"/><text x={l.x+7} y={l.y+14}>{l.text}</text></g>)}
+    </svg>
+  </div>
+}
+
