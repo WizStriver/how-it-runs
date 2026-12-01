@@ -1,0 +1,23 @@
+name: "Propose a lesson · 提议新实验"
+description: "Describe a question a reader could answer by running an experiment. / 提出一个可以用实验回答的问题。"
+body:
+  - type: input
+    id: question
+    attributes:
+      label: "Learning question / 学习问题"
+      description: "What should someone be able to explain after the lesson? / 做完实验后，读者能解释什么？"
+      placeholder: "How does binary search decide which half to discard?"
+    validations:
+      required: true
+  - type: textarea
+    id: experiment
+    attributes:
+      label: "A small, runnable example / 一个可运行的小例子"
+      description: "Give an input, a decision worth pausing at, and a change that would alter the result. / 写下输入、值得暂停观察的一步，以及会改变结果的参数。"
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: "Reference or teaching simplification / 参考资料或教学简化"
+      description: "A paper, official implementation, or detail the animation should explain. / 可附论文、官方实现，或动画应交代的细节。"

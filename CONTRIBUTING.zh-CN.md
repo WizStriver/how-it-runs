@@ -1,0 +1,100 @@
+# 为「原理现场」贡献代码与内容
+
+[English](CONTRIBUTING.md) · **简体中文** · [项目首页](README.zh-CN.md)
+
+你可以从一处让人读不懂的动画说明、一组能暴露算法错误的输入，或一篇完整的新实验开始。议题和拉取请求均可使用简体中文或英文。
+
+## 选择贡献方式
+
+- **修正讲解或交互。** 写明实验 ID、输入、播放步骤，以及实际与预期结果。[反馈问题](https://github.com/WizStriver/how-it-runs/issues/new?template=bug.yml)
+- **提出一篇新实验。** 给出学习问题、一组小输入，以及读者应当能预测的一个决策。例如，讲注意力机制时，可以让读者改变掩码，观察哪些 token 还能影响输出。[提议新实验](https://github.com/WizStriver/how-it-runs/issues/new?template=lesson.yml)
+- **提交已有的小修复。** 可以直接发起拉取请求。先看已有议题，避免重复开发。[查看议题](https://github.com/WizStriver/how-it-runs/issues)
+
+## 准备开发环境
+
+先在 GitHub 上 Fork 仓库，把下方的 `YOUR-ACCOUNT` 替换为你的 Fork 所属账号。使用 Node.js 22.12 或更高版本及 npm。
+
+```sh
+git clone https://github.com/YOUR-ACCOUNT/how-it-runs.git
+cd how-it-runs
+git remote add upstream https://github.com/WizStriver/how-it-runs.git
+git switch -c my-change
+npm ci
+npm run dev
+```
+
+打开 Vite 在终端显示的地址。应用在本地浏览器中运行，当前实验和播放器界面使用简体中文。
+
+## 添加一篇实验
+
+每篇实验负责自己的输入、算法、步骤和画面。共用播放器负责播放时钟和当前步骤下标。画面、文字和数字都读取同一步骤，读者后退时才能还原整个现场。
+
+下面用两处修改接入一个可运行的线性查找示例，供首次贡献者在本地练习。
+
+**1. 创建 `src/lessons/linear-search/Lesson.tsx`。** 示例逐项比较并记录过程，遇到目标值时停止。
+
+```tsx
+import { Playback, usePlayback } from '../../player/Playback'
+import type { LessonInfo } from '../registry'
+
+const values = [7, 2, 9]
+const target = 2
+
+function traceSearch() {
+  const steps = []
+  for (const [index, value] of values.entries()) {
+    steps.push({ index, value, found: value === target })
+    if (value === target) break
+  }
+  return steps
+}
+
+const steps = traceSearch()
+
+export default function Lesson({ lesson }: { lesson: LessonInfo }) {
+  const player = usePlayback(steps.length)
+  const step = steps[player.index]
+  return (
+    <main>
+      <h1>{lesson.title}</h1>
+      <p>Target {target} · values[{step.index}] = {step.value}</p>
+      <p>{step.found ? 'Found' : 'Continue'}</p>
+      <Playback player={player} />
+    </main>
+  )
+}
+```
+
+**2. 把下列条目追加到 `lessons` 数组。** ID 会出现在链接中，应当唯一并保持稳定。实验目录和直接访问都使用这条注册记录。[实验注册表](src/lessons/registry.ts)
+
+```tsx
+{
+  id: 'linear-search',
+  category: 'Algorithms',
+  topic: 'Search',
+  title: 'When does a linear search stop?',
+  summary: 'Follow a comparison through a short array.',
+  View: lazy(() => import('./linear-search/Lesson')),
+},
+```
+
+打开开发服务器上的 `/#linear-search`。第一帧比较 7 和目标值 2，点击「下一步」在下标 1 找到 2，点击「上一步」还原第一次比较。刷新该地址，检查直接进入实验的路径。
+
+扩展为正式实验时，可以把步骤生成提取为纯函数，用能独立验算的小例子测试。算法测试放在 `src/lessons/<topic>/` 目录下，文件名以 `*.test.ts` 结尾，`npm test` 会自动发现它们。向量检索实验分别提供了[步骤生成](src/lessons/vector/lessonData.ts)、[步骤类型](src/lessons/vector/scene.ts)、[画布](src/lessons/vector/Space.tsx)和[算法测试](src/lessons/vector/trace.test.ts)。
+
+## 验证改动
+
+```sh
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+构建会运行 TypeScript 类型检查，静态站点输出到 `dist/`。Playwright 会在 4196 端口启动构建产物的预览。修改代码后请重新构建，再运行浏览器测试。如果 Linux 开发机缺少浏览器系统依赖，可以使用 CI 的安装命令 `npx playwright install --with-deps chromium`。[浏览器测试](tests/workbench.spec.ts) · [CI 配置](.github/workflows/ci.yml)
+
+修改实验后，在决定结果的那一步暂停、后退，再改变一项输入，核对图形和数值。用键盘和窄屏试用改过的控件。采用教学简化时，请在画面附近说明简化了什么，并给出算法参考来源。
+
+## 提交拉取请求
+
+在自己的分支上按改动目的分次提交，推送到 Fork，再向 `WizStriver/how-it-runs:main` 发起拉取请求。说明读者能看到什么变化、运行了哪些检查，以及评审者如何复现。视觉变化可附前后截图或短录屏。公共文档的改动请同步英中两版。项目采用 [MIT 许可证](LICENSE)。

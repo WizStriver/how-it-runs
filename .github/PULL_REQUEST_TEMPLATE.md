@@ -1,0 +1,11 @@
+## Change / 改动
+
+What can a reader or contributor do after this change? Link a related issue if there is one.
+
+这项改动会怎样影响读者或贡献者？如有关联议题，请附链接。
+
+## Verification / 验证
+
+List the checks you ran. For a lesson change, give an input and the step or result a reviewer can check. A screenshot or short recording helps when the visual explanation changes.
+
+列出实际运行的检查。修改实验时，请提供一组输入和可核对的步骤或结果。视觉表达有变化时，可附截图或短录屏。

@@ -1,0 +1,22 @@
+name: "Report a problem · 反馈问题"
+description: "Report an incorrect calculation, misleading frame, or broken interaction. / 反馈计算错误、动画误导或交互故障。"
+body:
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: "How to reproduce / 如何复现"
+      description: "Include the lesson, input, parameters, and the step or action where it happens. / 请提供实验、输入、参数，以及出现问题的步骤或操作。"
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: "Observed and expected results / 实际结果与预期结果"
+      description: "For a numerical error, a small calculation or reference helps. / 如果是数值问题，可附手算结果或参考依据。"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "Browser and viewport, if relevant / 浏览器及视口（如相关）"
+      placeholder: "Firefox, 390 × 844"
