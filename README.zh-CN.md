@@ -1,0 +1,53 @@
+# 原理现场 · How It Runs
+
+[English](README.md) · **简体中文**
+
+[![持续集成](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml) · [MIT 许可证](LICENSE)
+
+「原理现场」收录可以动手运行的算法与计算机系统实验。每篇从一个具体问题出发，把一次执行拆成可以观察的步骤。你可以在关键决策前暂停，预测下一步，再换一组输入检验自己的解释。
+
+当前应用和首篇实验使用简体中文，项目文档与贡献指南均提供英文和简体中文两版。
+
+![向量检索运行画面。图中高亮本步探索的连边，右侧同步显示候选距离与待展开队列。](docs/vector-search.webp)
+
+## 实验目录
+
+| 实验 | 可以观察什么 |
+| --- | --- |
+| [向量数据库怎样找到相似内容？](docs/lessons/vector-search.zh-CN.md) | 用可手算的二维词表编码查询，对比扫描全部 12 条资料与在固定单层图上按预算搜索的结果。 |
+
+试试向量检索的默认查询。预算为 8 次距离计算时，图搜索只找回 **3 个真实近邻中的 2 个**。先停在「停止探索」，看看画布高亮了哪条边，再把预算调到 9，验证下一次比较找回了哪条记录。[查看完整实验说明](docs/lessons/vector-search.zh-CN.md)
+
+## 本地运行
+
+使用 **Node.js 22.12 或更高版本**及 npm。
+
+```sh
+git clone https://github.com/WizStriver/how-it-runs.git
+cd how-it-runs
+npm ci
+npm run dev
+```
+
+打开 Vite 在终端显示的本地地址。所有实验计算都在浏览器中完成。预览生产构建时，依次运行 `npm run build` 和 `npm run preview`。
+
+## 项目结构
+
+每篇实验把输入变成一组有顺序的算法状态。视图负责画出当前状态，并解释形成它的决策。共用播放器负责计时、倍速、单步和跳转。这样，排序实验可以画数组，检索实验可以画图，读者仍能用同样的方式逐步观察。
+
+| 模块 | 职责 |
+| --- | --- |
+| [实验注册表](src/lessons/registry.ts) | 维护目录条目、稳定的访问 ID，以及按需加载的实验视图。 |
+| [共用播放器](src/player/Playback.tsx) | 为不同主题提供当前步骤与播放控件。 |
+| [向量检索实验](src/lessons/vector/) | 一篇完整的参考实现，包括计算过程、步骤数据、SVG 视图与正确性测试。 |
+
+## 参与贡献
+
+一篇好实验可以从一个看得见的决策开始。例如，讲二分查找时，可以先画清楚哪一次比较排除了一半数组。如果现有动画容易产生误解，请告诉我们使用的输入，以及最先让你困惑的那一帧。
+
+- [添加一篇实验或提交首个拉取请求](CONTRIBUTING.zh-CN.md)
+- [提议新实验](https://github.com/WizStriver/how-it-runs/issues/new?template=lesson.yml) · [反馈问题](https://github.com/WizStriver/how-it-runs/issues/new?template=bug.yml)
+
+## 许可证
+
+版权所有 © 2026 WizStriver。本项目采用 [MIT 许可证](LICENSE)。

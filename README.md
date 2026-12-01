@@ -1,58 +1,53 @@
-# 原理现场 · How It Runs
+# How It Runs
 
-[![持续集成](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml/badge.svg)](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml)
+**English** · [简体中文](README.zh-CN.md)
 
-一个可以暂停、单步和回退的技术原理实验室。第一篇 **《向量数据库怎样找到相似内容？》** 用一条咖啡风味查询串起编码、距离计算、精确检索和近似检索。每个候选、距离与排名都来自浏览器实际运行的算法。
+[![CI](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml) · [MIT License](LICENSE)
 
-![图搜索从苹果水洗沿索引边发现果蜜特调，右侧同步更新距离、队列和前三名](docs/vector-search.webp)
+How It Runs is a collection of interactive lessons on algorithms and computing systems. Each lesson follows a question through an execution you can inspect. Pause before a decision, predict the next step, then change the input and see whether your explanation still holds.
 
-## 用一分钟复现一次漏召回
+The current app and its first lesson use Simplified Chinese. Both the project and contributor guides are available in English and Chinese.
 
-1. 打开实验，播放到「逐维取平均」。默认查询中的「柑橘、莓果、花香」分别对应 `[9, 2]`、`[10, 3]`、`[7, 1]`。查询向量约为 `[8.67, 2]`。在资料库中，文档的风味描述也使用同一词表。
-2. 跳到「精确检索」，用上一步、下一步观察前三名替换。扫描完 12 条资料，前三名依次是 **柑橘手冲、莓果日晒、果蜜特调**。
-3. 打开「结果对照」。默认预算只允许计算 8 个节点的距离，图搜索找回其中 2 条。暂停在「停止探索」，可以看到队列里仍有候选。
-4. 点击「调整搜索预算」，把预算调到 12，观察 **莓果日晒** 回到返回结果。也可以输入「苹果和茶感」重跑，并核对排名。
+![A vector search in progress. The graph shows the edge being explored, while the inspector lists candidate distances and the remaining queue.](docs/vector-search.webp)
 
-## 本地运行
+## Explore the collection
 
-使用 Node.js 22.12 或更高版本与 npm。在仓库根目录运行：
+| Lesson | What you can investigate |
+| --- | --- |
+| [How does a vector database find similar items?](docs/lessons/vector-search.md) | Encode a query with a hand-calculable 2D vocabulary. Compare an exact scan of 12 records with a budget-limited search on a fixed, single-layer graph. |
+
+Try the vector lesson's default query. With a budget of eight distance calculations, the graph finds **two of the three** true nearest neighbors. Before raising the budget to nine, pause on the last search step: the highlighted edge shows exactly which record the next comparison will recover. The [English walkthrough](docs/lessons/vector-search.md) includes the control labels.
+
+## Run locally
+
+Use **Node.js 22.12 or later** and npm.
 
 ```sh
+git clone https://github.com/WizStriver/how-it-runs.git
+cd how-it-runs
 npm ci
 npm run dev
 ```
 
-打开终端显示的本地地址。实验默认暂停。进度条可拖动、可用方向键调整，章节按钮可直接跳到各阶段。手机上点开顶部章节选择器。实验不需要 API Key 或数据库服务。
+Open the local address printed by Vite. All lesson calculations run in the browser. To preview the production build, run `npm run build` followed by `npm run preview`.
 
-## 原理与教学简化
+## How lessons fit together
 
-| 阶段 | 本篇实际执行的操作 |
+A lesson turns its inputs into a sequence of algorithm states. Its view draws the current state and explains the decision that produced it. The shared player handles time, speed, stepping and seeking. This lets a sorting lesson draw an array and a retrieval lesson draw a graph while giving the reader the same playback controls.
+
+| Part | Responsibility |
 | --- | --- |
-| 文本向量化 | 按出现顺序匹配风味词，分别计算两个维度的均值。重复词按次数计入，忽略词表外文字，没有命中时提示修正输入。 |
-| 度量相似性 | 在等比例二维坐标系中展示欧氏距离，按距离从小到大排序。距离相同用文档 ID 决定顺序。 |
-| 精确检索 | 给所有文档计算距离，逐步展示当前前三名，最后一帧提供对照答案。 |
-| 图索引检索 | 从固定入口沿预设无向图搜索，优先展开离查询最近的已发现节点。每个节点只计一次距离，达到预算就停止。 |
-| 结果对照 | 对照两种方法实际返回的文档、距离计算次数与 Recall@3，标出漏掉的近邻。 |
+| [Lesson registry](src/lessons/registry.ts) | Defines the catalog entry, stable URL ID and lazy-loaded view for each lesson. |
+| [Shared player](src/player/Playback.tsx) | Exposes the current step and playback controls independently of the subject. |
+| [Vector lesson](src/lessons/vector/) | A working example of the calculation, step data, SVG view and correctness tests. |
 
-这套二维词表与咖啡资料是可手算的教学数据。真实句向量模型可以通过上下文编码与池化得到高维表示，图索引也有多种实现。例如 HNSW 还包含分层结构、建图与搜索终止策略。本篇的预算表示计算过距离的不同节点数。延伸阅读见 [Sentence Transformers 的语义相似度示例](https://www.sbert.net/docs/sentence_transformer/usage/semantic_textual_similarity.html) 和 [HNSW 原始论文](https://arxiv.org/abs/1603.09320)。
+## Contribute
 
-## 加入下一篇实验
+A good lesson starts with a decision a reader can see. If you want to explain binary search, for example, show the comparison that rules out half the array. If an existing animation is misleading, the input and the first confusing frame make a useful bug report.
 
-项目使用 React、TypeScript、Vite 与 SVG。课程目录按需加载，共享播放器只接收步骤下标、总步数与速度。每门课程可以选择适合的画布和数据结构。
+- [Add a lesson or submit your first pull request](CONTRIBUTING.md)
+- [Propose a lesson](https://github.com/WizStriver/how-it-runs/issues/new?template=lesson.yml) · [Report a problem](https://github.com/WizStriver/how-it-runs/issues/new?template=bug.yml)
 
-1. 在 `src/lessons/<topic>/` 编写纯计算函数，让同一输入生成可重放的步骤记录。记录每一步的决策、参与元素和结果。
-2. 增加课程组件，以当前步骤驱动画面和文字。复用 `src/player/Playback.tsx` 的播放、回退、跳转与倍速，不同课程可以绘制数组、矩阵或图。
-3. 在 `src/lessons/registry.ts` 注册稳定 ID、标题、简介与懒加载入口。目录和 `/#<id>` 深链接会使用同一条记录。
-4. 给计算过程添加独立答案测试，再覆盖一次实际浏览器操作。向量课的计算、视图状态与 SVG 分别见 [lessonData.ts](src/lessons/vector/lessonData.ts)、[scene.ts](src/lessons/vector/scene.ts) 和 [Space.tsx](src/lessons/vector/Space.tsx)。
+## License
 
-## 验证与构建
-
-```sh
-npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
-npm run preview
-```
-
-构建产物在 `dist/`。端到端测试启动生产构建预览，检查播放与暂停、进度回退、预算调整、自定义文本、手机导航、键盘和减少动态效果模式。每次 push 和 pull request 都会运行测试与构建。
+Copyright © 2026 WizStriver. Distributed under the [MIT License](LICENSE).
