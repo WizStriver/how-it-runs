@@ -92,6 +92,8 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
 
 扩展为正式实验时，可以把步骤生成提取为纯函数，用能独立验算的小例子测试。算法测试放在 `src/lessons/<topic>/` 目录下，文件名以 `*.test.ts` 结尾，`npm test` 会自动发现它们。向量检索实验分别提供了[步骤生成](src/lessons/vector/lessonData.ts)、[步骤类型](src/lessons/vector/scene.ts)、[画布](src/lessons/vector/Space.tsx)和[算法测试](src/lessons/vector/trace.test.ts)。
 
+添加多篇系列时，为每篇分配独立、稳定的实验 ID，并登记同一个 `series` ID 和英中双语系列名。目录会按注册顺序把篇目分组。[Transformer 篇目表](src/lessons/transformer/outline.ts)演示了多条路由怎样复用同一个视图和数值模型。
+
 ## 验证改动
 
 ```sh

@@ -92,6 +92,8 @@ Open `/#linear-search` on the dev server. The first frame compares 7 with 2. **N
 
 For a larger lesson, move trace generation to a pure function and test it with a small, independently verifiable answer. Put the algorithm tests directly under `src/lessons/<topic>/` as `*.test.ts` so `npm test` discovers them. The vector lesson separates [trace generation](src/lessons/vector/lessonData.ts), [step types](src/lessons/vector/scene.ts), [drawing](src/lessons/vector/Space.tsx), and [algorithm tests](src/lessons/vector/trace.test.ts).
 
+For a multi-part course, give each part its own stable lesson ID and register a shared `series` ID and bilingual name. The catalog groups the parts in registration order. The [Transformer outline](src/lessons/transformer/outline.ts) shows how several routes share a view and a numerical model.
+
 ## Check the change
 
 ```sh

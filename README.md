@@ -15,8 +15,15 @@ The site opens in English. Choose **简体中文** in the header to switch the i
 | Lesson | What you can investigate |
 | --- | --- |
 | [How does a vector database find similar items?](docs/lessons/vector-search.md) | Encode a query with a hand-calculable 2D vocabulary. Compare an exact scan of 12 records with a budget-limited search on a fixed, single-layer graph. |
+| [Transformer, step by step](docs/lessons/transformer.md) · 8 lessons | Start with three words and follow a runnable decoder through attention, generation and a training update. Finish by comparing encoder and decoder attention paths. |
 
 Try the vector lesson's default query. With a budget of eight distance calculations, the graph finds **two of the three** true nearest neighbors. Before raising the budget to nine, pause on the last search step: the highlighted edge shows exactly which record the next comparison will recover. Follow the [vector search walkthrough](docs/lessons/vector-search.md) to reproduce the result.
+
+## Transformer, step by step
+
+First time studying deep learning? Open the **Lesson catalog**, expand **Transformer, step by step**, and start with *How does a sentence enter a model?* Each lesson lets you change one part of the calculation. In the attention lesson, select the first token and predict how many other positions can give it information. Step forward to check your answer. [Course guide and chapter routes](docs/lessons/transformer.md)
+
+![English causal attention lesson. The selected token mixes the visible values in proportion to their displayed weights.](docs/transformer-attention.webp)
 
 ## Run locally
 
