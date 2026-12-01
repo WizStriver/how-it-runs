@@ -640,22 +640,16 @@ export const ch2: Unit[] = [
           figure: {
             kind: 'network',
             label: t(
-              'Backward error signals δ at each neuron',
-              '各层神经元误差 δ 分布',
+              'Backward error signals: δ³ pulls back across w³ to hidden δ²',
+              '反向误差流：δ³ 经 w³ 转置传回隐藏层误差 δ²',
             ),
             layers: [
-              [n(bp.a1[0]), n(bp.a1[1])],
-              [n(bp.delta2[0], 4), n(bp.delta2[1], 4)],
-              [n(bp.delta3, 4)],
+              [n(bp.delta2[0], 3), n(bp.delta2[1], 3)],
+              [n(bp.delta3, 3)],
             ],
-            weights: [
-              [
-                [DEFAULT_W2[0][0], DEFAULT_W2[0][1]],
-                [DEFAULT_W2[1][0], DEFAULT_W2[1][1]],
-              ],
-              [[w3[0], w3[1]]],
-            ],
-            activeLayer: 1,
+            weights: [[[w3[0], w3[1]]]],
+            direction: 'backward',
+            activeLayer: 0,
           },
         },
         {
