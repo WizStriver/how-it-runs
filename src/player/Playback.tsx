@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../ui/Icon'
+import './playback.css'
 
 export function usePlayback(length: number, initial: number = 0) {
   const [index, setIndex] = useState(initial)
