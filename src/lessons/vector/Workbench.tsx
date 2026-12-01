@@ -5,6 +5,7 @@ import { chapters, fmt, pair } from './scene'
 import type { Experiment, Phase, Scene } from './scene'
 import type { LessonInfo } from '../registry'
 import { Space } from './Space'
+import { tokenize, vocabulary } from './lessonData'
 import './workbench.css'
 
 export interface Parameters {
@@ -25,7 +26,7 @@ function Inspector({ frame,run }: { frame: Scene; run: Experiment }) {
     <h3>{frame.title}</h3><p className="frame-detail">{frame.detail}</p>
     {frame.phase==='encode' && <><div className="small-label">输入文本</div><div className="input-quote">“{run.query}”</div><div className="small-label">命中的风味词 <code>{(frame.terms??[]).length} / {run.terms.length}</code></div>
       <div className="tokens">{(frame.terms??[]).length ? frame.terms?.map((t,i)=><div key={i}><strong>{t.word}</strong><code>{pair(t.point)}</code></div>) : <p>下一步查看词表匹配。</p>}</div>
-      {frame.mean&&<div className="vector-result">均值 <code>{pair(frame.mean)}</code></div>}</>}
+      {frame.mean&&<div className="formula"><span>分别对两个维度取均值</span>{[0,1].map(i=><code key={i}>{i===0?'x':'y'} = ({run.terms.map(t=>fmt(t.point[i])).join(' + ')}) / {run.terms.length} ≈ {fmt(frame.mean![i])}</code>)}</div>}</>}
     {frame.phase==='distance' && active && <><div className="small-label">参与比较的向量</div><div className="data-row">查询 Q <code>{pair(run.queryPoint)}</code></div><div className="data-row">{active.name} <code>{pair(active.point)}</code></div><div className="formula"><span>欧氏距离</span><code>√(({fmt(qx)} − {fmt(active.point[0])})² + ({fmt(qy)} − {fmt(active.point[1])})²)</code><strong>≈ {fmt(Math.hypot(qx-active.point[0],qy-active.point[1]))}</strong></div></>}
     {(frame.phase==='exact'||frame.phase==='graph')&&<><div className="small-label">当前前三名 <code>距离 ↑</code></div>{frame.best.length ? <RankList rank={frame.best} run={run}/> : <p className="empty-rank">等待比较第一条记录</p>}
       <div className="data-row">已算距离 <strong>{frame.visited.length} / {run.docs.length}</strong></div>
@@ -43,12 +44,20 @@ const notes: Record<Phase,{ title:string; body:string; extra:string }> = {
 export function Workbench({ lesson,run,parameters,initialPhase }: {lesson:LessonInfo;run:Experiment;parameters:Parameters;initialPhase:Phase}) {
   const first = (phase:Phase) => run.frames.findIndex(f=>f.phase===phase)
   const player = usePlayback(run.frames.length,Math.max(0,first(initialPhase)))
-  const f = run.frames[player.index]
+  const [previousRun,setPreviousRun]=useState(run)
+  const start = Math.max(0,first(initialPhase))
+  if(previousRun !== run) {
+    setPreviousRun(run)
+    player.seek(start)
+  }
+  const f = run.frames[previousRun === run ? player.index : start]
   const ch = chapters.find(c=>c.id===f.phase)!
   const ix = chapters.indexOf(ch)
   const note = notes[f.phase]
   const [mobileNav,setMobileNav]=useState(false)
   const [tab,setTab]=useState<'step'|'params'>('step')
+  const [draft,setDraft]=useState(parameters.query)
+  const [inputError,setInputError]=useState('')
   const setPhase = (ph:Phase) => {player.seek(first(ph));setTab('step');setMobileNav(false)}
   const matches = run.approx.filter(r=>run.exact.some(e=>e.id===r.id)).length
   const change=(value:string,budget:number)=>parameters.change(value,budget,f.phase)
@@ -71,7 +80,12 @@ export function Workbench({ lesson,run,parameters,initialPhase }: {lesson:Lesson
         </section>
         <section className="inspector"><div className="panel-head"><h2><Icon name="terminal" size={18}/> 运行观察</h2><span className="phase-no">{String(ix+1).padStart(2,'0')} / 05</span></div>
           <div className="inspector-tabs"><button aria-pressed={tab==='step'} onClick={()=>setTab('step')}>当前步骤</button><button aria-pressed={tab==='params'} onClick={()=>{player.seek(player.index);setTab('params')}}><Icon name="sliders" size={14}/>实验参数</button></div>
-          {tab==='step'?<Inspector frame={f} run={run}/>:<div className="inspector-body parameters"><h3>改变这次查询</h3><label>查询文本<select value={parameters.query} onChange={e=>change(e.target.value,parameters.budget)}>{parameters.queries.map(q=><option key={q}>{q}</option>)}</select></label>
+          {tab==='step'?<Inspector frame={f} run={run}/>:<div className="inspector-body parameters"><h3>改变这次查询</h3><label>示例查询<select value={parameters.queries.includes(parameters.query)?parameters.query:''} onChange={e=>{setDraft(e.target.value);setInputError('');change(e.target.value,parameters.budget)}}>{!parameters.queries.includes(parameters.query)&&<option value="">自定义查询</option>}{parameters.queries.map(q=><option key={q}>{q}</option>)}</select></label>
+          <form onSubmit={e=>{e.preventDefault();const value=draft.trim();if(!tokenize(value).length){setInputError('没有匹配到风味词，请从下方词表选一个。');return}setInputError('');change(value,parameters.budget);setTab('step')}}>
+            <label>自定义文本<input type="text" maxLength={100} value={draft} onChange={e=>{setDraft(e.target.value);setInputError('')}} aria-invalid={!!inputError}/></label>
+            <details><summary>可识别的风味词</summary><p>{vocabulary.join('、')}。词表外的字词跳过，重复出现的词按次数计入均值。</p></details>
+            {inputError&&<p role="alert">{inputError}</p>}<button className="apply-query" type="submit">运行此查询 <Icon name="arrow" size={13}/></button>
+          </form>
           <label>图搜索预算 <output>{parameters.budget} 个节点</output><input type="range" min={parameters.min} max={parameters.max} value={parameters.budget} onChange={e=>change(parameters.query,Number(e.target.value))}/></label><p>每个新文档的距离只计算一次。预算越大，搜索能探索的节点越多。</p></div>}
         </section>
       </div>
@@ -79,7 +93,7 @@ export function Workbench({ lesson,run,parameters,initialPhase }: {lesson:Lesson
         <section className="notebook"><h2><Icon name="book" size={17}/> 原理手记</h2><h3>{note.title}</h3><p>{note.body}</p><details key={f.phase}><summary>展开技术细节</summary><p>{note.extra}</p></details></section>
         <section className="experiment"><h2><Icon name="sliders" size={17}/> 动手实验</h2>{f.phase==='compare'?<><h3>图索引命中 {matches} / 3</h3><p>精确扫描计算 {run.docs.length} 次距离，图搜索计算 {run.visits} 次。调整预算，观察哪条记录被找回。</p></>:<><h3>同一查询，换一种找法</h3><p>用精确扫描作基准，检查图索引省下几次比较，又漏掉了哪条记录。</p></>}<button className="text-action" onClick={()=> f.phase==='compare' ? setTab('params') : setPhase('compare')}>{f.phase==='compare'?'调整搜索预算':'查看结果对照'} <Icon name="arrow" size={15}/></button></section>
       </div>
-      <details className="corpus"><summary><span><Icon name="layers" size={16}/> 查看资料库与文档向量</span><span>{run.docs.length} 条</span></summary><table><caption>资料入库时使用与查询相同的教学编码器。</caption><thead><tr><th>文档</th><th>坐标 · {run.axes.join(' / ')}</th></tr></thead><tbody>{run.docs.map(d=><tr key={d.id}><td>{d.name}</td><td>{pair(d.point)}</td></tr>)}</tbody></table></details>
+      <details className="corpus"><summary><span><Icon name="layers" size={16}/> 查看资料库与文档向量</span><span>{run.docs.length} 条</span></summary><table><caption>每条资料将风味描述与向量一起入库。名称用于展示，风味描述参与编码。</caption><thead><tr><th>文档</th><th>风味描述</th><th>坐标 · {run.axes.join(' / ')}</th></tr></thead><tbody>{run.docs.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.text}</td><td>{pair(d.point)}</td></tr>)}</tbody></table></details>
     </main>
   </div>
 }

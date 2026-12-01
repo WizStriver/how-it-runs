@@ -16,9 +16,8 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
   const height = width < 460 ? 299 : 342
   const padX = width < 460 ? 30 : 54
   const padY = 44
-  const points = [...run.docs.map(d => d.point), ...run.terms.map(t => t.point),run.queryPoint]
-  const lower = Math.min(0,...points.flat())
-  const upper = Math.max(1,...points.flat())
+  const lower = 0
+  const upper = 10
   const unit = Math.min((width-2*padX)/(upper-lower), (height-2*padY)/(upper-lower))
   const x0 = (width-unit*(upper-lower))/2
   const y0 = height-padY
@@ -67,10 +66,11 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
         {ticks.map((t,i)=>{const [x,y]=xy([t,t]);return <g key={i}><text x={x} y={y0+17} textAnchor="middle">{fmt(t)}</text>{i>0&&<text x={x0-7} y={y+3} textAnchor="end">{fmt(t)}</text>}</g>})}
         <text x={x0+7} y={17} className="axis-name">Y · {run.axes[1]}</text><text x={width-14} y={height-8} textAnchor="end" className="axis-name">X · {run.axes[0]}</text>
       </g>
-      {showEdges && run.edges.map(([u,v])=>{const s=docs.get(u), t=docs.get(v); if(!s||!t)return null;const [x1,y1]=xy(s.point),[x2,y2]=xy(t.point); const explored=frame.visited.includes(u)&&frame.visited.includes(v);return <line key={u+':'+v} x1={x1} y1={y1} x2={x2} y2={y2} stroke={explored?'#83a582':'#567061'} strokeWidth={explored?1.8:1.2} strokeDasharray={explored?undefined:'4 4'}/>})}
+      {showEdges && run.edges.map(([u,v])=>{const s=docs.get(u), t=docs.get(v); if(!s||!t)return null;const [x1,y1]=xy(s.point),[x2,y2]=xy(t.point); const explored=frame.traversed?.some(([a,b])=>(a===u&&b===v)||(a===v&&b===u));return <line key={u+':'+v} x1={x1} y1={y1} x2={x2} y2={y2} stroke={explored?'#b1d3b2':'#718a79'} strokeWidth={explored?2:1.2} strokeDasharray={explored?undefined:'4 4'}/>})}
+      {frame.phase==='encode'&&!frame.mean&&(frame.terms??[]).map((t,i)=>{const [x,y]=xy(t.point);return <line key={t.word+i} className="trace" pathLength="1" x1={x0} y1={y0} x2={x} y2={y} stroke="#edbc7b" opacity={i===(frame.terms?.length??0)-1?.95:.4} strokeWidth="1.8"/>})}
       {frame.phase==='encode'&&frame.mean&&(frame.terms??[]).map((t,i)=>{const [x,y]=xy(t.point);return <line key={i} className="trace" pathLength="1" x1={x} y1={y} x2={q[0]} y2={q[1]} stroke="#ecbe78" strokeWidth="1.7"/>})}
       {a && frame.phase ==='distance' && <path d={`M${q[0]} ${q[1]} H${a[0]} V${a[1]}`} stroke="#d4c697" fill="none" strokeDasharray="4 4"/>}
-      {a && <line key={frame.title+frame.active+frame.from} className="trace" pathLength="1" x1={origin[0]} y1={origin[1]} x2={a[0]} y2={a[1]} stroke="#c4f584" strokeWidth="2.2"/>}
+      {a && (frame.phase!=='graph'||frame.from) && <line key={frame.title+frame.active+frame.from} className="trace" pathLength="1" x1={origin[0]} y1={origin[1]} x2={a[0]} y2={a[1]} stroke="#c4f584" strokeWidth="2.2"/>}
       {run.docs.map(d=>{const [x,y]=xy(d.point);const active=d.id===frame.active, top=hit.has(d.id), miss=frame.missed?.includes(d.id), seen=frame.visited.includes(d.id);return <g key={d.id}><title>{d.name} · {d.point.map(fmt).join(', ')}</title>
         {(top||active||miss)&&<circle cx={x} cy={y} r={active?12:9} fill={miss?'none':'#c4f58414'} stroke={miss?'#ffab9a':'#c4f584'} strokeWidth="1.6" strokeDasharray={miss?'3 2':undefined}/>}
         <circle cx={x} cy={y} r={active?5.7:4.5} fill={top||active?'#c4f584':seen?'#f2f2df':'#98bef5'} stroke="#192b23" strokeWidth="1.3"/>
@@ -79,6 +79,8 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
       {showQuery&&<g className="query-point" style={{transform:`translate(${q[0]}px,${q[1]}px)`}}><circle r="16" fill="#edbc7b18" stroke="#edbc7b" strokeOpacity=".55" strokeDasharray="3 4"/><path d="M0-8 8 0 0 8-8 0z" fill="#edbc7b" stroke="#342d21"/><circle r="2" fill="#382f20"/></g>}
       {labels.map((l,i)=><g key={i} className={'point-label '+l.kind}><line x1={l.anchor[0]} y1={l.anchor[1]} x2={Math.max(l.x, Math.min(l.x+l.w,l.anchor[0]))} y2={l.y+10}/><rect x={l.x} y={l.y} width={l.w} height="20" rx="4"/><text x={l.x+7} y={l.y+14}>{l.text}</text></g>)}
     </svg>
+    {width >= 600 && <div className="plot-readout"><span>{frame.phase==='encode'?'输入信号':'当前查询'}</span><strong>{frame.phase==='encode'&&!frame.mean?'文本 → 向量':'Q '+run.queryPoint.map(fmt).join(' / ')}</strong><small>{frame.phase==='encode'?(frame.terms?.length??0)+' 个词已映射':frame.phase==='distance'?'欧氏距离 · L2':frame.visited.length+' / '+run.docs.length+' 个距离已计算'}</small></div>}
+    <div className="plot-caption"><span className="caption-light"/><strong>{frame.title}</strong><span>{frame.phase==='encode'?'文本向量化':frame.phase==='graph'?'图索引':frame.phase==='exact'?'精确检索':frame.phase==='distance'?'距离计算':'结果对照'}</span></div>
   </div>
 }
 

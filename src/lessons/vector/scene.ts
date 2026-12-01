@@ -1,5 +1,5 @@
 export type Point = readonly [number, number]
-export interface Sample { id: string; name: string; point: Point }
+export interface Sample { id: string; name: string; text: string; point: Point }
 export interface Ranked { id: string; distance: number }
 export interface Term { word: string; point: Point }
 export type Phase = 'encode' | 'distance' | 'exact' | 'graph' | 'compare'
@@ -14,6 +14,7 @@ export interface Scene {
   visited: string[]
   best: Ranked[]
   frontier?: string[]
+  traversed?: [string,string][]
   missed?: string[]
 }
 export interface Experiment {
