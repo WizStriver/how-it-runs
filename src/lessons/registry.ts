@@ -1,6 +1,17 @@
-import { lazy } from 'react'
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 
-export const lessons = [
+export interface LessonInfo {
+  id: string
+  category: string
+  topic: string
+  title: string
+  summary: string
+}
+interface RegisteredLesson extends LessonInfo {
+  View: LazyExoticComponent<ComponentType<{ lesson: LessonInfo }>>
+}
+
+export const lessons: RegisteredLesson[] = [
   {
     id: 'vector-search',
     category: '数据库',
@@ -11,4 +22,3 @@ export const lessons = [
     View: lazy(() => import('./vector/Lesson')),
   },
 ]
-export type LessonInfo = (typeof lessons)[number]

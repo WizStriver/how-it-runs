@@ -1,4 +1,11 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import {
+  Component,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { lessons } from './lessons/registry'
 import { Icon } from './ui/Icon'
 import './base.css'
@@ -6,6 +13,28 @@ import './base.css'
 const repository = 'https://github.com/WizStriver/how-it-runs'
 function readLessonId() {
   return window.location.hash.slice(1) || lessons[0].id
+}
+
+class LessonBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <main className="loading" role="alert">
+        <h1>实验载入失败</h1>
+        <p>检查网络连接后，可以重新载入本篇实验。</p>
+        <button className="play" onClick={() => window.location.reload()}>
+          重新载入
+        </button>
+      </main>
+    )
+  }
 }
 
 export function App() {
@@ -66,9 +95,17 @@ export function App() {
       </header>
       <div id="main-content" tabIndex={-1}>
         {lesson ? (
-          <Suspense fallback={<p className="loading">正在载入实验…</p>}>
-            <lesson.View key={lesson.id} lesson={lesson} />
-          </Suspense>
+          <LessonBoundary key={lesson.id}>
+            <Suspense
+              fallback={
+                <p className="loading" role="status">
+                  正在载入实验…
+                </p>
+              }
+            >
+              <lesson.View lesson={lesson} />
+            </Suspense>
+          </LessonBoundary>
         ) : (
           <main className="loading">
             <h1>没有找到这个实验</h1>

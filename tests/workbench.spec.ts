@@ -68,3 +68,18 @@ test('mobile chapters, keyboard and reduced motion', async ({ page }) => {
     360,
   )
 })
+
+test('a failed lesson download can be retried without losing its route', async ({
+  page,
+}) => {
+  const lessonChunk = '**/assets/Lesson-*.js'
+  await page.route(lessonChunk, (route) => route.abort())
+  await page.goto('/#vector-search')
+  await expect(page.getByRole('alert')).toContainText('实验载入失败')
+  await page.unroute(lessonChunk)
+  await page.getByRole('button', { name: '重新载入' }).click()
+  await expect(
+    page.getByRole('button', { name: '播放', exact: true }),
+  ).toBeVisible()
+  await expect(page).toHaveURL(/#vector-search$/)
+})
