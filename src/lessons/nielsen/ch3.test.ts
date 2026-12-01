@@ -18,7 +18,12 @@ const en: Translate = (english) => english
 const zh: Translate = (_english, chinese) => chinese
 const CJK_RE = /[\u4e00-\u9fff]/
 
-function assertClose(actual: number, expected: number, eps = 1e-6, label = ''): void {
+function assertClose(
+  actual: number,
+  expected: number,
+  eps = 1e-6,
+  label = '',
+): void {
   assert.ok(
     Math.abs(actual - expected) <= eps,
     `${label ? `${label}: ` : ''}expected ${actual} within ${eps} of ${expected}`,
@@ -29,11 +34,21 @@ function assertFigureValid(fig: Figure, slug: string): void {
   if (fig.kind === 'lines') {
     assert.ok(fig.x.length > 0, `${slug}: empty x`)
     for (const s of fig.series) {
-      assert.equal(s.values.length, fig.x.length, `${slug}: series ${s.name} mismatch`)
-      assert.ok(s.values.every(Number.isFinite), `${slug}: non-finite in ${s.name}`)
+      assert.equal(
+        s.values.length,
+        fig.x.length,
+        `${slug}: series ${s.name} mismatch`,
+      )
+      assert.ok(
+        s.values.every(Number.isFinite),
+        `${slug}: non-finite in ${s.name}`,
+      )
     }
     if (fig.focus !== undefined) {
-      assert.ok(fig.focus >= 0 && fig.focus < fig.x.length, `${slug}: focus out of range`)
+      assert.ok(
+        fig.focus >= 0 && fig.focus < fig.x.length,
+        `${slug}: focus out of range`,
+      )
     }
   } else if (fig.kind === 'bars') {
     assert.equal(fig.labels.length, fig.values.length, `${slug}: bars mismatch`)
@@ -85,16 +100,31 @@ function assertUnitStructureAndBilingual(units: Unit[]): void {
       assert.equal(enFrames.length, 4)
       assert.equal(zhFrames.length, 4)
       enFrames.forEach((f, idx) => {
-        assert.ok(f.title.length > 0 && f.body.length > 0 && f.formula.length > 0)
-        assert.ok(!CJK_RE.test(f.title), `${unit.slug}#${idx} EN title CJK leak`)
+        assert.ok(
+          f.title.length > 0 && f.body.length > 0 && f.formula.length > 0,
+        )
+        assert.ok(
+          !CJK_RE.test(f.title),
+          `${unit.slug}#${idx} EN title CJK leak`,
+        )
         assert.ok(!CJK_RE.test(f.body), `${unit.slug}#${idx} EN body CJK leak`)
-        assert.ok(!CJK_RE.test(f.formula), `${unit.slug}#${idx} EN formula CJK leak`)
+        assert.ok(
+          !CJK_RE.test(f.formula),
+          `${unit.slug}#${idx} EN formula CJK leak`,
+        )
         assertFigureValid(f.figure, `${unit.slug}#${idx}(en)`)
       })
-      zhFrames.forEach((f, idx) => assertFigureValid(f.figure, `${unit.slug}#${idx}(zh)`))
+      zhFrames.forEach((f, idx) =>
+        assertFigureValid(f.figure, `${unit.slug}#${idx}(zh)`),
+      )
     }
 
-    const base = JSON.stringify(unit.frames(unit.controls.map((c) => c.initial), en))
+    const base = JSON.stringify(
+      unit.frames(
+        unit.controls.map((c) => c.initial),
+        en,
+      ),
+    )
     const changed = JSON.stringify(
       unit.frames(
         unit.controls.map((c) => (c.initial === c.max ? c.min : c.max)),
@@ -127,13 +157,22 @@ test('ch3 covers all 16 chap3.html anchors and passes schema & bilingual invaria
     'other_models_of_artificial_neuron',
     'on_stories_in_neural_networks',
   ]
-  assert.deepEqual(ch3.flatMap((u) => u.sections), expectedAnchors)
+  assert.deepEqual(
+    ch3.flatMap((u) => u.sections),
+    expectedAnchors,
+  )
 })
 
 test('cross-entropy eliminates saturation slowdown and softmax sums to 1', () => {
   const cmp = singleNeuronTrainingComparison(3.5, 0.15, 60)
-  assert.ok(cmp.ceGrad0 > cmp.quadGrad0 * 10, 'CE initial gradient should vastly exceed quadratic')
-  assert.ok(cmp.ceOutputs[6] < cmp.quadOutputs[6] * 0.2, 'CE output converges much closer to 0')
+  assert.ok(
+    cmp.ceGrad0 > cmp.quadGrad0 * 10,
+    'CE initial gradient should vastly exceed quadratic',
+  )
+  assert.ok(
+    cmp.ceOutputs[6] < cmp.quadOutputs[6] * 0.2,
+    'CE output converges much closer to 0',
+  )
 
   const p = softmaxProbs([2.5, 0.5, -1.0])
   assertClose(p[0] + p[1] + p[2], 1, 1e-12, 'softmax sum')
@@ -146,15 +185,26 @@ test('L2 shrinks norm and reduces overfitting while L1 introduces exact zeros', 
   const l1 = fitPolyRegularized('l1', 0.25, 0.25)
 
   assert.ok(l2.l2Norm < unreg.l2Norm, 'L2 should shrink ||w||_2')
-  assert.ok(l2.valHistory[5] < unreg.valHistory[5], 'L2 should improve validation MSE on noisy data')
-  assert.ok(l1.nonZeroCount < unreg.nonZeroCount, 'L1 should zero out small weights')
+  assert.ok(
+    l2.valHistory[5] < unreg.valHistory[5],
+    'L2 should improve validation MSE on noisy data',
+  )
+  assert.ok(
+    l1.nonZeroCount < unreg.nonZeroCount,
+    'L1 should zero out small weights',
+  )
   assert.ok(l1.l1Norm < unreg.l1Norm, 'L1 should shrink ||w||_1')
 })
 
 test('dropout test-time scaling equals exact 2^4 mask expectation', () => {
   for (const p of [0.4, 0.6, 0.8, 1.0]) {
     const res = dropoutEnsembleAnalysis(p, 0.2)
-    assertClose(res.scaledFullPass, res.exactEnsembleMean, 1e-10, `p=${p} ensemble match`)
+    assertClose(
+      res.scaledFullPass,
+      res.exactEnsembleMean,
+      1e-10,
+      `p=${p} ensemble match`,
+    )
   }
 })
 
@@ -170,7 +220,10 @@ test('1/sqrt(n_in) weight init bounds std(z) and avoids tail saturation', () => 
 
 test('momentum beats plain SGD on anisotropic ravine and sigmoid equals (1+tanh(z/2))/2', () => {
   const opt = ravineOptimizationCompare(0.75, 0.06)
-  assert.ok(opt.momFinalCost < opt.sgdFinalCost * 0.2, 'momentum should outperform plain SGD')
+  assert.ok(
+    opt.momFinalCost < opt.sgdFinalCost * 0.2,
+    'momentum should outperform plain SGD',
+  )
 
   for (const z of [-3, -1.5, 0, 1.5, 3]) {
     const eq = sigmoidTanhEquivalence(z)

@@ -5,7 +5,11 @@ import {
   routeFor,
   type Bilingual,
 } from './transformer/outline'
-import { courseEntries, courseName as bookName, routeFor as bookRoute } from './nielsen/catalog'
+import {
+  courseEntries,
+  courseName as bookName,
+  routeFor as bookRoute,
+} from './nielsen/catalog'
 import type { Locale } from '../i18n/locale'
 
 export interface LessonInfo {
@@ -64,11 +68,26 @@ export const lessons: RegisteredLesson[] = [
   }),
   ...courseEntries.map((unit): RegisteredLesson => {
     function copy(i: 0 | 1) {
-      return {category: i === 0 ? 'Deep learning' : '深度学习',
-        topic: unit.chapter === 7 ? (i === 0 ? 'Appendix' : '附录') : (i === 0 ? 'Chapter '+unit.chapter : '第 '+unit.chapter+' 章'),
-        title: unit.title[i], summary: unit.intro[i]}
+      return {
+        category: i === 0 ? 'Deep learning' : '深度学习',
+        topic:
+          unit.chapter === 7
+            ? i === 0
+              ? 'Appendix'
+              : '附录'
+            : i === 0
+              ? 'Chapter ' + unit.chapter
+              : '第 ' + unit.chapter + ' 章',
+        title: unit.title[i],
+        summary: unit.intro[i],
+      }
     }
-    return { id: bookRoute(unit.slug), series: {id: 'nielsen', name: bookName}, copy: {en:copy(0),'zh-CN':copy(1)}, View: BookView }
+    return {
+      id: bookRoute(unit.slug),
+      series: { id: 'nielsen', name: bookName },
+      copy: { en: copy(0), 'zh-CN': copy(1) },
+      View: BookView,
+    }
   }),
 ]
 

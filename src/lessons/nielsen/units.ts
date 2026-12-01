@@ -7,4 +7,13 @@ import { ch6 } from './ch6'
 import { outlook } from './outlook'
 import { appendix } from './appendix'
 
-export const bookUnits = [...ch1,...ch2,...ch3,...ch4,...ch5,...ch6,outlook,...appendix]
+export const bookUnits = [
+  ...ch1,
+  ...ch2,
+  ...ch3,
+  ...ch4,
+  ...ch5,
+  ...ch6,
+  outlook,
+  ...appendix,
+]

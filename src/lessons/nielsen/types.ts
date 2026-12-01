@@ -4,13 +4,43 @@ export type Scalar = string | number
 
 export type Figure =
   | { kind: 'bars'; label: string; labels: string[]; values: number[] }
-  | { kind: 'lines'; xLabel: string; yLabel: string; x: number[]; series: { name: string; values: number[] }[]; focus?: number }
-  | { kind: 'grid'; label: string; values: number[][]; active?: [number, number][] }
+  | {
+      kind: 'lines'
+      xLabel: string
+      yLabel: string
+      x: number[]
+      series: { name: string; values: number[] }[]
+      focus?: number
+    }
+  | {
+      kind: 'grid'
+      label: string
+      values: number[][]
+      active?: [number, number][]
+    }
   | { kind: 'table'; head: string[]; rows: Scalar[][]; highlight?: number }
-  | { kind: 'network'; label: string; layers: number[][]; weights?: number[][][]; activeLayer?: number }
+  | {
+      kind: 'network'
+      label: string
+      layers: number[][]
+      weights?: number[][][]
+      activeLayer?: number
+    }
 
-export interface Frame { title: string; body: string; formula: string; figure: Figure }
-export interface Knob { label: Pair; min: number; max: number; step: number; initial: number; options?: Pair[] }
+export interface Frame {
+  title: string
+  body: string
+  formula: string
+  figure: Figure
+}
+export interface Knob {
+  label: Pair
+  min: number
+  max: number
+  step: number
+  initial: number
+  options?: Pair[]
+}
 export interface Unit {
   slug: string
   chapter: number

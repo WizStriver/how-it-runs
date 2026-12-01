@@ -1,3 +1,4 @@
+import { bookCard } from './catalog'
 // @Author: XieBaoBin
 
 import {
@@ -15,12 +16,20 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
-function readParam(parameters: readonly number[], index: number, knob: Knob): number {
+function readParam(
+  parameters: readonly number[],
+  index: number,
+  knob: Knob,
+): number {
   const raw = index < parameters.length ? parameters[index] : knob.initial
   return clamp(raw, knob.min, knob.max)
 }
 
-function readOptionIndex(parameters: readonly number[], index: number, knob: Knob): number {
+function readOptionIndex(
+  parameters: readonly number[],
+  index: number,
+  knob: Knob,
+): number {
   const count = knob.options?.length ?? 1
   const raw = index < parameters.length ? parameters[index] : knob.initial
   if (!Number.isFinite(raw)) return Math.round(knob.initial)
@@ -152,7 +161,9 @@ export function minibatchStep221(
   eta: number,
 ): MiniBatchStepResult {
   const m = samples.length
-  const perSample = samples.map((s) => backprop221(s.x[0], s.x[1], s.y, w2, b2, w3, b3))
+  const perSample = samples.map((s) =>
+    backprop221(s.x[0], s.x[1], s.y, w2, b2, w3, b3),
+  )
   const beforeCost = perSample.reduce((sum, item) => sum + item.cost, 0) / m
 
   let gw200 = 0
@@ -195,7 +206,9 @@ export function minibatchStep221(
 
   const afterCost =
     samples.reduce(
-      (sum, s) => sum + backprop221(s.x[0], s.x[1], s.y, w2Next, b2Next, w3Next, b3Next).cost,
+      (sum, s) =>
+        sum +
+        backprop221(s.x[0], s.x[1], s.y, w2Next, b2Next, w3Next, b3Next).cost,
       0,
     ) / m
 
@@ -242,7 +255,12 @@ export function pathSensitivityW211(
   return { dxToZ2, dz2ToA2, da2ToZ3, dz3ToA3, da3ToC, totalGrad }
 }
 
-export function paramCountForMLP(inputDim: number, hiddenWidth: number, hiddenLayers: number, outputDim: number): number {
+export function paramCountForMLP(
+  inputDim: number,
+  hiddenWidth: number,
+  hiddenLayers: number,
+  outputDim: number,
+): number {
   let params = inputDim * hiddenWidth + hiddenWidth
   for (let l = 1; l < hiddenLayers; l += 1) {
     params += hiddenWidth * hiddenWidth + hiddenWidth
@@ -257,7 +275,13 @@ export function paramCountForMLP(inputDim: number, hiddenWidth: number, hiddenLa
 
 const matrixForwardControls: Knob[] = [
   { label: ['Input x₁', '输入 x₁'], min: -1, max: 2, step: 0.25, initial: 1 },
-  { label: ['Weight w³₁₁', '输出权重 w³₁₁'], min: -2, max: 2, step: 0.25, initial: 1.25 },
+  {
+    label: ['Weight w³₁₁', '输出权重 w³₁₁'],
+    min: -2,
+    max: 2,
+    step: 0.25,
+    initial: 1.25,
+  },
   { label: ['Target y', '目标值 y'], min: 0, max: 1, step: 0.1, initial: 0.9 },
 ]
 
@@ -266,8 +290,20 @@ const matrixForwardControls: Knob[] = [
 // ---------------------------------------------------------------------------
 
 const bpEquationsControls: Knob[] = [
-  { label: ['Weight w³₁₁', '输出权重 w³₁₁'], min: -2, max: 2, step: 0.25, initial: 1.25 },
-  { label: ['Bias b³₁', '输出偏置 b³₁'], min: -3, max: 3, step: 0.5, initial: 0 },
+  {
+    label: ['Weight w³₁₁', '输出权重 w³₁₁'],
+    min: -2,
+    max: 2,
+    step: 0.25,
+    initial: 1.25,
+  },
+  {
+    label: ['Bias b³₁', '输出偏置 b³₁'],
+    min: -3,
+    max: 3,
+    step: 0.5,
+    initial: 0,
+  },
   { label: ['Target y', '目标值 y'], min: 0, max: 1, step: 0.1, initial: 0.9 },
 ]
 
@@ -282,7 +318,13 @@ const batchSizeOptions: Pair[] = [
 ]
 
 const minibatchControls: Knob[] = [
-  { label: ['Learning rate η', '学习率 η'], min: 0.1, max: 4.0, step: 0.1, initial: 0.8 },
+  {
+    label: ['Learning rate η', '学习率 η'],
+    min: 0.1,
+    max: 4.0,
+    step: 0.1,
+    initial: 0.8,
+  },
   {
     label: ['Mini-batch size m', '小批量大小 m'],
     min: 0,
@@ -291,7 +333,13 @@ const minibatchControls: Knob[] = [
     initial: 1,
     options: batchSizeOptions,
   },
-  { label: ['Hidden weight w²₁₁', '隐藏层权重 w²₁₁'], min: -2, max: 2, step: 0.25, initial: 0.8 },
+  {
+    label: ['Hidden weight w²₁₁', '隐藏层权重 w²₁₁'],
+    min: -2,
+    max: 2,
+    step: 0.25,
+    initial: 0.8,
+  },
 ]
 
 // ---------------------------------------------------------------------------
@@ -299,23 +347,32 @@ const minibatchControls: Knob[] = [
 // ---------------------------------------------------------------------------
 
 const speedBigPictureControls: Knob[] = [
-  { label: ['Hidden width H', '隐藏层宽度 H'], min: 4, max: 32, step: 4, initial: 12 },
-  { label: ['Hidden layers L', '隐藏层深度 L'], min: 1, max: 4, step: 1, initial: 2 },
-  { label: ['Perturbation Δw²₁₁', '权重微扰 Δw²₁₁'], min: -0.5, max: 0.5, step: 0.05, initial: 0.15 },
+  {
+    label: ['Hidden width H', '隐藏层宽度 H'],
+    min: 4,
+    max: 32,
+    step: 4,
+    initial: 12,
+  },
+  {
+    label: ['Hidden layers L', '隐藏层深度 L'],
+    min: 1,
+    max: 4,
+    step: 1,
+    initial: 2,
+  },
+  {
+    label: ['Perturbation Δw²₁₁', '权重微扰 Δw²₁₁'],
+    min: -0.5,
+    max: 0.5,
+    step: 0.05,
+    initial: 0.15,
+  },
 ]
 
 export const ch2: Unit[] = [
   {
-    slug: 'ch2-matrix-forward',
-    chapter: 2,
-    title: [
-      'Vectorized forward pass, cost assumptions & Hadamard product',
-      '矩阵正传、代价两假设与 Hadamard 乘积',
-    ],
-    intro: [
-      'Pack layer inputs into matrices, examine the two rules a cost function needs for backpropagation, and isolate elementwise multiplication.',
-      '把逐个神经元求和改写成矩阵乘法，弄清反向传播依赖的两条代价假设，并看清逐元素乘积 ⊙ 的作用。',
-    ],
+    ...bookCard('ch2-matrix-forward'),
     sections: [
       'warm_up_a_fast_matrix-based_approach_to_computing_the_output\n_from_a_neural_network',
       'the_two_assumptions_we_need_about_the_cost_function',
@@ -328,8 +385,24 @@ export const ch2: Unit[] = [
       const y1 = readParam(parameters, 2, matrixForwardControls[2])
 
       const w3: Vec2 = [w311, DEFAULT_W3[1]]
-      const s1 = backprop221(x1, 0.4, y1, DEFAULT_W2, DEFAULT_B2, w3, DEFAULT_B3)
-      const s2 = backprop221(0.2, 0.9, 1 - y1, DEFAULT_W2, DEFAULT_B2, w3, DEFAULT_B3)
+      const s1 = backprop221(
+        x1,
+        0.4,
+        y1,
+        DEFAULT_W2,
+        DEFAULT_B2,
+        w3,
+        DEFAULT_B3,
+      )
+      const s2 = backprop221(
+        0.2,
+        0.9,
+        1 - y1,
+        DEFAULT_W2,
+        DEFAULT_B2,
+        w3,
+        DEFAULT_B3,
+      )
       const meanCost = (s1.cost + s2.cost) / 2
 
       const pullHidden: Vec2 = [w3[0] * s1.delta3, w3[1] * s1.delta3]
@@ -361,7 +434,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t('Two structural assumptions on the cost', '代价函数必须满足的两条假设'),
+          title: t(
+            'Two structural assumptions on the cost',
+            '代价函数必须满足的两条假设',
+          ),
           body: t(
             `Backprop computes ∂C_x/∂w per sample and averages (C₁ + C₂)/2 = ${n(meanCost, 4)}, relying on additivity over samples and each C_x depending only on final activations a³ rather than hidden units.`,
             `反向传播之所以能按样本拆分梯度再求均值 (C₁ + C₂)/2 = ${n(meanCost, 4)}，依赖两条假设：总代价可写成单样本代价均值，且单样本代价 C_x 只通过最终输出 a³ 起作用。`,
@@ -376,9 +452,24 @@ export const ch2: Unit[] = [
               t('Sample cost C_x', '单样本代价 C_x'),
             ],
             rows: [
-              [t('Sample 1 (editable)', '样本 1（当前可调）'), n(s1.a3), n(y1), n(s1.cost, 4)],
-              [t('Sample 2 (paired)', '样本 2（对照样本）'), n(s2.a3), n(1 - y1), n(s2.cost, 4)],
-              [t('Mini-batch mean C', '小批量均值 C'), '—', '—', n(meanCost, 4)],
+              [
+                t('Sample 1 (editable)', '样本 1（当前可调）'),
+                n(s1.a3),
+                n(y1),
+                n(s1.cost, 4),
+              ],
+              [
+                t('Sample 2 (paired)', '样本 2（对照样本）'),
+                n(s2.a3),
+                n(1 - y1),
+                n(s2.cost, 4),
+              ],
+              [
+                t('Mini-batch mean C', '小批量均值 C'),
+                '—',
+                '—',
+                n(meanCost, 4),
+              ],
             ],
             highlight: 2,
           },
@@ -398,7 +489,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t('Hadamard product (⊙) at the hidden layer', '隐藏层的 Hadamard 逐元素乘积 (⊙)'),
+          title: t(
+            'Hadamard product (⊙) at the hidden layer',
+            '隐藏层的 Hadamard 逐元素乘积 (⊙)',
+          ),
           body: t(
             `Pulling δ³ back across w³ gives s = (w³)ᵀδ³ = [${n(pullHidden[0], 4)}, ${n(pullHidden[1], 4)}]. Multiplying slot-by-slot with t = σ'(z²) = [${n(s1.sp2[0], 4)}, ${n(s1.sp2[1], 4)}] yields δ² = s ⊙ t.`,
             `把输出误差 δ³ 沿 w³ 传回，得到向量 s = (w³)ᵀδ³ = [${n(pullHidden[0], 4)}, ${n(pullHidden[1], 4)}]；与同维斜率向量 t = σ'(z²) = [${n(s1.sp2[0], 4)}, ${n(s1.sp2[1], 4)}] 按位置对齐相乘，即得 δ² = s ⊙ t。`,
@@ -406,7 +500,10 @@ export const ch2: Unit[] = [
           formula: `δ² = [s₁·t₁, s₂·t₂] = [${n(s1.delta2[0], 4)}, ${n(s1.delta2[1], 4)}]`,
           figure: {
             kind: 'grid',
-            label: t('Row 1: s = (w³)ᵀδ³ | Row 2: t = σ′(z²) | Row 3: s ⊙ t', '第1行 s=(w³)ᵀδ³ | 第2行 t=σ′(z²) | 第3行 s⊙t'),
+            label: t(
+              'Row 1: s = (w³)ᵀδ³ | Row 2: t = σ′(z²) | Row 3: s ⊙ t',
+              '第1行 s=(w³)ᵀδ³ | 第2行 t=σ′(z²) | 第3行 s⊙t',
+            ),
             values: [
               [n(pullHidden[0], 4), n(pullHidden[1], 4)],
               [n(s1.sp2[0], 4), n(s1.sp2[1], 4)],
@@ -431,16 +528,7 @@ export const ch2: Unit[] = [
     ],
   },
   {
-    slug: 'ch2-bp-equations',
-    chapter: 2,
-    title: [
-      'The four fundamental equations (BP1–BP4)',
-      '反向传播四大基本方程（BP1–BP4）',
-    ],
-    intro: [
-      'Compute δ at the output and hidden layers, turn δ into bias and weight gradients, and verify every derivative against finite differences.',
-      '从输出误差 δ³ 出发推导隐藏层误差 δ² 与偏置、权重梯度，并用数值差分实时校验每一项偏导。',
-    ],
+    ...bookCard('ch2-bp-equations'),
     sections: [
       'the_four_fundamental_equations_behind_backpropagation',
       'proof_of_the_four_fundamental_equations_(optional)',
@@ -456,22 +544,36 @@ export const ch2: Unit[] = [
 
       const eps = 1e-6
       const fdW311 =
-        (backprop221(1.0, 0.4, y, DEFAULT_W2, DEFAULT_B2, [w311 + eps, w3[1]], b31).cost -
-          backprop221(1.0, 0.4, y, DEFAULT_W2, DEFAULT_B2, [w311 - eps, w3[1]], b31).cost) /
+        (backprop221(
+          1.0,
+          0.4,
+          y,
+          DEFAULT_W2,
+          DEFAULT_B2,
+          [w311 + eps, w3[1]],
+          b31,
+        ).cost -
+          backprop221(
+            1.0,
+            0.4,
+            y,
+            DEFAULT_W2,
+            DEFAULT_B2,
+            [w311 - eps, w3[1]],
+            b31,
+          ).cost) /
         (2 * eps)
       const fdB31 =
         (backprop221(1.0, 0.4, y, DEFAULT_W2, DEFAULT_B2, w3, b31 + eps).cost -
-          backprop221(1.0, 0.4, y, DEFAULT_W2, DEFAULT_B2, w3, b31 - eps).cost) /
+          backprop221(1.0, 0.4, y, DEFAULT_W2, DEFAULT_B2, w3, b31 - eps)
+            .cost) /
         (2 * eps)
       const fdW211 =
         (backprop221(
           1.0,
           0.4,
           y,
-          [
-            [DEFAULT_W2[0][0] + eps, DEFAULT_W2[0][1]],
-            DEFAULT_W2[1],
-          ],
+          [[DEFAULT_W2[0][0] + eps, DEFAULT_W2[0][1]], DEFAULT_W2[1]],
           DEFAULT_B2,
           w3,
           b31,
@@ -480,18 +582,31 @@ export const ch2: Unit[] = [
             1.0,
             0.4,
             y,
-            [
-              [DEFAULT_W2[0][0] - eps, DEFAULT_W2[0][1]],
-              DEFAULT_W2[1],
-            ],
+            [[DEFAULT_W2[0][0] - eps, DEFAULT_W2[0][1]], DEFAULT_W2[1]],
             DEFAULT_B2,
             w3,
             b31,
           ).cost) /
         (2 * eps)
       const fdB21 =
-        (backprop221(1.0, 0.4, y, DEFAULT_W2, [DEFAULT_B2[0] + eps, DEFAULT_B2[1]], w3, b31).cost -
-          backprop221(1.0, 0.4, y, DEFAULT_W2, [DEFAULT_B2[0] - eps, DEFAULT_B2[1]], w3, b31).cost) /
+        (backprop221(
+          1.0,
+          0.4,
+          y,
+          DEFAULT_W2,
+          [DEFAULT_B2[0] + eps, DEFAULT_B2[1]],
+          w3,
+          b31,
+        ).cost -
+          backprop221(
+            1.0,
+            0.4,
+            y,
+            DEFAULT_W2,
+            [DEFAULT_B2[0] - eps, DEFAULT_B2[1]],
+            w3,
+            b31,
+          ).cost) /
         (2 * eps)
 
       return [
@@ -504,13 +619,19 @@ export const ch2: Unit[] = [
           formula: `BP1: δ³ = (a³ − y) ⊙ σ'(z³) = ${n(bp.dCda3, 4)} × ${n(bp.sp3, 4)} = ${n(bp.delta3, 4)}`,
           figure: {
             kind: 'bars',
-            label: t('BP1 error signal across layers', 'BP1/BP2 各神经元误差 δ'),
+            label: t(
+              'BP1 error signal across layers',
+              'BP1/BP2 各神经元误差 δ',
+            ),
             labels: ['δ³₁', 'δ²₁', 'δ²₂'],
             values: [n(bp.delta3, 4), n(bp.delta2[0], 4), n(bp.delta2[1], 4)],
           },
         },
         {
-          title: t('BP2: Propagating error backward', 'BP2：将误差沿权重转置传回前层'),
+          title: t(
+            'BP2: Propagating error backward',
+            'BP2：将误差沿权重转置传回前层',
+          ),
           body: t(
             `Error flows opposite the weights: δ²₁ = w³₁₁ δ³₁ σ'(z²₁) = ${n(bp.delta2[0], 4)}, δ²₂ = w³₁₂ δ³₁ σ'(z²₂) = ${n(bp.delta2[1], 4)}. If w³₁₁ = 0, hidden neuron 1 receives zero error.`,
             `误差按权重转置逆向流动：δ²₁ = w³₁₁ δ³₁ σ'(z²₁) = ${n(bp.delta2[0], 4)}，δ²₂ = w³₁₂ δ³₁ σ'(z²₂) = ${n(bp.delta2[1], 4)}。若 w³₁₁ = 0，第 1 个隐藏元收到的误差为 0。`,
@@ -518,7 +639,10 @@ export const ch2: Unit[] = [
           formula: `BP2: δ² = ((w³)ᵀ δ³) ⊙ σ'(z²) = [${n(bp.delta2[0], 4)}, ${n(bp.delta2[1], 4)}]`,
           figure: {
             kind: 'network',
-            label: t('Backward error signals δ at each neuron', '各层神经元误差 δ 分布'),
+            label: t(
+              'Backward error signals δ at each neuron',
+              '各层神经元误差 δ 分布',
+            ),
             layers: [
               [n(bp.a1[0]), n(bp.a1[1])],
               [n(bp.delta2[0], 4), n(bp.delta2[1], 4)],
@@ -535,7 +659,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t('BP3 & BP4 vs finite differences', 'BP3/BP4 梯度与数值中心差分对照'),
+          title: t(
+            'BP3 & BP4 vs finite differences',
+            'BP3/BP4 梯度与数值中心差分对照',
+          ),
           body: t(
             'Bias gradients equal δ directly (BP3), while weight gradients scale δ by the incoming activation a_in (BP4). Every analytic formula matches central differences to six decimal places.',
             '偏置梯度直接等于该神经元误差 δ（BP3），权重梯度等于输入激活乘输出误差 a_in·δ（BP4）。下表可见解析式与微小扰动数值差分完全吻合。',
@@ -573,10 +700,26 @@ export const ch2: Unit[] = [
               t('Current numerical check', '当前数值代入'),
             ],
             rows: [
-              ['BP1', '(∂C/∂a³)(∂a³/∂z³)', `${n(bp.dCda3, 4)} × ${n(bp.sp3, 4)} = ${n(bp.delta3, 4)}`],
-              ['BP2', '(Σ_m δ³_m w³_{m1}) σ′(z²₁)', `${n(w3[0] * bp.delta3, 4)} × ${n(bp.sp2[0], 4)} = ${n(bp.delta2[0], 4)}`],
-              ['BP3', 'δ²₁ · (∂z²₁/∂b²₁)', `${n(bp.delta2[0], 4)} × 1 = ${n(bp.gradB2[0], 4)}`],
-              ['BP4', 'δ²₁ · (∂z²₁/∂w²₁₁)', `${n(bp.delta2[0], 4)} × 1.0 = ${n(bp.gradW2[0][0], 4)}`],
+              [
+                'BP1',
+                '(∂C/∂a³)(∂a³/∂z³)',
+                `${n(bp.dCda3, 4)} × ${n(bp.sp3, 4)} = ${n(bp.delta3, 4)}`,
+              ],
+              [
+                'BP2',
+                '(Σ_m δ³_m w³_{m1}) σ′(z²₁)',
+                `${n(w3[0] * bp.delta3, 4)} × ${n(bp.sp2[0], 4)} = ${n(bp.delta2[0], 4)}`,
+              ],
+              [
+                'BP3',
+                'δ²₁ · (∂z²₁/∂b²₁)',
+                `${n(bp.delta2[0], 4)} × 1 = ${n(bp.gradB2[0], 4)}`,
+              ],
+              [
+                'BP4',
+                'δ²₁ · (∂z²₁/∂w²₁₁)',
+                `${n(bp.delta2[0], 4)} × 1.0 = ${n(bp.gradW2[0][0], 4)}`,
+              ],
             ],
             highlight: 0,
           },
@@ -593,16 +736,7 @@ export const ch2: Unit[] = [
     ],
   },
   {
-    slug: 'ch2-minibatch-step',
-    chapter: 2,
-    title: [
-      'Mini-batch backpropagation & one SGD step',
-      '小批量反向传播算法与单步梯度更新',
-    ],
-    intro: [
-      'Run the full loop over a mini-batch, compare sample-by-sample updates with matrix batching, and watch five gradient steps reduce the cost.',
-      '把多个样本的梯度累加平均，对比循环实现与矩阵批处理伪代码，并实际运行五步梯度下降观察代价变化。',
-    ],
+    ...bookCard('ch2-minibatch-step'),
     sections: ['the_backpropagation_algorithm', 'the_code_for_backpropagation'],
     controls: minibatchControls,
     frames(parameters: number[], t: Translate): Frame[] {
@@ -645,7 +779,10 @@ export const ch2: Unit[] = [
 
       return [
         {
-          title: t('1. Forward and backward per sample', '1. 逐样本正传与反传求局部梯度'),
+          title: t(
+            '1. Forward and backward per sample',
+            '1. 逐样本正传与反传求局部梯度',
+          ),
           body: t(
             `Running backprop on each of the ${m} sample(s) collects individual ∂C_k/∂w before any weight changes. Each sample pulls in a slightly different direction.`,
             `在对参数做任何更新前，先对这 ${m} 个样本各自完整跑一次正传与 BP1–BP4，收集各自对权重 w²₁₁、w³₁₁ 与偏置的梯度。`,
@@ -671,7 +808,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t('2. Average gradients and apply −η∇C', '2. 平均梯度并执行 −η∇C 更新'),
+          title: t(
+            '2. Average gradients and apply −η∇C',
+            '2. 平均梯度并执行 −η∇C 更新',
+          ),
           body: t(
             `Averaging across ${m} sample(s) yields ∇w²₁₁ = ${n(step0.avgGradW2[0][0], 5)} and ∇w³₁₁ = ${n(step0.avgGradW3[0], 5)}. Scaling by −η = −${n(eta, 2)} shifts w²₁₁ by ${n(deltaW211, 5)}.`,
             `把 ${m} 个样本的梯度求平均，得平均梯度 ∇w²₁₁ = ${n(step0.avgGradW2[0][0], 5)}、∇w³₁₁ = ${n(step0.avgGradW3[0], 5)}；乘以 −η = −${n(eta, 2)}，权重 w²₁₁ 迈出 Δw = ${n(deltaW211, 5)}。`,
@@ -679,7 +819,10 @@ export const ch2: Unit[] = [
           formula: `w_new = w − (η/m) Σ ∂C_k/∂w   (C: ${n(step0.beforeCost, 5)} → ${n(step0.afterCost, 5)})`,
           figure: {
             kind: 'bars',
-            label: t('Mean gradients and step shifts Δw', '平均梯度与实际步长 Δw'),
+            label: t(
+              'Mean gradients and step shifts Δw',
+              '平均梯度与实际步长 Δw',
+            ),
             labels: ['avg ∂C/∂w²₁₁', 'Δw²₁₁', 'avg ∂C/∂w³₁₁', 'Δw³₁₁'],
             values: [
               n(step0.avgGradW2[0][0], 4),
@@ -690,7 +833,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t('3. Sample loop vs vectorized mini-batch', '3. 逐样本循环与矩阵批量算法对照'),
+          title: t(
+            '3. Sample loop vs vectorized mini-batch',
+            '3. 逐样本循环与矩阵批量算法对照',
+          ),
           body: t(
             'Stacking all m columns into A¹ ∈ ℝ^{2×m} computes Zˡ = WˡAˡ⁻¹ + bˡ1ᵀ and updates in one BLAS call instead of summing m separate outer products in Python.',
             '教学伪代码按样本累加再除 m；工程实现则把 m 个样本并排拼成矩阵 A¹ ∈ ℝ^{2×m}，用一次 Zˡ = WˡAˡ⁻¹ + bˡ1ᵀ 与反传矩阵乘法并行处理整个小批量。',
@@ -704,16 +850,35 @@ export const ch2: Unit[] = [
               t('Fully vectorized mini-batch', '矩阵批量并行写法'),
             ],
             rows: [
-              [t('Forward', '正向传播'), 'z = w·a + b (repeat m)', `Z = W·A + b1ᵀ (${m} cols)`],
-              [t('Backward', '误差反传'), 'δ = ((wᵀδ) ⊙ σ′) × m', 'Δ = ((WᵀΔ_next) ⊙ σ′(Z))'],
-              [t('Accumulate', '梯度归约'), '∇w += δ·aᵀ (loop)', `∇W = Δ · A_prevᵀ / ${m}`],
-              [t('Update', '参数更新'), `w ← w − (${n(eta, 2)}/${m}) Σ`, `W ← W − ${n(eta, 2)}·∇W`],
+              [
+                t('Forward', '正向传播'),
+                'z = w·a + b (repeat m)',
+                `Z = W·A + b1ᵀ (${m} cols)`,
+              ],
+              [
+                t('Backward', '误差反传'),
+                'δ = ((wᵀδ) ⊙ σ′) × m',
+                'Δ = ((WᵀΔ_next) ⊙ σ′(Z))',
+              ],
+              [
+                t('Accumulate', '梯度归约'),
+                '∇w += δ·aᵀ (loop)',
+                `∇W = Δ · A_prevᵀ / ${m}`,
+              ],
+              [
+                t('Update', '参数更新'),
+                `w ← w − (${n(eta, 2)}/${m}) Σ`,
+                `W ← W − ${n(eta, 2)}·∇W`,
+              ],
             ],
             highlight: 2,
           },
         },
         {
-          title: t('4. Five-step mini-batch SGD trajectory', '4. 五步小批量梯度下降代价轨迹'),
+          title: t(
+            '4. Five-step mini-batch SGD trajectory',
+            '4. 五步小批量梯度下降代价轨迹',
+          ),
           body: t(
             `Running 5 updates moves the batch cost from ${stepHistory[0]} to ${stepHistory[5]}. Notice how too small η crawls slowly, while oversized η oscillates or slows convergence.`,
             `连续执行 5 步小批量更新后，小批量总代价从 ${stepHistory[0]} 变化到 ${stepHistory[5]}。调整 η 可直观看到步长太小推进缓慢、步长过大可能产生震荡。`,
@@ -724,7 +889,15 @@ export const ch2: Unit[] = [
             xLabel: t('SGD step', '更新步数'),
             yLabel: t('Mini-batch cost C', '小批量代价 C'),
             x: [0, 1, 2, 3, 4, 5],
-            series: [{ name: t(`Batch m=${m}, η=${n(eta, 2)}`, `批量 m=${m}, η=${n(eta, 2)}`), values: stepHistory }],
+            series: [
+              {
+                name: t(
+                  `Batch m=${m}, η=${n(eta, 2)}`,
+                  `批量 m=${m}, η=${n(eta, 2)}`,
+                ),
+                values: stepHistory,
+              },
+            ],
             focus: 5,
           },
         },
@@ -740,24 +913,19 @@ export const ch2: Unit[] = [
     ],
   },
   {
-    slug: 'ch2-speed-big-picture',
-    chapter: 2,
-    title: [
-      'Why backprop is fast & computational-graph big picture',
-      '反向传播的效率来源与计算图全局视角',
-    ],
-    intro: [
-      'Measure why finite differences collapse at scale, then trace a single weight perturbation through every intermediate node in the graph.',
-      '对比有限差分与反向传播的复杂度鸿沟，并沿着计算图追踪一次微扰 Δw 如何逐跳传到最终代价。',
-    ],
+    ...bookCard('ch2-speed-big-picture'),
     sections: [
       'in_what_sense_is_backpropagation_a_fast_algorithm',
       'backpropagation_the_big_picture',
     ],
     controls: speedBigPictureControls,
     frames(parameters: number[], t: Translate): Frame[] {
-      const width = Math.round(readParam(parameters, 0, speedBigPictureControls[0]))
-      const depth = Math.round(readParam(parameters, 1, speedBigPictureControls[1]))
+      const width = Math.round(
+        readParam(parameters, 0, speedBigPictureControls[0]),
+      )
+      const depth = Math.round(
+        readParam(parameters, 1, speedBigPictureControls[1]),
+      )
       const dw = readParam(parameters, 2, speedBigPictureControls[2])
 
       const widths = [4, 8, 12, 16, 20, 24, 28, 32]
@@ -772,19 +940,46 @@ export const ch2: Unit[] = [
       const x1 = 1.0
       const x2 = 0.4
       const y = 0.9
-      const ps = pathSensitivityW211(x1, x2, y, DEFAULT_W2, DEFAULT_B2, DEFAULT_W3, DEFAULT_B3)
+      const ps = pathSensitivityW211(
+        x1,
+        x2,
+        y,
+        DEFAULT_W2,
+        DEFAULT_B2,
+        DEFAULT_W3,
+        DEFAULT_B3,
+      )
       const w2Perturbed: Mat2x2 = [
         [DEFAULT_W2[0][0] + dw, DEFAULT_W2[0][1]],
         DEFAULT_W2[1],
       ]
-      const cBefore = backprop221(x1, x2, y, DEFAULT_W2, DEFAULT_B2, DEFAULT_W3, DEFAULT_B3).cost
-      const cAfter = backprop221(x1, x2, y, w2Perturbed, DEFAULT_B2, DEFAULT_W3, DEFAULT_B3).cost
+      const cBefore = backprop221(
+        x1,
+        x2,
+        y,
+        DEFAULT_W2,
+        DEFAULT_B2,
+        DEFAULT_W3,
+        DEFAULT_B3,
+      ).cost
+      const cAfter = backprop221(
+        x1,
+        x2,
+        y,
+        w2Perturbed,
+        DEFAULT_B2,
+        DEFAULT_W3,
+        DEFAULT_B3,
+      ).cost
       const actualDeltaC = cAfter - cBefore
       const linearDeltaC = ps.totalGrad * dw
 
       return [
         {
-          title: t('Finite differences vs backprop passes', '有限差分与反向传播的前传次数对比'),
+          title: t(
+            'Finite differences vs backprop passes',
+            '有限差分与反向传播的前传次数对比',
+          ),
           body: t(
             `To perturb each of P = ${paramCount} weights one by one via (C(w+εe_j) − C(w))/ε takes ${fdPasses} forward passes per step; backprop computes all ${paramCount} partial derivatives in ~2 passes.`,
             `若用 (C(w+εe_j) − C(w))/ε 对 P = ${paramCount} 个参数逐个试探，每步需要 ${fdPasses} 次正传；而反向传播一次正向加一次反向（约 2 次正传开销）即可算完所有梯度。`,
@@ -796,14 +991,23 @@ export const ch2: Unit[] = [
             yLabel: t('Forward-pass equivalents', '等效正传次数'),
             x: widths,
             series: [
-              { name: t('Finite differences (P+1)', '有限差分 (P+1)'), values: fdCurve },
-              { name: t('Backpropagation (~2)', '反向传播 (≈2)'), values: bpCurve },
+              {
+                name: t('Finite differences (P+1)', '有限差分 (P+1)'),
+                values: fdCurve,
+              },
+              {
+                name: t('Backpropagation (~2)', '反向传播 (≈2)'),
+                values: bpCurve,
+              },
             ],
             focus: focusIdx,
           },
         },
         {
-          title: t('Scaling across width and depth', '参数规模 P 与加速比随深宽增长'),
+          title: t(
+            'Scaling across width and depth',
+            '参数规模 P 与加速比随深宽增长',
+          ),
           body: t(
             `On a 4 → ${width} × ${depth} → 2 network, every added hidden layer multiplies parameters by H² = ${width * width}. Backprop stays linear in total edge count instead of quadratic.`,
             `在一个 4 → ${width} × ${depth} → 2 的网络里，每增加一层就引入 H² = ${width * width} 个权重。反向传播总开销始终与边数成正比，而有限差分随边数平方膨胀。`,
@@ -818,15 +1022,33 @@ export const ch2: Unit[] = [
               t('Speedup (FD/2)', '理论加速比'),
             ],
             rows: [
-              [`4 → 4 × ${depth} → 2`, paramCountForMLP(4, 4, depth, 2), paramCountForMLP(4, 4, depth, 2) + 1, `${n((paramCountForMLP(4, 4, depth, 2) + 1) / 2, 1)}×`],
-              [`4 → ${width} × ${depth} → 2`, paramCount, fdPasses, `${n(fdPasses / 2, 1)}×`],
-              [`4 → 32 × ${depth} → 2`, paramCountForMLP(4, 32, depth, 2), paramCountForMLP(4, 32, depth, 2) + 1, `${n((paramCountForMLP(4, 32, depth, 2) + 1) / 2, 1)}×`],
+              [
+                `4 → 4 × ${depth} → 2`,
+                paramCountForMLP(4, 4, depth, 2),
+                paramCountForMLP(4, 4, depth, 2) + 1,
+                `${n((paramCountForMLP(4, 4, depth, 2) + 1) / 2, 1)}×`,
+              ],
+              [
+                `4 → ${width} × ${depth} → 2`,
+                paramCount,
+                fdPasses,
+                `${n(fdPasses / 2, 1)}×`,
+              ],
+              [
+                `4 → 32 × ${depth} → 2`,
+                paramCountForMLP(4, 32, depth, 2),
+                paramCountForMLP(4, 32, depth, 2) + 1,
+                `${n((paramCountForMLP(4, 32, depth, 2) + 1) / 2, 1)}×`,
+              ],
             ],
             highlight: 1,
           },
         },
         {
-          title: t('Tracing one perturbation through the graph', '沿计算图追踪一次微扰的因果路径'),
+          title: t(
+            'Tracing one perturbation through the graph',
+            '沿计算图追踪一次微扰的因果路径',
+          ),
           body: t(
             `Nudging w²₁₁ passes through five local hops: Δw → (${n(ps.dxToZ2)})Δz²₁ → (${n(ps.dz2ToA2, 4)})Δa²₁ → (${n(ps.da2ToZ3)})Δz³₁ → (${n(ps.dz3ToA3, 4)})Δa³₁ → (${n(ps.da3ToC, 4)})ΔC. Multiplying the path gives ∂C/∂w²₁₁ = ${n(ps.totalGrad, 5)}.`,
             `微调 w²₁₁ 会沿路径连环传递：Δw → (×${n(ps.dxToZ2)})Δz²₁ → (×${n(ps.dz2ToA2, 4)})Δa²₁ → (×${n(ps.da2ToZ3)})Δz³₁ → (×${n(ps.dz3ToA3, 4)})Δa³₁ → (×${n(ps.da3ToC, 4)})ΔC，五跳局部导数连乘恰好等于 ∂C/∂w²₁₁ = ${n(ps.totalGrad, 5)}。`,
@@ -834,7 +1056,10 @@ export const ch2: Unit[] = [
           formula: `∂C/∂w²₁₁ = x₁ · σ'(z²₁) · w³₁₁ · σ'(z³₁) · (a³₁ − y) = ${n(ps.totalGrad, 5)}`,
           figure: {
             kind: 'network',
-            label: t('Path chain from w²₁₁ to cost C', '从 w²₁₁ 到代价 C 的因果通路'),
+            label: t(
+              'Path chain from w²₁₁ to cost C',
+              '从 w²₁₁ 到代价 C 的因果通路',
+            ),
             layers: [
               [x1, x2],
               [n(ps.dz2ToA2, 4), n(ps.da2ToZ3, 3)],
@@ -851,7 +1076,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t('First-order path prediction vs true ΔC', '一阶路径预测与真实代价变化 ΔC 对比'),
+          title: t(
+            'First-order path prediction vs true ΔC',
+            '一阶路径预测与真实代价变化 ΔC 对比',
+          ),
           body: t(
             `At Δw²₁₁ = ${n(dw, 2)}, linear path sensitivity predicts ΔC ≈ (∂C/∂w)Δw = ${n(linearDeltaC, 5)}, while actual nonlinear forward propagation gives ΔC = ${n(actualDeltaC, 5)}.`,
             `当微扰 Δw²₁₁ = ${n(dw, 2)} 时，路径一阶线性近似给出 ΔC ≈ (∂C/∂w)Δw = ${n(linearDeltaC, 5)}，真实非线性重算得到的代价差值为 ΔC = ${n(actualDeltaC, 5)}。`,
@@ -859,9 +1087,16 @@ export const ch2: Unit[] = [
           formula: `ΔC_linear = ${n(linearDeltaC, 5)}   vs   ΔC_exact = ${n(actualDeltaC, 5)}`,
           figure: {
             kind: 'bars',
-            label: t('Gradient vs linear & exact cost shift', '梯度、一阶近似与真实代价增量'),
+            label: t(
+              'Gradient vs linear & exact cost shift',
+              '梯度、一阶近似与真实代价增量',
+            ),
             labels: ['∂C/∂w²₁₁', 'Linear ΔC', 'Exact ΔC'],
-            values: [n(ps.totalGrad, 5), n(linearDeltaC, 5), n(actualDeltaC, 5)],
+            values: [
+              n(ps.totalGrad, 5),
+              n(linearDeltaC, 5),
+              n(actualDeltaC, 5),
+            ],
           },
         },
       ]

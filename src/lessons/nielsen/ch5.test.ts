@@ -14,7 +14,12 @@ const en: Translate = (english) => english
 const zh: Translate = (_english, chinese) => chinese
 const CJK_RE = /[\u4e00-\u9fff]/
 
-function assertClose(actual: number, expected: number, eps = 1e-6, label = ''): void {
+function assertClose(
+  actual: number,
+  expected: number,
+  eps = 1e-6,
+  label = '',
+): void {
   assert.ok(
     Math.abs(actual - expected) <= eps,
     `${label ? `${label}: ` : ''}expected ${actual} within ${eps} of ${expected}`,
@@ -25,11 +30,18 @@ function assertFigureValid(fig: Figure, slug: string): void {
   if (fig.kind === 'lines') {
     assert.ok(fig.x.length > 0, `${slug}: empty x`)
     for (const s of fig.series) {
-      assert.equal(s.values.length, fig.x.length, `${slug}: series ${s.name} mismatch`)
+      assert.equal(
+        s.values.length,
+        fig.x.length,
+        `${slug}: series ${s.name} mismatch`,
+      )
       assert.ok(s.values.every(Number.isFinite))
     }
     if (fig.focus !== undefined) {
-      assert.ok(fig.focus >= 0 && fig.focus < fig.x.length, `${slug}: focus out of range`)
+      assert.ok(
+        fig.focus >= 0 && fig.focus < fig.x.length,
+        `${slug}: focus out of range`,
+      )
     }
   } else if (fig.kind === 'bars') {
     assert.equal(fig.labels.length, fig.values.length)
@@ -78,16 +90,31 @@ function assertUnitStructureAndBilingual(units: Unit[]): void {
       assert.equal(enFrames.length, 4)
       assert.equal(zhFrames.length, 4)
       enFrames.forEach((f, idx) => {
-        assert.ok(f.title.length > 0 && f.body.length > 0 && f.formula.length > 0)
-        assert.ok(!CJK_RE.test(f.title), `${unit.slug}#${idx} EN title CJK leak`)
+        assert.ok(
+          f.title.length > 0 && f.body.length > 0 && f.formula.length > 0,
+        )
+        assert.ok(
+          !CJK_RE.test(f.title),
+          `${unit.slug}#${idx} EN title CJK leak`,
+        )
         assert.ok(!CJK_RE.test(f.body), `${unit.slug}#${idx} EN body CJK leak`)
-        assert.ok(!CJK_RE.test(f.formula), `${unit.slug}#${idx} EN formula CJK leak`)
+        assert.ok(
+          !CJK_RE.test(f.formula),
+          `${unit.slug}#${idx} EN formula CJK leak`,
+        )
         assertFigureValid(f.figure, `${unit.slug}#${idx}(en)`)
       })
-      zhFrames.forEach((f, idx) => assertFigureValid(f.figure, `${unit.slug}#${idx}(zh)`))
+      zhFrames.forEach((f, idx) =>
+        assertFigureValid(f.figure, `${unit.slug}#${idx}(zh)`),
+      )
     }
 
-    const base = JSON.stringify(unit.frames(unit.controls.map((c) => c.initial), en))
+    const base = JSON.stringify(
+      unit.frames(
+        unit.controls.map((c) => c.initial),
+        en,
+      ),
+    )
     const changed = JSON.stringify(
       unit.frames(
         unit.controls.map((c) => (c.initial === c.max ? c.min : c.max)),
@@ -108,7 +135,10 @@ test('ch5 covers all 4 chap5.html anchors and passes schema & bilingual invarian
     'unstable_gradients_in_more_complex_networks',
     'other_obstacles_to_deep_learning',
   ]
-  assert.deepEqual(ch5.flatMap((u) => u.sections), expectedAnchors)
+  assert.deepEqual(
+    ch5.flatMap((u) => u.sections),
+    expectedAnchors,
+  )
 })
 
 test('deepChain1D matches finite difference and reproduces vanishing, saturation, and explosion regimes', () => {
@@ -132,7 +162,10 @@ test('deepChain1D matches finite difference and reproduces vanishing, saturation
   // Classic regimes:
   // 1) w = 1, b = 0: vanishes <= 0.25^(L-1)
   const unitW = deepChain1D(5, 1, 0)
-  assert.ok(unitW.ratioLayer1ToLast <= 0.25 ** 4 + 1e-12, 'w=1 vanishes exponentially')
+  assert.ok(
+    unitW.ratioLayer1ToLast <= 0.25 ** 4 + 1e-12,
+    'w=1 vanishes exponentially',
+  )
 
   // 2) w = 6, b = 0: bias-free large positive weight saturates and STILL vanishes
   const sat = deepChain1D(5, 6, 0)
@@ -140,7 +173,10 @@ test('deepChain1D matches finite difference and reproduces vanishing, saturation
 
   // 3) w = 6, b = -3: bias keeps active zone around 0 so gradient explodes
   const explode = deepChain1D(5, 6, -3)
-  assert.ok(explode.ratioLayer1ToLast > 2.0, 'w=6, b=-3 explodes toward shallow layer')
+  assert.ok(
+    explode.ratioLayer1ToLast > 2.0,
+    'w=6, b=-3 explodes toward shallow layer',
+  )
 })
 
 test('wideJacobian2x2 matches numerical d(a^L)/d(b^1)^T and separates orthogonal modes', () => {
@@ -150,9 +186,14 @@ test('wideJacobian2x2 matches numerical d(a^L)/d(b^1)^T and separates orthogonal
   const eps = 1e-6
   const res = wideJacobian2x2(depth, scale, angle)
 
-  const plus0 = wideJacobian2x2(depth, scale, angle, [-0.2 + eps, 0.2]).activations[depth]
-  const minus0 = wideJacobian2x2(depth, scale, angle, [-0.2 - eps, 0.2]).activations[depth]
-  const daLdb10 = [(plus0[0] - minus0[0]) / (2 * eps), (plus0[1] - minus0[1]) / (2 * eps)]
+  const plus0 = wideJacobian2x2(depth, scale, angle, [-0.2 + eps, 0.2])
+    .activations[depth]
+  const minus0 = wideJacobian2x2(depth, scale, angle, [-0.2 - eps, 0.2])
+    .activations[depth]
+  const daLdb10 = [
+    (plus0[0] - minus0[0]) / (2 * eps),
+    (plus0[1] - minus0[1]) / (2 * eps),
+  ]
 
   // J_{1}[row=0] equals d(a^L_k)/d(b^1_0) across k = 0, 1
   assertClose(res.jacobianToLayer1[0][0], daLdb10[0], 1e-6, 'J1[0][0]')
@@ -165,6 +206,12 @@ test('obstaclesSimulation contrasts sigmoid saturation vs ReLU and shows momentu
   const sig = obstaclesSimulation('sigmoid', 1.0, 0.7)
   const relu = obstaclesSimulation('relu', 1.0, 0.7)
 
-  assert.ok(relu.layerDerivs[3] > sig.layerDerivs[3], 'ReLU preserves Layer 4 slope vs saturated sigmoid')
-  assert.ok(sig.finalLossGood <= sig.finalLossPoor, 'momentum helps over zero-momentum poor baseline')
+  assert.ok(
+    relu.layerDerivs[3] > sig.layerDerivs[3],
+    'ReLU preserves Layer 4 slope vs saturated sigmoid',
+  )
+  assert.ok(
+    sig.finalLossGood <= sig.finalLossPoor,
+    'momentum helps over zero-momentum poor baseline',
+  )
 })
