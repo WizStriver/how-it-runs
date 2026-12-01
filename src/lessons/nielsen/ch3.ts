@@ -1428,8 +1428,8 @@ export const ch3: Unit[] = [
       '如果我们要反复微调学习率 η 与正则强度 λ，为什么必须划分成训练 / 验证 / 测试三个独立集合？',
     ],
     answer: [
-      'Repeatedly picking hyper-parameters on one evaluation set leaks that set into the choices and overfits it; only a sealed test set measures unbiased generalization.',
-      '因为只要反复根据某个集合的分数挑选超参数，就相当于变相在该集合上拟合了；必须留出一个全程未参与调参的测试集才能做无偏验收。',
+      'Repeatedly picking hyper-parameters on one evaluation set leaks that set into the choices and overfits it; a held-out test set drawn from the intended population gives a separate estimate of generalization.',
+      '因为只要反复根据某个集合的分数挑选超参数，就相当于变相在该集合上拟合了；用来自目标人群、全程未参与调参的测试集，才能独立估计在这类数据上的表现。',
     ],
   },
   {

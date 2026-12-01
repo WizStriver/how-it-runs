@@ -893,8 +893,8 @@ export const ch5: Unit[] = [
       '如果隐藏层在开局就已经饱和，或者没有动量在平坦山谷中推进，为什么单靠“换个公式”仍然很难把深层网络练动？',
     ],
     answer: [
-      'Because non-saturated activations (ReLU/tanh), balanced initialization scales, and momentum optimization work as a coupled system—fixing one bottleneck exposes the next.',
-      '因为不饱和激活函数（ReLU/tanh）、保幅初始化尺度与动量优化构成一个耦合系统，必须协同配合才能让深层信息流与梯度同时畅通。',
+      'A small local derivative can suppress a valid error signal. Tanh also flattens at large magnitudes, and a negative ReLU input has zero slope. Inspect the visited pre-activations and the update sizes separately. Momentum can help accumulate consistent gradients, but a useful gradient must reach the parameter first.',
+      '局部导数很小就会压低原本有效的误差信号。tanh 在大幅输入时也会饱和，而 ReLU 在负输入处斜率为零。先检查各层实际到达的激活前数值，再看更新步幅。动量能累积方向一致的梯度，前提是参数收到了有用的梯度。',
     ],
   },
 ]
