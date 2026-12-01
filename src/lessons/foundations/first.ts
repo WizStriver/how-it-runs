@@ -102,7 +102,7 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Try a word with no examples', '遇到从没见过的词'),
           body: t(
-            'Select kitten. One simple fallback gives each of our two endings one extra count before division. That makes a prediction possible, but gives the same fallback to every unseen noun. How could observations about cat help with kitten?',
+            'Select kitten. Give each of our two endings one extra count before division. This is called add-one smoothing. It makes a prediction possible, but gives the same fallback to every unseen noun. How could observations about cat help with kitten?',
             '选 kitten（小猫）。一种补救办法是给两个候选各加一次再计算，这叫平滑。现在能猜了，但任何未见名词都得到相同的起点。怎样才能让 cat 的经验帮到 kitten？',
           ),
           formula: `P(naps | ${prefix}) = (${counts[0]}+1) / (${total}+2) ≈ ${fmt(smooth[0])}`,
@@ -195,8 +195,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Apply one rule to all rows', '一条规则作用于所有行'),
           body: t(
-            'Hold the comparison word fixed and repeat that dot product for every row. Writing the three results as a column is exactly matrix times vector. In E v, the two inner dimensions match. One output number remains per word. Nearby rows can give similar scores to the same rule.',
-            '固定比较词，让词表每一行都和它做一次点积。三个结果竖着排，就是矩阵乘向量。E v 中间的两个维度都等于 2，每个词行最终得到一个输出。相近的行面对同一条规则可以给出相近分数。',
+            'Write the comparison word’s coordinates as a column v. Hold v fixed and repeat the dot product for every row of the word table E. Writing the three results as a column is exactly matrix times vector. In E v, the two inner dimensions match. One output number remains per word. Nearby rows can give similar scores to the same rule.',
+            '把比较词的坐标竖着写成一列，记作 v。固定 v，让词表 E 的每一行都和它做一次点积。三个结果竖着排，就是矩阵乘向量。E v 中间的两个维度都等于 2，每个词行最终得到一个输出。相近的行面对同一条规则可以给出相近分数。',
           ),
           formula: '(3 × 2) × (2 × 1) → (3 × 1)',
           figure: {
@@ -294,8 +294,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Share a total of one', '把总概率一分为二'),
           body: t(
-            'Exponentiating each score gives a positive number: exp(0) is 1 and exp(1) is about 2.72. Divide each by their sum. The resulting probabilities add to one. This rule is softmax. Equal scores split the probability evenly. With these particular readout weights, runs can reach a tie but can never lead.',
-            '对分数取指数得到正数：exp(0) 是 1，exp(1) 约为 2.72。把各项除以两项之和，就会得到总和为 1 的概率。这条规则叫 softmax。分数相同时，两词各占一半。这组特定输出权重下，runs 最多打成平手。',
+            'Turn each score into a positive number with exp. A score of 0 gives 1. Raising any score by 1 multiplies its positive number by about 2.72. Divide each by their sum. The resulting probabilities add to one. This rule is softmax. Equal scores split the probability evenly. With these particular output weights, runs can reach a tie but can never lead.',
+            '用指数函数 exp 把分数变成正数。分数为 0 时得到 1。任何分数加 1，得到的正数都会变成原来的约 2.72 倍。把各项除以两项之和，就会得到总和为 1 的概率。这条规则叫 softmax。分数相同时，两词各占一半。这组特定输出权重下，runs 最多打成平手。',
           ),
           formula: `P(naps) = ${fmt(m.mass[0])} / (${fmt(m.mass[0])} + ${fmt(m.mass[1])}) ≈ ${fmt(m.p[0])}`,
           figure: {
@@ -359,8 +359,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Reveal the target', '揭开真正的末词'),
           body: t(
-            'Training supplies a known ending. The same network first guesses with its current weights. Use the probability it gave the observed word to score the guess. At inference time the model makes a prediction without a target or an update.',
-            '训练样本带有已知结尾。还是上篇那个网络，先用现有权重猜一次，再看它给实际末词分了多少概率。推理时只做预测，不需要已知答案，也不做这次更新。',
+            'Training supplies a known ending. The same network first guesses with its current weights. Use the probability it gave the observed word to score the guess. When we use the model to predict without an answer or an update, that is called inference.',
+            '训练样本带有已知结尾。还是上篇那个网络，先用现有权重猜一次，再看它给实际末词分了多少概率。使用模型猜新词时，答案仍然遮着，只预测、不更新。这叫推理。',
           ),
           formula: `the cat → ${endings[target]}　 p = ${fmt(p)}`,
           figure: {
@@ -422,9 +422,19 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Trace the slope backward', '沿计算路径向后求斜率'),
           body: t(
-            'A slope measures how loss changes for a tiny increase in w. At each score the loss slope is predicted probability minus its 0-or-1 label. The scores depend on h with slopes +1 and −1, so subtract their two error signals. Then multiply by the gate slope and the first input. This chain of local slopes is backpropagation. At the gate’s corner we choose slope zero.',
-            '斜率回答：w 增大一点，损失会变多少？损失对每个原始分数的斜率等于概率减去该类的 0/1 标签。两个分数对 h 的斜率是 +1、−1，因此先把两路误差相减，再乘门的斜率和第一个输入。沿路径倒推局部斜率，就是反向传播。在门的拐点，本例约定斜率为零。',
+            'Start at the two scores. Each local loss slope equals its predicted probability minus its label (1 for the observed word, 0 for the other). The two scores read h with slopes +1 and −1, so subtract their signals. Multiply by the gate slope and the first input to reach w. Multiplying local slopes along a path is the chain rule. Applying it backward through the network is backpropagation. At the gate’s corner we use slope zero.',
+            '从两个词的分数往回走。损失对一个分数的斜率等于预测概率减标签（真实词为 1，另一个词为 0）。两个分数读取 h 时的斜率是 +1 和 −1，所以先把两路信号相减。再乘门的斜率和第一个输入，就追到了 w。沿一条路径把局部斜率相乘，叫链式法则；沿网络往回这样算，就是反向传播。门的拐点取斜率零。',
           ),
+          detail: {
+            title: t(
+              'Why does probability minus label appear?',
+              '为什么会出现「概率减标签」？',
+            ),
+            body: t(
+              'Let s₀ and s₁ be the two scores, and S = exp(s₀) + exp(s₁). The observed word gets p = exp(its score) / S. Taking −ln gives C = ln(S) − its score. If we nudge score i, the first term has slope exp(sᵢ)/S, its probability. The subtracted score has slope 1 only if i is the observed word. Together the slope is pᵢ − yᵢ.',
+              '把两个分数记作 s₀、s₁，令 S = exp(s₀) + exp(s₁)。真实词的概率等于 exp(真实词分数) / S。取负对数得到 C = ln(S) − 真实词分数。轻推第 i 个分数时，第一项的斜率是 exp(sᵢ)/S，正好是它的概率；减去的那一项只有在 i 是真实词时才有斜率 1。两部分相减就是 pᵢ − yᵢ。',
+            ),
+          },
           formula: `∂C/∂w = (${fmt(m.error[0])} − (${fmt(m.error[1])})) × ${m.gateSlope} × ${m.before.x} ≈ ${fmt(m.gradient)}`,
           figure: {
             kind: 'bars',
@@ -439,8 +449,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Update, then predict again', '改一个权重，再算一遍'),
           body: t(
-            'Subtract the slope times the step size. This is one gradient-descent update. Only w is trainable here so you can follow its effect. In a larger model the same chain rule also reaches other weights and the selected embedding row. A smaller loss on this example still needs a check on unseen examples.',
-            '从 w 中减去步长乘斜率，就是一次梯度下降。这里仅让 w 可训练，便于追踪它的影响。在更大的模型中，同一条链式法则也能一路算到其他权重和选中的嵌入行。这个样本上损失变小以后，还要用没见过的样本检验。',
+            'Collect the slopes for all trainable parameters and you have a gradient. Here the gradient has one entry. Subtract that slope times the step size from w for one gradient-descent update. Only w is trainable here so you can follow its effect. In a larger model the same chain rule also reaches other weights and the selected embedding row. A smaller loss on this example still needs a check on unseen examples.',
+            '把所有可训练参数的斜率排起来，就得到梯度。这一步只训练 w，梯度里只有一个数。从 w 中减去步长乘这个数，就是一次梯度下降。在更大的模型中，同一条链式法则也能一路算到其他权重和选中的嵌入行。这个样本上损失变小以后，还要用没见过的样本检验。',
           ),
           formula: `w′ = ${w} − ${rate} × (${fmt(m.gradient)}) ≈ ${fmt(m.nextWeight)}`,
           figure: {

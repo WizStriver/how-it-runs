@@ -9,8 +9,8 @@ export const readingNotes: Record<string, ReadingNote> = {
   examples: {
     term: ['Conditional probability', '条件概率'],
     text: [
-      'P(y | x) means the chance of a particular answer y once x is known. Here x is a prefix and y is the word hidden at the end. A held-out sentence is set aside before fitting the model so you can test its guesses on fresh evidence.',
-      'P(y | x) 表示已知 x 时，某个答案 y 出现的概率。这里 x 是开头，y 是被遮住的末词。留出样本是在拟合模型之前就放到一边的句子，可以用来检验模型对新材料猜得怎样。',
+      'P(y | x) means the chance of a particular answer y once x is known. Here x is a prefix and y is the word hidden at the end. A held-out sentence is set aside before you use examples to adjust the model, a process called fitting. Use the held-out sentence to test a fresh guess.',
+      'P(y | x) 表示已知 x 时，某个答案 y 出现的概率。这里 x 是开头，y 是被遮住的末词。用样本调整模型的过程叫拟合。提前留出一条句子，拟合时放在一边，就可以用它检验模型在新句子上猜得怎样。',
     ],
   },
   coordinates: {

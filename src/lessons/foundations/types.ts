@@ -7,6 +7,7 @@ import type {
 export type { Knob, Pair, Translate } from '../nielsen/types'
 
 export interface Frame extends BaseFrame {
+  detail?: { title: string; body: string }
   sampleView?: { prefix: string; label: string; empty: string }
   // The calculation can also expose the intermediate values as a reading sequence.
   trail?: { label: string; value: string }[]

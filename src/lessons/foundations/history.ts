@@ -460,9 +460,9 @@ export const historyLessons: Record<string, Experiment> = {
       const deltaX1 = readParam(parameters, 2, recurrentControls[2])
 
       const tokens = RECURRENT_SENTENCES[sentIdx]
-      const curTrace = runRecurrent(tokens, carry, deltaX1)
-      const forwardPair = runRecurrent(RECURRENT_SENTENCES[0], carry, deltaX1)
-      const reversedPair = runRecurrent(RECURRENT_SENTENCES[1], carry, deltaX1)
+      const traces = RECURRENT_SENTENCES.map((words) => runRecurrent(words, carry, deltaX1))
+      const [forwardPair, reversedPair] = traces
+      const curTrace = traces[sentIdx]
 
       const stepIndices = curTrace.states.map((_, idx) => idx)
       const T = tokens.length
@@ -493,33 +493,21 @@ export const historyLessons: Record<string, Experiment> = {
               t('Unordered bag sum', '无序词袋求和'),
               t('Final state h_T', '按顺序读完后的终点状态 h_T'),
             ],
-            rows: [
-              [
-                'dog bites cat',
-                `[${forwardPair.bagSum[0]}, ${forwardPair.bagSum[1]}]`,
-                `[${n(forwardPair.states[3][0], 3)}, ${n(forwardPair.states[3][1], 3)}]`,
-              ],
-              [
-                'cat bites dog',
-                `[${reversedPair.bagSum[0]}, ${reversedPair.bagSum[1]}]`,
-                `[${n(reversedPair.states[3][0], 3)}, ${n(reversedPair.states[3][1], 3)}]`,
-              ],
-              [
-                tokens.join(' '),
-                `[${curTrace.bagSum[0]}, ${curTrace.bagSum[1]}]`,
-                `[${n(curTrace.states[T][0], 3)}, ${n(curTrace.states[T][1], 3)}]`,
-              ],
-            ],
-            highlight: 2,
+            rows: traces.map((trace) => [
+              trace.tokens.join(' '),
+              '[' + trace.bagSum.join(', ') + ']',
+              '[' + trace.states[trace.tokens.length].map((v) => n(v, 3)).join(', ') + ']',
+            ]),
+            highlight: sentIdx,
           },
         },
         {
           title: t('How a hidden state carries context step by step', '隐藏状态怎样把上一个词的信息带到下一步？'),
           body: t(
-            `At each step t, the reader blends the incoming word x_t with yesterday's note h_{t-1}: h_t = tanh(x_t + W_h h_{t-1}). Here tanh is an S-shaped curve through 0 that squashes any real number smoothly into (−1, 1) so memory stays bounded. With carry weight w_h = ${n(carry, 1)}, early cues either survive into h_${T} or fade away.`,
-            `每读一个词，读者都把当前词向量 x_t 与上一步留下的笔记 h_{t-1} 混合成新笔记 h_t = tanh(x_t + W_h h_{t-1})。这里的 tanh 是一条过零点的 S 形曲线，能把任意实数平滑压缩进 (−1, 1) 区间以防记忆无限膨胀。记忆延续权重 w_h = ${n(carry, 1)} 决定了早期线索能否留到第 ${T} 步。`,
+            `At each step t, the reader blends the incoming word xₜ with yesterday's note hₜ₋₁: hₜ = tanh(xₜ + W_h hₜ₋₁). Here tanh is an S-shaped curve through 0 that squashes any real number smoothly into (−1, 1) so memory stays bounded. With carry weight w_h = ${n(carry, 1)}, early cues either survive into h_${T} or fade away.`,
+            `每读一个词，读者都把当前词向量 xₜ 与上一步留下的笔记 hₜ₋₁ 混合成新笔记 hₜ = tanh(xₜ + W_h hₜ₋₁)。这里的 tanh 是一条过零点的 S 形曲线，能把任意实数平滑压缩进 (−1, 1) 区间以防记忆无限膨胀。记忆延续权重 w_h = ${n(carry, 1)} 决定了早期线索能否留到第 ${T} 步。`,
           ),
-          formula: `h_t = tanh(x_t + W_h h_{t-1})   →   h_${T} = [${n(curTrace.states[T][0], 3)}, ${n(curTrace.states[T][1], 3)}]`,
+          formula: `hₜ = tanh(xₜ + W_h hₜ₋₁)   →   h_${T} = [${n(curTrace.states[T][0], 3)}, ${n(curTrace.states[T][1], 3)}]`,
           trail: stateTrail,
           figure: {
             kind: 'lines',
@@ -765,8 +753,8 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('Keep per-word source notes and score each one', '保留原句每个词的笔记，并顺步计算对齐分数'),
           body: t(
-            `Instead of throwing away earlier hidden states, Bahdanau et al. (2014/2015) kept every word's encoder annotation h₁..h₃. At output step ${cur.outputStep} ("${cur.targetWord}"), decoder state s_{t-1} compares against each source note with fixed shared weights v_aᵀ tanh(W_a s_{t-1} + U_a h_i + b_a).`,
-            `Bahdanau 等（2014/2015）不再丢弃中间状态，而是保留原句每个词的笔记 h₁..h₃。写到第 ${cur.outputStep} 个译词 “${cur.targetWord}” 时，用译码状态 s_{t-1} 和同一组固定权重 v_aᵀ tanh(W_a s_{t-1} + U_a h_i + b_a) 逐词打分。`,
+            `Instead of throwing away earlier hidden states, Bahdanau et al. (2014/2015) kept every word's encoder annotation h₁..h₃. At output step ${cur.outputStep} ("${cur.targetWord}"), decoder state sₜ₋₁ compares against each source note with fixed shared weights v_aᵀ tanh(W_a sₜ₋₁ + U_a h_i + b_a).`,
+            `Bahdanau 等（2014/2015）不再丢弃中间状态，而是保留原句每个词的笔记 h₁..h₃。写到第 ${cur.outputStep} 个译词 “${cur.targetWord}” 时，用译码状态 sₜ₋₁ 和同一组固定权重 v_aᵀ tanh(W_a sₜ₋₁ + U_a h_i + b_a) 逐词打分。`,
           ),
           formula: t(
             `e_{${cur.outputStep},*} = [${cur.scores.map((s) => n(s, 3)).join(', ')}]   (top score: ${ALIGNMENT_SOURCE_TOKENS[bestSrcIdx]})`,
@@ -812,7 +800,7 @@ export const historyLessons: Record<string, Experiment> = {
           },
         },
         {
-          title: t('Blend the selected notes into readout c_t', '按权重混出这一步专属的上下文读出 c_t'),
+          title: t('Blend the selected notes into readout cₜ', '按权重混出这一步专属的上下文读出 cₜ'),
           body: t(
             `Multiplying each h_i by α_{${cur.outputStep},i} and adding coordinates yields readout c_${cur.outputStep} = [${n(cur.readout[0], 3)}, ${n(cur.readout[1], 3)}]. Unlike naive translation, every output step mixes a fresh custom context instead of reusing one frozen vector.`,
             `用权重分别乘上每个 h_i 再按维相加，得到这一步专属的读出向量 c_${cur.outputStep} = [${n(cur.readout[0], 3)}, ${n(cur.readout[1], 3)}]。译码器不再共用死板的一份笔记，而是每步按需混音。`,
@@ -835,18 +823,18 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('Full alignment matrix & historical simplifications', '完整词序对齐矩阵与历史简化说明'),
           body: t(
-            "Scanning all 3 rows reveals the crossing reorder where each row's largest share falls: (the→le), (black→noir), (cat→chat)—while every row still blends all three source notes into c_t. Simplifications here: this 2D toy hand-sets both the source annotations h_i and decoder states s_{t-1}, fixes shared additive weights (W_a, U_a, b_a, v_a), and shows alignment weights without running a translation generator—staying strictly in Bahdanau et al. (2014/2015), where reading and writing are still recurrent loops.",
-            '把三步拼成矩阵可以看到每行最大份额构成的词序交叉：(the→le)、(black→noir)、(cat→chat)，但每步读出 c_t 仍由三个原词按权重共同混出，并非只看一个词。历史简化说明：此 2 维玩具手工设定了源笔记 h_i 与译码状态 s_{t-1}，固定了跨步共用的加法参数 (W_a, U_a, b_a, v_a)，且仅演示对齐与加权读出而不运行译文生成；它停留在 2014/2015 年的循环对齐思想，前后读写仍依赖逐词循环。',
+            "Scanning all 3 rows reveals the crossing reorder where each row's largest share falls: (the→le), (black→noir), (cat→chat)—while every row still blends all three source notes into cₜ. Simplifications here: this 2D toy hand-sets both the source annotations h_i and decoder states sₜ₋₁, fixes shared additive weights (W_a, U_a, b_a, v_a), and shows alignment weights without running a translation generator—staying strictly in Bahdanau et al. (2014/2015), where reading and writing are still recurrent loops.",
+            '把三步拼成矩阵可以看到每行最大份额构成的词序交叉：(the→le)、(black→noir)、(cat→chat)，但每步读出 cₜ 仍由三个原词按权重共同混出，并非只看一个词。历史简化说明：此 2 维玩具手工设定了源笔记 h_i 与译码状态 sₜ₋₁，固定了跨步共用的加法参数 (W_a, U_a, b_a, v_a)，且仅演示对齐与加权读出而不运行译文生成；它停留在 2014/2015 年的循环对齐思想，前后读写仍依赖逐词循环。',
           ),
           formula: t(
-            `Largest-share source per row (all 3 blend into c_t): step 1→${full.matrix[0].indexOf(Math.max(...full.matrix[0])) + 1}, step 2→${full.matrix[1].indexOf(Math.max(...full.matrix[1])) + 1}, step 3→${full.matrix[2].indexOf(Math.max(...full.matrix[2])) + 1}`,
+            `Largest-share source per row (all 3 blend into cₜ): step 1→${full.matrix[0].indexOf(Math.max(...full.matrix[0])) + 1}, step 2→${full.matrix[1].indexOf(Math.max(...full.matrix[1])) + 1}, step 3→${full.matrix[2].indexOf(Math.max(...full.matrix[2])) + 1}`,
             `各行最大份额原词（三词均参与加权）：第1步→第${full.matrix[0].indexOf(Math.max(...full.matrix[0])) + 1}词，第2步→第${full.matrix[1].indexOf(Math.max(...full.matrix[1])) + 1}词，第3步→第${full.matrix[2].indexOf(Math.max(...full.matrix[2])) + 1}词`,
           ),
           figure: {
             kind: 'grid',
             label: t(
-              'Alignment shares α_{t,i} (rows: output · cols: source)',
-              '对齐份额矩阵 α_{t,i}（行：输出 · 列：原句）',
+              'Alignment shares αₜᵢ (rows: output · cols: source)',
+              '对齐份额矩阵 αₜᵢ（行：输出 · 列：原句）',
             ),
             rowLabels: [...ALIGNMENT_TARGET_TOKENS],
             columnLabels: [...ALIGNMENT_SOURCE_TOKENS],
