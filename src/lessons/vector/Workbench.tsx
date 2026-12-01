@@ -7,7 +7,7 @@ import { chapters, countTerms, fmt, pair } from './scene'
 import type { Experiment, Phase, Scene } from './scene'
 import type { LessonInfo } from '../registry'
 import { Space } from './Space'
-import { tokenize, vocabulary } from './lessonData'
+import { tokenize, vocabularyFor } from './lessonData'
 import './workbench.css'
 
 export interface Parameters {
@@ -434,7 +434,7 @@ export function Workbench({
                       {t('Recognized flavor terms', '可识别的风味词')}
                     </summary>
                     <p>
-                      {vocabulary.join(t(', ', '、'))}
+                      {vocabularyFor(locale).join(t(', ', '、'))}
                       {t(
                         '. Other words are skipped. Repeated terms contribute once per occurrence.',
                         '。词表外的字词跳过，重复出现的词按次数计入均值。',
