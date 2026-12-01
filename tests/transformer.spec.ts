@@ -56,6 +56,11 @@ test('the catalog opens a complete bilingual series with reversible steps and wo
 test('positions, the causal mask and value mixing expose the underlying arithmetic', async ({
   page,
 }) => {
+  await page.goto('/#transformer-queries')
+  await page.getByLabel('Reading position').selectOption('2')
+  await expect(page.locator('.tf-formula')).toContainText('≈ 2.25')
+  await page.getByLabel('Attention head').selectOption('1')
+  await expect(page.locator('.tf-formula')).toContainText('≈ -1.5')
   await page.goto('/#transformer-embeddings')
   await seek(page, 2)
   await page.getByLabel('Include position signal').uncheck()
@@ -90,7 +95,7 @@ test('sampling changes the appended token and a zero learning rate leaves loss u
   await page.goto('/#transformer-generation')
   await seek(page, 2)
   await page.getByLabel('Decoding rule').selectOption('sample')
-  await page.getByRole('slider',{name:'Sampling draw'}).press('Home')
+  await page.getByRole('slider', { name: 'Sampling draw' }).press('Home')
   await expect(page.locator('.tf-formula')).toContainText('→ the')
   await nextStep(page)
   await expect(page.locator('.tf-token.selected b')).toHaveText('the')
@@ -101,7 +106,7 @@ test('sampling changes the appended token and a zero learning rate leaves loss u
   const values = () => loss.innerText().then((s) => s.split(' → ').map(Number))
   const [before, after] = await values()
   expect(after).toBeLessThan(before)
-  await page.getByRole('slider',{name:'Learning rate'}).press('Home')
+  await page.getByRole('slider', { name: 'Learning rate' }).press('Home')
   const [same, again] = await values()
   expect(again).toBe(same)
 })
@@ -115,7 +120,9 @@ test('mobile series selector, playback and architecture paths work with reduced 
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.getByLabel('Playback position')).toHaveValue('2')
   await page.getByRole('button', { name: 'Pause', exact: true }).click()
-  await page.getByRole('combobox', { name: 'Choose a series chapter' }).selectOption('architectures')
+  await page
+    .getByRole('combobox', { name: 'Choose a series chapter' })
+    .selectOption('architectures')
   await seek(page, 3)
   await page.getByLabel('Target reader').selectOption('0')
   const paths = page.locator('.tf-paths svg')
@@ -124,6 +131,9 @@ test('mobile series selector, playback and architecture paths work with reduced 
     'aria-label',
     '⟨start⟩ ← the, cat, sat',
   )
+  await expect(page.locator('.tf-recap')).toContainText('→ home')
+  await page.getByLabel('Example sentence').selectOption('cat the sat')
+  await expect(page.locator('.tf-recap')).toContainText('→ sat')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   )

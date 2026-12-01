@@ -737,3 +737,69 @@
     animation: none;
   }
 }
+
+.tf-map td.heat[data-share='high'] {
+  background: #b9db99;
+  color: #122518;
+}
+.tf-map td.heat[data-share='medium'] {
+  background: #94b786;
+  color: #102418;
+}
+.tf-map td.heat[data-share='low'] {
+  background: #446352;
+  color: white;
+}
+.tf-map td.heat[data-share='small'] {
+  background: #2b463c;
+  color: white;
+}
+.tf-reading {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.tf-reading summary {
+  font-size: 13px;
+  color: var(--green);
+  cursor: pointer;
+}
+.tf-reading p,
+.tf-recap p {
+  font-size: 14px;
+  line-height: 1.65;
+  margin-top: 8px;
+}
+.tf-reading a {
+  text-decoration: underline;
+}
+.tf-recap {
+  border: 1px solid var(--line);
+  padding: 16px 20px;
+  border-radius: 10px;
+  background: white;
+  margin: 12px 0;
+}
+.tf-recap h2 {
+  font-size: 18px;
+}
+.tf-recap ol {
+  list-style: decimal-leading-zero;
+  margin: 16px 0 0;
+  padding-left: 2em;
+}
+.tf-recap li {
+  padding: 5px 0 5px 4px;
+  color: var(--green);
+}
+.tf-recap li b,
+.tf-recap li span {
+  display: block;
+}
+.tf-recap li b {
+  font: 600 13px/1.6 var(--mono);
+}
+.tf-recap li span {
+  font-size: 13px;
+  color: var(--muted);
+}

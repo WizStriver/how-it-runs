@@ -31,7 +31,7 @@ export const stories: Record<Topic, Story> = {
   queries: {
     steps: [
       step('Make three views of each row', '把每行变成三种表示', 'A projection makes new numbers by multiplying input coordinates by weights and adding the products. Three sets of weights turn the same input into a query (Q), key (K) and value (V). Each head has its own weights.', '投影的做法是给输入坐标乘上权重，再把乘积加起来。三组权重把同一行输入分别变成查询 Q、键 K 和值 V。每个注意力头都有自己的权重。'),
-      step('Pair a query with a key', '把查询与一个键配对', 'The reading position supplies Q. A candidate position supplies K. V holds the information that candidate can pass along. Select two positions independently; either can be the same token.', '读取信息的位置提供 Q，被比较的位置提供 K。V 存着那个位置可以传来的信息。你可以分别选择两个位置，也可以让一个词元和自己配对。'),
+      step('Pair a query with a key', '把查询与一个键配对', 'Think of Q as what the reader is looking for, K as a label it can compare, and V as the contents behind that label. The reader supplies Q and the candidate supplies K and V. Select two positions independently; either can be the same token.', '可以把 Q 想成「我在找什么」，K 想成用来匹配的标签，V 想成标签背后可以传递的内容。读取位置提供 Q，候选位置提供 K 和 V。你可以分别选择两个位置，也可以让一个词元和自己配对。'),
       step('Multiply, add, then scale', '对应相乘，再求和、缩放', 'Multiply matching Q and K coordinates and add the products. This dot product measures alignment. Each head here has two coordinates. Dividing the sum by √2 keeps the scores on a useful scale before softmax.', '把 Q 和 K 的对应坐标相乘，再把乘积相加，得到衡量匹配程度的点积。这个头有两个坐标，所以除以 √2；这种缩放能控制分数的量级。'),
       step('Score every candidate', '给每个候选位置打分', 'Keep the query fixed and repeat for each key. You now have one row of raw attention scores. The next lesson decides which scores may participate and how much information each position contributes.', '固定查询，依次与每个键做同样的计算，就得到一行注意力原始分数。下一篇会决定哪些位置有资格参与，以及各自能贡献多少信息。'),
     ],

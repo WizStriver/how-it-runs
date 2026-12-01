@@ -7,12 +7,16 @@ import { AttentionScene, BlockScene } from './AttentionScenes'
 import { ArchitectureScene } from './ArchitectureScene'
 import { EmbeddingScene, QueryScene, TokenScene } from './InputScenes'
 import { GenerationScene, LearningScene } from './OutputScenes'
-import { forward, vocab } from './model'
+import { defaultPrompts, forward, vocab } from './model'
+import { ReadingNote, Recap } from './ReadingNote'
 import { courseName, outline, routeFor } from './outline'
 import { stories } from './story'
 import './course.css'
 
-const examples = ['the cat sat', 'the dog sat', 'the dog ran', 'cat the sat']
+const examples = [
+  ...defaultPrompts.map((tokens) => tokens.join(' ')),
+  'the dog sat',
+]
 const exampleKey = 'how-it-runs.transformer.example'
 function initialExample() {
   try {
@@ -135,7 +139,11 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
         <div className="tf-crumb">
           <Icon name="layers" size={16} />
           {courseName[locale]}
-          <i /> {t(`Part ${part + 1} of ${outline.length}`, `第 ${part + 1} 篇，共 ${outline.length} 篇`)}
+          <i />{' '}
+          {t(
+            `Part ${part + 1} of ${outline.length}`,
+            `第 ${part + 1} 篇，共 ${outline.length} 篇`,
+          )}
         </div>
         <h1>{lesson.title}</h1>
         <p className="tf-intro">{lesson.summary}</p>
@@ -258,7 +266,10 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
               {topic === 'generation' && step > 0 && (
                 <>
                   <label>
-                    {t('Temperature', '温度')} <span className="tf-setting-value" aria-hidden="true">{temperature}</span>
+                    {t('Temperature', '温度')}{' '}
+                    <span className="tf-setting-value" aria-hidden="true">
+                      {temperature}
+                    </span>
                     <input
                       type="range"
                       aria-label={t('Temperature', '温度')}
@@ -286,7 +297,9 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
                   {step >= 2 && sampling && (
                     <label>
                       {t('Sampling draw', '抽样数')}{' '}
-                      <span className="tf-setting-value" aria-hidden="true">{draw.toFixed(2)}</span>
+                      <span className="tf-setting-value" aria-hidden="true">
+                        {draw.toFixed(2)}
+                      </span>
                       <input
                         type="range"
                         aria-label={t('Sampling draw', '抽样数')}
@@ -317,7 +330,10 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
                   </label>
                   {step >= 2 && (
                     <label>
-                      {t('Learning rate', '学习率')} <span className="tf-setting-value" aria-hidden="true">{rate}</span>
+                      {t('Learning rate', '学习率')}{' '}
+                      <span className="tf-setting-value" aria-hidden="true">
+                        {rate}
+                      </span>
                       <input
                         type="range"
                         aria-label={t('Learning rate', '学习率')}
@@ -332,6 +348,7 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
                 </>
               )}
             </fieldset>
+            <ReadingNote topic={topic} />
           </aside>
         </div>
         <section className="tf-checkpoint">
@@ -345,6 +362,9 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
             <p>{story.answer[locale]}</p>
           </details>
         </section>
+        {topic === 'architectures' && step === story.steps.length - 1 && (
+          <Recap run={run} tokens={tokens} />
+        )}
         <p className="tf-model-note">
           {t(
             'Model notes: six vocabulary entries, four coordinates, two heads and one decoder block with fixed teaching weights. Displayed numbers are rounded.',

@@ -41,7 +41,7 @@ export function ValueFlow({
               V · {token}
             </text>
             <text className="coordinate" x={x} y="32">
-              [{values[i].map((v) => num(v, 1)).join(', ')}]
+              [{values[i].map((v) => num(v)).join(', ')}]
             </text>
           </g>
         )

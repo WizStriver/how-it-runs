@@ -47,16 +47,15 @@ export function AttentionScene({
                   return (
                     <td
                       key={j}
-                      className={masked ? 'masked' : ''}
-                      style={
-                        step >= 2 && !masked
-                          ? {
-                              backgroundColor:
-                                'rgba(174, 227, 124,' +
-                                (0.1 + 0.52 * h.weights[i][j]) +
-                                ')',
-                            }
-                          : undefined
+                      className={masked ? 'masked' : step >= 2 ? 'heat' : ''}
+                      data-share={
+                        h.weights[i][j] >= 0.75
+                          ? 'high'
+                          : h.weights[i][j] >= 0.5
+                            ? 'medium'
+                            : h.weights[i][j] >= 0.25
+                              ? 'low'
+                              : 'small'
                       }
                     >
                       {masked
@@ -115,7 +114,7 @@ export function AttentionScene({
           <Formula>
             {t('First output coordinate', '输出的第一个坐标')} ≈{' '}
             {weights
-              .map((w, i) => '(' + num(w) + ' × ' + num(h.v[i][0]) + ')')
+              .map((w, i) => '(' + num(w, 3) + ' × ' + num(h.v[i][0]) + ')')
               .join(' + ')}{' '}
             ≈ {num(h.output[row][0])}
           </Formula>
