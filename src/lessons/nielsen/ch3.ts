@@ -605,7 +605,10 @@ export const ch3: Unit[] = [
             `Starting from a = σ(${n(z0, 1)}) = ${n(cmp.quadOutputs[0], 3)} toward target y = 0, quadratic gradient multiplies by σ' = ${n(cmp.sp0, 4)} and stalls at ${cmp.quadOutputs[6]} after 60 steps; cross-entropy drops to ${cmp.ceOutputs[6]}.`,
             `从错误输出 a = σ(${n(z0, 1)}) = ${n(cmp.quadOutputs[0], 3)} 逼近目标 y = 0 时，平方代价被 σ' = ${n(cmp.sp0, 4)} 拖累，60 步后仍停在 ${cmp.quadOutputs[6]}；交叉熵则降到 ${cmp.ceOutputs[6]}。`,
           ),
-          formula: `∂C_quad/∂w = (a−y)σ'(z) = ${n(cmp.quadGrad0, 4)}   vs   ∂C_CE/∂w = a−y = ${n(cmp.ceGrad0, 4)}`,
+          formula: t(
+            `∂C_quad/∂w = (a−y)σ'(z) = ${n(cmp.quadGrad0, 4)}   vs   ∂C_CE/∂w = a−y = ${n(cmp.ceGrad0, 4)}`,
+            `∂C_平方/∂w = (a−y)σ'(z) = ${n(cmp.quadGrad0, 4)}   对比   ∂C_交叉熵/∂w = a−y = ${n(cmp.ceGrad0, 4)}`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Gradient step', '训练步数'),
@@ -633,7 +636,10 @@ export const ch3: Unit[] = [
             `Cross-entropy −[y ln a + (1−y) ln(1−a)] measures coding surprise in nats while cancelling σ'(z). Historical note: in Nielsen's original 2015 MNIST 30-hidden-unit benchmark, cross-entropy cut early plateau epochs cleanly compared to quadratic cost.`,
             `交叉熵 −[y ln a + (1−y) ln(1−a)] 衡量用预测分布编码真实标签的额外惊讶度，且梯度刚好消去 σ'(z)。历史对照说明：原书 2015 年 30 隐藏元 MNIST 实验记录了该机制显著消除前期停滞（非当前实时训练跑分）。`,
           ),
-          formula: `C_CE(y=0, a=${n(cmp.ceOutputs[0], 3)}) = −ln(1 − a) = ${n(-Math.log(Math.max(1e-9, 1 - sigmoid(z0))), 3)} nats`,
+          formula: t(
+            `C_CE(y=0, a=${n(cmp.ceOutputs[0], 3)}) = −ln(1 − a) = ${n(-Math.log(Math.max(1e-9, 1 - sigmoid(z0))), 3)} nats`,
+            `C_交叉熵(y=0, a=${n(cmp.ceOutputs[0], 3)}) = −ln(1 − a) = ${n(-Math.log(Math.max(1e-9, 1 - sigmoid(z0))), 3)} 奈特`,
+          ),
           figure: {
             kind: 'table',
             head: [
@@ -710,7 +716,7 @@ export const ch3: Unit[] = [
             kind: 'bars',
             label: t(
               'Exact log-likelihood logit gradients',
-              '对数似然对各 logit 的梯度 ∂C/∂z_j',
+              '对数似然对各原始得分 z_j 的梯度 ∂C/∂z_j',
             ),
             labels: ['∂C/∂z₀', '∂C/∂z₁', '∂C/∂z₂'],
             values: grads.map((g) => n(g, 4)),
@@ -756,7 +762,10 @@ export const ch3: Unit[] = [
             `Under "${t(regOptions[regIdx][0], regOptions[regIdx][1])}" (λ = ${n(lambda, 2)}), final train MSE is ${curRes.trainHistory[5]} vs validation MSE ${curRes.valHistory[5]} (unregularized val MSE: ${noneRes.valHistory[5]}).`,
             `在「${t(regOptions[regIdx][0], regOptions[regIdx][1])}」（λ = ${n(lambda, 2)}）下，终点训练 MSE 为 ${curRes.trainHistory[5]}、验证 MSE 为 ${curRes.valHistory[5]}（无正则验证 MSE 为 ${noneRes.valHistory[5]}）。`,
           ),
-          formula: `Val MSE: ${curRes.valHistory[5]}   vs   Train MSE: ${curRes.trainHistory[5]}   (gap = ${n(curRes.valHistory[5] - curRes.trainHistory[5], 4)})`,
+          formula: t(
+            `Val MSE: ${curRes.valHistory[5]}   vs   Train MSE: ${curRes.trainHistory[5]}   (gap = ${n(curRes.valHistory[5] - curRes.trainHistory[5], 4)})`,
+            `验证 MSE：${curRes.valHistory[5]}   对比   训练 MSE：${curRes.trainHistory[5]}（差值 = ${n(curRes.valHistory[5] - curRes.trainHistory[5], 4)}）`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Gradient step', '训练步数'),
@@ -781,7 +790,10 @@ export const ch3: Unit[] = [
             'Large degree-4/5 coefficients chase idiosyncratic training noise. Penalizing weights forces the fitted curve closer to the smooth underlying sine signal.',
             '过大的高次权重会把训练噪声当作规律去穿点；限制权重幅度后，拟合曲线更贴近背后的平滑正弦信号。',
           ),
-          formula: `||w||₂: ${n(noneRes.l2Norm, 3)} (unreg) → ${n(curRes.l2Norm, 3)} (selected)`,
+          formula: t(
+            `||w||₂: ${n(noneRes.l2Norm, 3)} (unreg) → ${n(curRes.l2Norm, 3)} (selected)`,
+            `||w||₂：${n(noneRes.l2Norm, 3)}（无正则）→ ${n(curRes.l2Norm, 3)}（当前方案）`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: 'x',
@@ -807,7 +819,10 @@ export const ch3: Unit[] = [
             'L2 updates w ← (1 − ηλ/n)w − η∇C₀ (proportional decay, bias b₀ excluded). L1 subtracts a constant threshold ηλ/n toward zero, producing exact sparsity.',
             'L2 按 w ← (1 − ηλ/n)w 均匀按比例衰减（偏置 w₀ 不惩罚）；L1 则减去常数步长 ηλ/n，会把次要权重直接压成 0，留下稀疏骨架。',
           ),
-          formula: `L1 non-zero weights (w₁..w₆): ${curRes.nonZeroCount} / 6,   ||w||₁ = ${n(curRes.l1Norm, 3)}`,
+          formula: t(
+            `L1 non-zero weights (w₁..w₆): ${curRes.nonZeroCount} / 6,   ||w||₁ = ${n(curRes.l1Norm, 3)}`,
+            `非零特征权重 (w₁..w₆)：${curRes.nonZeroCount} / 6，||w||₁ = ${n(curRes.l1Norm, 3)}`,
+          ),
           figure: {
             kind: 'bars',
             label: t(
@@ -824,10 +839,13 @@ export const ch3: Unit[] = [
             '小权重为何更泛化 + 原书 MNIST 历史对照',
           ),
           body: t(
-            'Small weights prevent tiny input perturbations from flipping predictions. Historical note: Nielsen illustrated this on 1,000 MNIST training digits (historical benchmark), where L2 boosted test accuracy even when training accuracy stopped at 100%.',
-            '较小的权重让模型不因输入轻微扰动而剧烈改判，等价于优先选择“更简单”的解释。历史参考：原书在 1,000 张 MNIST 缩减训练集上的历史实验显示，L2 显著抬升测试准确率。',
+            'Small weights prevent tiny input perturbations from flipping predictions. Historical note: in Chapter 3, restricting MNIST to 1,000 training images produced a 17.73% train–test gap (test accuracy in the mid-80s%), which L2 narrowed substantially.',
+            '较小的权重让模型不因输入轻微扰动而剧烈改判，等价于优先选择“更简单”的解释。历史参考：第 3 章将 MNIST 缩减至 1,000 张训练样本时，训练与测试准确率差距达 17.73%（测试约 80% 中段），引入 L2 后显著改善。',
           ),
-          formula: `Val MSE: ${noneRes.valHistory[5]} → ${curRes.valHistory[5]},   Non-zero: ${curRes.nonZeroCount}/6`,
+          formula: t(
+            `Val MSE: ${noneRes.valHistory[5]} → ${curRes.valHistory[5]},   Non-zero: ${curRes.nonZeroCount}/6`,
+            `验证 MSE：${noneRes.valHistory[5]} → ${curRes.valHistory[5]}，非零权重：${curRes.nonZeroCount}/6`,
+          ),
           figure: {
             kind: 'table',
             head: [
@@ -858,8 +876,8 @@ export const ch3: Unit[] = [
               ],
               [
                 t('Historical MNIST 1k note', '原书 1000 张 MNIST 历史标记'),
-                t('Overfits ~82% (ref)', '过拟合（历史参考）'),
-                t('L2 lifts gen. (ref)', 'L2 显著减缓过拟合（参考）'),
+                t('Mid-80s% test, 17.73% gap (Ch.3)', '测试约 80% 中段、差 17.73%（第3章）'),
+                t('L2 narrows gap (Ch.3 ref)', 'L2 显著缩小过拟合差距（第3章）'),
               ],
             ],
             highlight: 1,
@@ -911,7 +929,10 @@ export const ch3: Unit[] = [
             `At keep probability p = ${n(keepProb, 1)}, roughly ${analysis.maskedCount} of 4 hidden unit(s) sit out per mini-batch. Remaining units cannot free-ride on one brittle neighbor.`,
             `保留概率 p = ${n(keepProb, 1)} 时，每次前传大约临时关闭 4 个隐藏元中的 ${analysis.maskedCount} 个，迫使剩余神经元各自学会有用特征而不再互相依赖。`,
           ),
-          formula: `Hidden mask = [${maskVector.join(', ')}]   (kept: ${4 - analysis.maskedCount}/4)`,
+          formula: t(
+            `Hidden mask = [${maskVector.join(', ')}]   (kept: ${4 - analysis.maskedCount}/4)`,
+            `隐藏层掩码 = [${maskVector.join(', ')}]（保留：${4 - analysis.maskedCount}/4）`,
+          ),
           figure: {
             kind: 'network',
             label: t(
@@ -943,14 +964,23 @@ export const ch3: Unit[] = [
             `Averaging over all 2⁴ = 16 Dropout masks weighted by p^k(1−p)^{4−k} gives ${n(analysis.exactEnsembleMean, 4)}. Scaling all 4 weights by p = ${n(keepProb, 1)} in one pass gives exact ${n(analysis.scaledFullPass, 4)}.`,
             `对全部 2⁴ = 16 个子网络按概率加权求平均得到输出 ${n(analysis.exactEnsembleMean, 4)}；而测试时把完整网络权重乘以 p = ${n(keepProb, 1)} 做一次前传，同样精准得到 ${n(analysis.scaledFullPass, 4)}。`,
           ),
-          formula: `Σ_masks P(mask)·f_mask(x) = ${n(analysis.exactEnsembleMean, 4)} === p·f_full(x) = ${n(analysis.scaledFullPass, 4)}`,
+          formula: t(
+            `Σ P·f = ${n(analysis.exactEnsembleMean, 4)} === p·f_full = ${n(analysis.scaledFullPass, 4)}`,
+            `Σ P·f_子网 = ${n(analysis.exactEnsembleMean, 4)} === p·f_整网 = ${n(analysis.scaledFullPass, 4)}`,
+          ),
           figure: {
             kind: 'bars',
             label: t(
               'Sub-network outputs vs p-scaled full net',
               '代表性子网络输出 vs 乘 p 缩放后的整网',
             ),
-            labels: ['Mask A', 'Mask B', 'Mask C', '2⁴ Mean', 'p × Full'],
+            labels: [
+              t('Mask A', '子网 A'),
+              t('Mask B', '子网 B'),
+              t('Mask C', '子网 C'),
+              t('2⁴ Mean', '16 子网均值'),
+              t('p × Full', 'p × 整网'),
+            ],
             values: [
               ...analysis.unscaledSubsetOutputs.slice(0, 3).map((v) => n(v, 3)),
               n(analysis.exactEnsembleMean, 3),
@@ -967,7 +997,10 @@ export const ch3: Unit[] = [
             `When input noise ${n(noise, 2)} perturbs unit 1, the unscaled full net shifts by ±${n(analysis.noisyErrorUnscaled, 3)}, while the p-scaled ensemble damps that single-path shock to ±${n(analysis.noisyErrorScaled, 3)}.`,
             `当第 1 路输入混入扰动 ${n(noise, 2)} 时，单一整网输出会偏移 ±${n(analysis.noisyErrorUnscaled, 3)}；而在多子网均摊下，单路扰动被抑制到 ±${n(analysis.noisyErrorScaled, 3)}。`,
           ),
-          formula: `Single-unit shock: ±${n(analysis.noisyErrorUnscaled, 3)} → ±${n(analysis.noisyErrorScaled, 3)}`,
+          formula: t(
+            `Single-unit shock: ±${n(analysis.noisyErrorUnscaled, 3)} → ±${n(analysis.noisyErrorScaled, 3)}`,
+            `单路扰动偏移：±${n(analysis.noisyErrorUnscaled, 3)} → ±${n(analysis.noisyErrorScaled, 3)}`,
+          ),
           figure: {
             kind: 'table',
             head: [
@@ -1008,7 +1041,10 @@ export const ch3: Unit[] = [
             `Expanding data from 1× to ${mult}× drives expected validation excess error down from ${noAugError} to ${valErrors[expIdx]}. Historical note: Nielsen cites Simard et al. (2003) elastic digit distortions pushing MNIST error below 1%.`,
             `数据规模从 1× 扩充到 ${mult}× 后，预期验证误差由 ${noAugError} 降至 ${valErrors[expIdx]}。历史参考：原书引用 Simard 等（2003）用微小弹性形变扩充手写数字，大幅降低测试错误率。`,
           ),
-          formula: `Data = ${mult}× base → Validation MSE = ${valErrors[expIdx]}`,
+          formula: t(
+            `Data = ${mult}× base → Validation MSE = ${valErrors[expIdx]}`,
+            `数据 = ${mult}× 原样本 → 预期验证 MSE = ${valErrors[expIdx]}`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Dataset size multiplier', '训练数据扩充倍数'),
@@ -1063,7 +1099,10 @@ export const ch3: Unit[] = [
             `With ${Math.round(nIn * activeFrac)} active inputs out of n_in = ${nIn}, naive N(0,1) pushes std(z) to ${n(sim.theoreticalNaiveStd, 2)} whereas 1/√n_in holds std(z) at ${n(sim.theoreticalScaledStd, 2)}.`,
             `在 n_in = ${nIn}、激活约 ${Math.round(nIn * activeFrac)} 路输入时，N(0,1) 让加权和标准差飙升至 ${n(sim.theoreticalNaiveStd, 2)}，而 1/√n_in 把标准差稳在 ${n(sim.theoreticalScaledStd, 2)}。`,
           ),
-          formula: `std(z_naive) = √(${Math.round(nIn * activeFrac)} + σ_b²) = ${n(sim.theoreticalNaiveStd, 2)}   vs   std(z_1/√n) = ${n(sim.theoreticalScaledStd, 2)}`,
+          formula: t(
+            `std(z_naive) = √(${Math.round(nIn * activeFrac)} + σ_b²) = ${n(sim.theoreticalNaiveStd, 2)}   vs   std(z_1/√n) = ${n(sim.theoreticalScaledStd, 2)}`,
+            `N(0,1) 标准差 = √(${Math.round(nIn * activeFrac)} + σ_b²) = ${n(sim.theoreticalNaiveStd, 2)}   对比   1/√n 标准差 = ${n(sim.theoreticalScaledStd, 2)}`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Fan-in n_in', '输入连接数 n_in'),
@@ -1085,14 +1124,17 @@ export const ch3: Unit[] = [
             `Across 200 simulated neurons at n_in = ${nIn}, ${n(sim.naiveSaturatedPct, 1)}% of N(0,1) units land in |z| > 4 where σ'(z) < 0.018, versus ${n(sim.scaledSaturatedPct, 1)}% under 1/√n_in scaling.`,
             `在 200 个模拟隐藏神经元中，N(0,1) 有 ${n(sim.naiveSaturatedPct, 1)}% 落入 |z| > 4 饱和尾区（σ'(z) < 0.018），而 1/√n_in 下饱和占比为 ${n(sim.scaledSaturatedPct, 1)}%。`,
           ),
-          formula: `Saturated (|z| > 4): N(0,1) = ${n(sim.naiveSaturatedPct, 1)}%   vs   1/√n_in = ${n(sim.scaledSaturatedPct, 1)}%`,
+          formula: t(
+            `Saturated (|z| > 4): N(0,1) = ${n(sim.naiveSaturatedPct, 1)}%   vs   1/√n_in = ${n(sim.scaledSaturatedPct, 1)}%`,
+            `|z| > 4 饱和占比：N(0,1) = ${n(sim.naiveSaturatedPct, 1)}%   对比   1/√n_in = ${n(sim.scaledSaturatedPct, 1)}%`,
+          ),
           figure: {
             kind: 'bars',
             label: t(
               'Fraction of neurons saturated (|z| > 4) %',
               '陷入 |z| > 4 饱和区的神经元占比 (%)',
             ),
-            labels: ['N(0, 1) sat %', '1/√n_in sat %'],
+            labels: [t('N(0, 1) sat %', 'N(0, 1) 饱和 %'), t('1/√n_in sat %', '1/√n_in 饱和 %')],
             values: [n(sim.naiveSaturatedPct, 1), n(sim.scaledSaturatedPct, 1)],
           },
         },
@@ -1105,7 +1147,10 @@ export const ch3: Unit[] = [
             `Average initial slope σ'(z) drops to ${n(sim.naiveMeanPrime, 4)} for naive N(0,1), starving upstream weights of gradient, while 1/√n_in preserves σ'(z) ≈ ${n(sim.scaledMeanPrime, 4)}.`,
             `N(0,1) 下的平均初始斜率 σ'(z) 跌至 ${n(sim.naiveMeanPrime, 4)}，上游权重几乎收不到误差信号；1/√n_in 则把平均斜率保留在 ${n(sim.scaledMeanPrime, 4)}。`,
           ),
-          formula: `Mean σ′(z): ${n(sim.naiveMeanPrime, 4)} (naive)   vs   ${n(sim.scaledMeanPrime, 4)} (scaled)`,
+          formula: t(
+            `Mean σ′(z): ${n(sim.naiveMeanPrime, 4)} (naive)   vs   ${n(sim.scaledMeanPrime, 4)} (scaled)`,
+            `平均 σ′(z)：${n(sim.naiveMeanPrime, 4)}（未缩放）   对比   ${n(sim.scaledMeanPrime, 4)}（1/√n_in 缩放）`,
+          ),
           figure: {
             kind: 'table',
             head: [
@@ -1113,7 +1158,7 @@ export const ch3: Unit[] = [
               t('Theory std(z)', '理论 std(z)'),
               t('Sample std(z)', '采样 std(z)'),
               t('Sat |z|>4', '|z|>4 占比'),
-              "Mean σ'(z)",
+              t("Mean σ'(z)", "平均 σ'(z)"),
             ],
             rows: [
               [
@@ -1143,7 +1188,10 @@ export const ch3: Unit[] = [
             `Starting a representative quadratic neuron at its typical |z| = std(z), N(0,1) sits flat across 20 epochs (${sim.naiveCurve[0]} → ${sim.naiveCurve[4]}), whereas 1/√n_in begins descending immediately (${sim.scaledCurve[0]} → ${sim.scaledCurve[4]}).`,
             `从典型初始 |z| = std(z) 出发追踪 20 轮学习：N(0,1) 几乎纹丝不动（${sim.naiveCurve[0]} → ${sim.naiveCurve[4]}），而 1/√n_in 从第 1 步就开始有效下降（${sim.scaledCurve[0]} → ${sim.scaledCurve[4]}）。`,
           ),
-          formula: `Cost drop over 20 epochs: ${sim.naiveCurve[0]}→${sim.naiveCurve[4]} (naive) vs ${sim.scaledCurve[0]}→${sim.scaledCurve[4]} (1/√n_in)`,
+          formula: t(
+            `Cost drop over 20 epochs: ${sim.naiveCurve[0]}→${sim.naiveCurve[4]} (naive) vs ${sim.scaledCurve[0]}→${sim.scaledCurve[4]} (1/√n_in)`,
+            `20 轮代价变化：${sim.naiveCurve[0]}→${sim.naiveCurve[4]}（未缩放）对比 ${sim.scaledCurve[0]}→${sim.scaledCurve[4]}（1/√n_in）`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Epoch', '训练轮次'),
@@ -1182,8 +1230,9 @@ export const ch3: Unit[] = [
       const batchSizes = [1, 10, 50]
       const m = batchSizes[batchIdx]
 
-      // 1D/2D quadratic C(theta) = 0.6 * theta^2, curvature = 1.2 -> threshold eta = 1.667
-      const etaOpts = [eta * 0.1, eta, Math.min(2.4, eta * 2)]
+      // 1D quadratic C(theta) = 0.6 * theta^2, curvature = 1.2 -> threshold eta_max = 2 / 1.2 ≈ 1.667
+      const etaLow = eta * 0.1
+      const etaDouble = eta * 2
       const simSteps = [0, 1, 2, 3, 4, 5, 6]
       const runQuad = (lr: number) => {
         let th = 1.0
@@ -1193,8 +1242,24 @@ export const ch3: Unit[] = [
           return c
         })
       }
+      const regimeOf = (lr: number) => {
+        const amp = Math.abs(1 - 1.2 * lr)
+        if (amp < 1 - 1e-9) {
+          return t(
+            `converges (|1 − κη| = ${n(amp, 2)} < 1)`,
+            `收敛（|1 − κη| = ${n(amp, 2)} < 1）`,
+          )
+        }
+        if (Math.abs(amp - 1) <= 1e-9) {
+          return t('marginally oscillates (|1 − κη| = 1)', '等幅震荡（|1 − κη| = 1）')
+        }
+        return t(
+          `diverges (|1 − κη| = ${n(amp, 2)} > 1, plot capped at 5)`,
+          `发散（|1 − κη| = ${n(amp, 2)} > 1，图中截断为 5）`,
+        )
+      }
 
-      // Deterministic validation overfitting curve peaking at epoch 5 then rising
+      // Illustrative overfitting trajectory: scan argmin dynamically and apply patience rule
       const epochXs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
       const trainCurve = epochXs.map((e) =>
         n(0.45 * Math.exp(-0.32 * e) + 0.02, 3),
@@ -1207,11 +1272,24 @@ export const ch3: Unit[] = [
           3,
         ),
       )
-      const bestEpoch = 5
-      const stopEpoch = Math.min(10, bestEpoch + patience)
+      let bestEpoch = 0
+      let noImprove = 0
+      let stopEpoch = epochXs.length - 1
+      for (let e = 1; e < valCurve.length; e += 1) {
+        if (valCurve[e] < valCurve[bestEpoch] - 1e-12) {
+          bestEpoch = e
+          noImprove = 0
+        } else {
+          noImprove += 1
+          if (noImprove >= patience) {
+            stopEpoch = e
+            break
+          }
+        }
+      }
 
       const gradVarRel = [1.0, 0.1, 0.02]
-      const stepCostRel = [1.0, 0.28, 0.12] // simulated vectorization speedup per sample
+      const stepCostRel = [1.0, 0.28, 0.12] // simulated vectorization proxy (not live hardware timing)
 
       return [
         {
@@ -1220,21 +1298,24 @@ export const ch3: Unit[] = [
             '按数量级夹逼稳定的学习率 η',
           ),
           body: t(
-            `On curvature κ = 1.2 (stability limit η < 1.67), η/10 = ${n(eta * 0.1, 2)} crawls, η = ${n(eta, 2)} descends cleanly, and 2η = ${n(eta * 2, 2)} overshoots if it crosses 1.67.`,
-            `在曲率 κ = 1.2（稳定上限 η < 1.67）的二次谷面上，η/10 = ${n(eta * 0.1, 2)} 推进缓慢，η = ${n(eta, 2)} 稳步下降，而 2η = ${n(eta * 2, 2)} 一旦越过 1.67 便会剧烈震荡甚至发散。`,
+            `On quadratic curvature κ = 1.2 (stability ceiling η_max ≈ 1.67): η/10 = ${n(etaLow, 2)} ${regimeOf(etaLow)}; η = ${n(eta, 2)} ${regimeOf(eta)}; and 2η = ${n(etaDouble, 2)} ${regimeOf(etaDouble)}.`,
+            `在二次曲率 κ = 1.2（稳定上限 η_max ≈ 1.67）上：η/10 = ${n(etaLow, 2)} ${regimeOf(etaLow)}；η = ${n(eta, 2)} ${regimeOf(eta)}；2η = ${n(etaDouble, 2)} ${regimeOf(etaDouble)}。`,
           ),
-          formula: `Threshold η_max = 2 / κ = 1.67   |   current η = ${n(eta, 2)}`,
+          formula: t(
+            `Stability threshold η_max = 2 / κ ≈ 1.67   |   current η = ${n(eta, 2)} (${Math.abs(1 - 1.2 * eta) < 1 ? 'stable' : 'unstable'})`,
+            `稳定阈值 η_max = 2 / κ ≈ 1.67   |   当前 η = ${n(eta, 2)}（${Math.abs(1 - 1.2 * eta) < 1 ? '稳定收敛' : '已越过稳定上限'}）`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Step', '更新步数'),
-            yLabel: t('Cost C (capped at 5)', '代价 C（上限截断为 5）'),
+            yLabel: t('Cost C (plot capped at 5)', '代价 C（纵轴上限截断为 5）'),
             x: simSteps,
             series: [
-              { name: `η/10 = ${n(eta * 0.1, 2)}`, values: runQuad(eta * 0.1) },
+              { name: `η/10 = ${n(etaLow, 2)}`, values: runQuad(etaLow) },
               { name: `η = ${n(eta, 2)}`, values: runQuad(eta) },
               {
-                name: `2η = ${n(Math.min(2.4, eta * 2), 2)}`,
-                values: runQuad(Math.min(2.4, eta * 2)),
+                name: `2η = ${n(etaDouble, 2)}`,
+                values: runQuad(etaDouble),
               },
             ],
             focus: 4,
@@ -1242,26 +1323,29 @@ export const ch3: Unit[] = [
         },
         {
           title: t(
-            'Early stopping on validation data (never peek at test)',
-            '按验证集触发早停，严防测试集泄漏',
+            'Early stopping on validation data (illustrative curve)',
+            '按验证集触发早停（示意过拟合曲线）',
           ),
           body: t(
-            `Validation loss bottoms at epoch ${bestEpoch} (${valCurve[bestEpoch]}). Waiting ${patience} more epoch(s) without improvement stops training at epoch ${stopEpoch} (${valCurve[stopEpoch]}), keeping the test split sealed until all knobs are frozen.`,
-            `验证损失在第 ${bestEpoch} 轮达到谷底（${valCurve[bestEpoch]}）；若连续 ${patience} 轮未刷新最佳成绩，则在第 ${stopEpoch} 轮早停并回滚到第 ${bestEpoch} 轮权重。测试集全程锁定，仅做最后一次验收。`,
+            `On this illustrative train/validation trajectory, validation loss reaches its minimum at epoch ${bestEpoch} (${valCurve[bestEpoch]}). After ${patience} epoch(s) without improvement, early stopping triggers at epoch ${stopEpoch} (${valCurve[stopEpoch]}) while the test split stays locked until the end.`,
+            `在这组示意训练/验证轨迹中，验证损失在第 ${bestEpoch} 轮触底（${valCurve[bestEpoch]}）；连续 ${patience} 轮未刷新最佳成绩后，于第 ${stopEpoch} 轮触发早停并回滚到第 ${bestEpoch} 轮权重，测试集全程锁定直至最终验收。`,
           ),
-          formula: `Best val epoch = ${bestEpoch},   Patience = ${patience} → Stop at epoch ${stopEpoch}`,
+          formula: t(
+            `Best val epoch = ${bestEpoch},   Patience = ${patience} → Stop at epoch ${stopEpoch}`,
+            `最佳验证轮 = ${bestEpoch}，耐心轮数 = ${patience} → 在第 ${stopEpoch} 轮早停`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Epoch', '训练轮次'),
-            yLabel: t('Loss', '损失'),
+            yLabel: t('Illustrative loss', '示意损失'),
             x: epochXs,
             series: [
               {
-                name: t('Training loss (fits weights)', '训练损失（只调权重）'),
+                name: t('Illustrative train loss (fits weights)', '示意训练损失（只调权重）'),
                 values: trainCurve,
               },
               {
-                name: t('Validation loss (picks stop)', '验证损失（决定早停）'),
+                name: t('Illustrative validation loss (picks stop)', '示意验证损失（决定早停）'),
                 values: valCurve,
               },
             ],
@@ -1270,20 +1354,23 @@ export const ch3: Unit[] = [
         },
         {
           title: t(
-            'Mini-batch size m: gradient variance vs vector throughput',
-            '小批量大小 m：梯度噪声与矩阵吞吐的权衡',
+            'Mini-batch size m: i.i.d. gradient variance vs proxy throughput',
+            '小批量大小 m：独立抽样方差与模拟并行吞吐',
           ),
           body: t(
-            `At m = ${m}, gradient noise variance drops to ${n(gradVarRel[batchIdx] * 100, 0)}% of single-sample SGD while vectorized pass time drops per sample—too tiny underuses BLAS, too large updates too rarely per epoch.`,
-            `当前选定 m = ${m}：相比单样本，梯度方差降为 ${n(gradVarRel[batchIdx] * 100, 0)}%，且能摊薄矩阵并行开销；m 过小跑不满硬件，过大则每轮权重更新次数太少。`,
+            `Under i.i.d. sample draws, averaging m = ${m} gradients reduces gradient variance to 1/m = ${n(gradVarRel[batchIdx] * 100, 0)}% of single-sample SGD. The epoch timing column is a fixed vectorization proxy showing why moderate batches avoid loop overhead without cutting updates per epoch too severely.`,
+            `在独立同分布抽样假设下，取 m = ${m} 可把梯度方差降为单样本的 1/m = ${n(gradVarRel[batchIdx] * 100, 0)}%。下表耗时列为固定向量化模拟示意（非本机实测），说明适中批量既能利用矩阵并行，又不至于让每轮更新次数过少。`,
           ),
-          formula: `Var(∇_batch) ∝ 1/m = ${n(1 / m, 3)},   updates per 1000 samples = ${1000 / m}`,
+          formula: t(
+            `Under i.i.d. draws: Var(∇_batch) ∝ 1/m = ${n(1 / m, 3)},   updates per 1000 samples = ${1000 / m}`,
+            `独立同分布假设下：Var(∇_batch) ∝ 1/m = ${n(1 / m, 3)}，每千样本更新 ${1000 / m} 次`,
+          ),
           figure: {
             kind: 'table',
             head: [
               'm',
-              t('Relative grad variance', '相对梯度方差'),
-              t('Relative epoch time (model)', '模拟单轮耗时'),
+              t('Relative variance (1/m, i.i.d.)', '相对方差 (1/m，独立抽样)'),
+              t('Simulated epoch time (proxy)', '模拟单轮耗时（示意）'),
               t('Updates / 1k samples', '每千样本更新次数'),
             ],
             rows: [
@@ -1296,36 +1383,39 @@ export const ch3: Unit[] = [
         },
         {
           title: t(
-            'network2 upgrades & historical MNIST progression',
-            'network2 架构升级与原书 MNIST 历史进展',
+            'network2 upgrades & exact historical MNIST benchmarks in Ch.1/Ch.3',
+            'network2 升级与原书第 1/3 章实录 MNIST 基准',
           ),
           body: t(
-            'Combining cross-entropy, L2 regularization, 1/√n_in initialization, and train/val/test validation turns guesswork into a repeatable recipe. Historical figures below are cited from Chapter 3 benchmarks.',
-            '把交叉熵、L2 正则、1/√n_in 初始化与验证集早停整合进统一流程后，调参不再靠盲猜。下表历史基准数字引自第 3 章 MNIST 实验记录。',
+            'Combining cross-entropy, L2 regularization, 1/√n_in initialization, and train/val/test validation turns tuning into a structured workflow. All accuracy figures below cite the exact conditions reported in Chapters 1 and 3.',
+            '把交叉熵、L2 正则、1/√n_in 初始化与验证集早停整合后，超参数调节变得可循迹。下表全部历史准确率均严格对应原书第 1 章与第 3 章的实验条件。',
           ),
-          formula: `Active setup: η=${n(eta, 2)}, patience=${patience}, m=${m} (var ${n(stepCostRel[batchIdx] * 100, 0)}% cost)`,
+          formula: t(
+            `Current knobs: η=${n(eta, 2)}, patience=${patience}, m=${m} (rel. var ${n(gradVarRel[batchIdx] * 100, 0)}%, time proxy ${n(stepCostRel[batchIdx], 2)}×)`,
+            `当前参数：η=${n(eta, 2)}，耐心=${patience}，m=${m}（方差比 ${n(gradVarRel[batchIdx] * 100, 0)}%，耗时示意 ${n(stepCostRel[batchIdx], 2)}×）`,
+          ),
           figure: {
             kind: 'table',
             head: [
-              t('Stage in Ch.3', '第 3 章演进阶段'),
-              t('Core change', '核心改动'),
-              t('Historical MNIST ref (book)', '原书 MNIST 历史参考'),
+              t('Book experiment', '原书实验条目'),
+              t('Exact setup reported in book', '原书注明实验条件'),
+              t('Reported accuracy', '原书实录准确率'),
             ],
             rows: [
               [
-                t('Baseline network1', '基线 network1'),
-                t('Quadratic + N(0,1)', '平方代价 + N(0,1)'),
-                '95.42% (historical)',
+                t('Ch.1 baseline network.py', '第 1 章基线 network.py'),
+                t('30 hidden, quadratic, N(0,1), 50k train', '30 隐藏元，平方代价，N(0,1)，5 万训练'),
+                t('95.42% test (100 hidden: 96.59%)', '95.42% 测试（100 隐藏元：96.59%）'),
               ],
               [
-                t('Default network2', '默认 network2'),
-                t('Cross-entropy + 1/√n_in', '交叉熵 + 1/√n_in 初始化'),
-                '~96.5%–98.04% (historical)',
+                t('Ch.3 network2.py (CE + L2)', '第 3 章 network2.py（交叉熵+L2）'),
+                t('100 hidden, CE + L2 (λ=5.0), η=0.1, 60 epochs', '100 隐藏元，交叉熵+L2 (λ=5.0)，η=0.1，60 轮'),
+                t('98.04% val (30 hidden test: 96.49%)', '98.04% 验证（30 隐藏元测试：96.49%）'),
               ],
               [
-                t('Tuned deep/expanded', '调参 + 扩充数据'),
-                t('L2 + dropout/aug + patience', 'L2 + 扩充/早停/验证锁'),
-                '>99% (historical ref)',
+                t('Expanded data (Simard et al. 2003)', '数据扩充（Simard 等 2003，第3章引用）'),
+                t('Rotations/skews → elastic distortions', '旋转平移斜切 → 弹性形变扩充'),
+                t('98.9% → 99.3% test (from 98.4%)', '98.9% → 99.3% 测试（基准 98.4%）'),
               ],
             ],
             highlight: 1,
@@ -1385,11 +1475,14 @@ export const ch3: Unit[] = [
             `Across 25 steps at η = ${n(eta, 2)}, plain SGD ends at cost ${n(opt.sgdFinalCost, 4)} while momentum (μ = ${n(mu, 2)}) builds speed along the shallow u-axis down to ${n(opt.momFinalCost, 4)}. Exact Hessian lands at 0 in 1 step.`,
             `在 η = ${n(eta, 2)} 下走 25 步：普通 SGD 留在代价 ${n(opt.sgdFinalCost, 4)}，而动量（μ = ${n(mu, 2)}）在平缓 u 轴持续积累速度并抵消陡峭 v 轴震荡，降至 ${n(opt.momFinalCost, 4)}；精确 Hessian 1 步直达谷底 0。`,
           ),
-          formula: `v' = μv − η∇C,   w' = w + v'   (μ=${n(mu, 2)}: log₁₀C = ${opt.momLogCosts[5]} vs SGD ${opt.sgdLogCosts[5]})`,
+          formula: t(
+            `v' = μv − η∇C,   w' = w + v'   (μ=${n(mu, 2)}: log₁₀C = ${opt.momLogCosts[5]} vs SGD ${opt.sgdLogCosts[5]})`,
+            `v' = μv − η∇C，w' = w + v'（μ=${n(mu, 2)}：log₁₀C = ${opt.momLogCosts[5]} 对比 SGD ${opt.sgdLogCosts[5]}）`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Optimization step', '迭代步数'),
-            yLabel: 'log₁₀(Cost)',
+            yLabel: t('log₁₀(Cost)', 'log₁₀(代价)'),
             x: optSteps,
             series: [
               {
@@ -1413,12 +1506,14 @@ export const ch3: Unit[] = [
             'A P-weight network has P² second derivatives in H and needs O(P³) work to invert H⁻¹∇C—infeasible for P = 10⁶ parameters. Momentum uses velocity v in only O(P) memory to capture curvature along repeated directions.',
             '有 P 个参数的网络对应 P² 个二阶偏导，求逆 H⁻¹∇C 需 O(P³) 算力（百万参数即完全不可行）。动量只多存一份速度向量 v（O(P) 内存），就能近似吸收连续方向上的曲率。',
           ),
-          formula:
+          formula: t(
             'Gradient / Momentum: O(P) memory   vs   Full Hessian inverse: O(P²) memory, O(P³) time',
+            '梯度 / 动量：O(P) 内存   对比   完整 Hessian 求逆：O(P²) 内存，O(P³) 时间',
+          ),
           figure: {
             kind: 'table',
             head: [
-              'Parameters P',
+              t('Parameters P', '参数总数 P'),
               t('Momentum memory (doubles)', '动量内存'),
               t('Full Hessian H entries', 'Hessian 矩阵元素数 P²'),
               t('Newton step ops (~P³)', '求逆计算量 ~P³'),
@@ -1426,7 +1521,12 @@ export const ch3: Unit[] = [
             rows: [
               ['100', '100', '10,000', '10⁶'],
               ['10,000', '10,000', '10⁸', '10¹²'],
-              ['1,000,000', '10⁶', '10¹² (terabytes)', '10¹⁸ (infeasible)'],
+              [
+                '1,000,000',
+                '10⁶',
+                t('10¹² (terabytes)', '10¹²（太字节级）'),
+                t('10¹⁸ (infeasible)', '10¹⁸（不可行）'),
+              ],
             ],
             highlight: 2,
           },
@@ -1437,8 +1537,8 @@ export const ch3: Unit[] = [
             'Sigmoid、tanh 与 ReLU 的导数行为对比',
           ),
           body: t(
-            `At z = ${n(zProbe, 1)}, σ(z) = ${n(equiv.sig, 5)} matches (1+tanh(z/2))/2 = ${n(equiv.viaTanh, 5)}. Yet tanh′ reaches 1.0 (zero-centered outputs in [-1, 1]) and ReLU′ stays 1 for all z > 0, avoiding positive-side saturation.`,
-            `在 z = ${n(zProbe, 1)} 处，σ(z) = ${n(equiv.sig, 5)} 严格等于 (1+tanh(z/2))/2 = ${n(equiv.viaTanh, 5)}。但 tanh 零中心且峰值斜率达 1.0，ReLU 在 z > 0 处斜率恒为 1，不会在正半轴饱和。`,
+            `At z = ${n(zProbe, 1)}, σ(z) = ${n(equiv.sig, 5)} matches (1+tanh(z/2))/2 = ${n(equiv.viaTanh, 5)}. Yet tanh′ reaches 1.0 near zero (symmetric outputs in [-1, 1], though still saturating for large |z|) and ReLU′ stays 1 for z > 0 (0 for z ≤ 0).`,
+            `在 z = ${n(zProbe, 1)} 处，σ(z) = ${n(equiv.sig, 5)} 严格等于 (1+tanh(z/2))/2 = ${n(equiv.viaTanh, 5)}。tanh 输出零中心且零点斜率达 1.0（|z| 过大仍会饱和），ReLU 在 z > 0 斜率恒为 1（z ≤ 0 时为 0）。`,
           ),
           formula: `σ(z) = (1 + tanh(z/2)) / 2 = ${n(equiv.sig, 5)}   |   ReLU′(z) = ${zProbe > 0 ? 1 : 0}`,
           figure: {
@@ -1447,9 +1547,9 @@ export const ch3: Unit[] = [
             yLabel: t("Activation derivative f'(z)", "激活函数导数 f'(z)"),
             x: zGrid,
             series: [
-              { name: "σ'(z) (max 0.25)", values: sigPrimes },
-              { name: "tanh'(z) (max 1.0)", values: tanhPrimes },
-              { name: "ReLU'(z) (0 or 1)", values: reluPrimes },
+              { name: t("σ'(z) (max 0.25)", "σ'(z)（最大 0.25）"), values: sigPrimes },
+              { name: t("tanh'(z) (max 1.0)", "tanh'(z)（最大 1.0）"), values: tanhPrimes },
+              { name: t("ReLU'(z) (0 or 1)", "ReLU'(z)（0 或 1）"), values: reluPrimes },
             ],
             focus: focusIdx,
           },
@@ -1463,8 +1563,10 @@ export const ch3: Unit[] = [
             'As Nielsen and Yann LeCun emphasize in Chapter 3, plausible stories (e.g., "smaller weights make simpler functions", "tanh helps by zero-centering") are useful guides, not mathematical theorems—each story must face controlled tests.',
             '原书第 3 章末专节借与 Yann LeCun 的对话提醒我们：关于泛化、激活或正则的许多“直观好故事”并不是严格定理，必须用受控实验、验证集消融与失败案例去检验。',
           ),
-          formula:
+          formula: t(
             'Plausible story ≠ proof; treat every story as a falsifiable empirical test',
+            '直观故事 ≠ 数学证明；每条直觉都必须经过可控实验检验',
+          ),
           figure: {
             kind: 'table',
             head: [

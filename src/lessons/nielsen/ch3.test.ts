@@ -77,6 +77,42 @@ function assertFigureValid(fig: Figure, slug: string): void {
   }
 }
 
+const ALLOWED_LATIN_IN_ZH = new Set([
+  'CE',
+  'MSE',
+  'Softmax',
+  'SGD',
+  'MNIST',
+  'ReLU',
+  'tanh',
+  'Sigmoid',
+  'Dropout',
+  'Hessian',
+  'Var',
+  'batch',
+  'std',
+  'exp',
+  'log',
+  'network',
+  'network2',
+  'Simard',
+  'Yann',
+  'LeCun',
+  'val',
+  'sqrt',
+  'naive',
+  'max',
+])
+
+function assertNoEnglishProseInZh(text: string, context: string): void {
+  const tokens = text.match(/[A-Za-z][A-Za-z0-9]*/g) ?? []
+  for (const tok of tokens) {
+    if (tok.length <= 2) continue
+    if (ALLOWED_LATIN_IN_ZH.has(tok)) continue
+    assert.fail(`${context}: unexpected English word "${tok}" in zh-CN text: ${text}`)
+  }
+}
+
 function assertUnitStructureAndBilingual(units: Unit[]): void {
   const slugs = new Set<string>()
   for (const unit of units) {
@@ -114,9 +150,38 @@ function assertUnitStructureAndBilingual(units: Unit[]): void {
         )
         assertFigureValid(f.figure, `${unit.slug}#${idx}(en)`)
       })
-      zhFrames.forEach((f, idx) =>
-        assertFigureValid(f.figure, `${unit.slug}#${idx}(zh)`),
-      )
+      zhFrames.forEach((f, idx) => {
+        assertNoEnglishProseInZh(f.title, `${unit.slug}#${idx}(zh.title)`)
+        assertNoEnglishProseInZh(f.body, `${unit.slug}#${idx}(zh.body)`)
+        assertNoEnglishProseInZh(f.formula, `${unit.slug}#${idx}(zh.formula)`)
+        const fig = f.figure
+        if (fig.kind === 'bars' || fig.kind === 'grid' || fig.kind === 'network') {
+          assertNoEnglishProseInZh(fig.label, `${unit.slug}#${idx}(zh.fig.label)`)
+        }
+        if (fig.kind === 'bars') {
+          fig.labels.forEach((lbl) =>
+            assertNoEnglishProseInZh(lbl, `${unit.slug}#${idx}(zh.bars.lbl)`),
+          )
+        } else if (fig.kind === 'lines') {
+          assertNoEnglishProseInZh(fig.xLabel, `${unit.slug}#${idx}(zh.xLabel)`)
+          assertNoEnglishProseInZh(fig.yLabel, `${unit.slug}#${idx}(zh.yLabel)`)
+          fig.series.forEach((s) =>
+            assertNoEnglishProseInZh(s.name, `${unit.slug}#${idx}(zh.series)`),
+          )
+        } else if (fig.kind === 'table') {
+          fig.head.forEach((h) =>
+            assertNoEnglishProseInZh(h, `${unit.slug}#${idx}(zh.head)`),
+          )
+          fig.rows.forEach((row) =>
+            row.forEach((cell) => {
+              if (typeof cell === 'string') {
+                assertNoEnglishProseInZh(cell, `${unit.slug}#${idx}(zh.cell)`)
+              }
+            }),
+          )
+        }
+        assertFigureValid(f.figure, `${unit.slug}#${idx}(zh)`)
+      })
     }
 
     const base = JSON.stringify(
@@ -229,4 +294,22 @@ test('momentum beats plain SGD on anisotropic ravine and sigmoid equals (1+tanh(
     const eq = sigmoidTanhEquivalence(z)
     assertClose(eq.sig, eq.viaTanh, 1e-12, `z=${z}`)
   }
+})
+
+test('ch3-hyperparams-splits reflects instability when eta >= 1.67, avoids 2eta clamp, and moves stopEpoch with patience', () => {
+  const unit = ch3.find((u) => u.slug === 'ch3-hyperparams-splits')
+  assert.ok(unit)
+
+  const unstableFrames = unit.frames([2.0, 3, 1], en)
+  assert.match(unstableFrames[0].body, /diverges/)
+  assert.match(unstableFrames[0].formula, /unstable/)
+  assert.equal(unstableFrames[0].figure.kind, 'lines')
+  assert.equal(unstableFrames[0].figure.series[2].name, '2η = 4')
+
+  const p1 = unit.frames([0.5, 1, 1], en)
+  const p4 = unit.frames([0.5, 4, 1], en)
+  assert.equal(p1[1].figure.kind, 'lines')
+  assert.equal(p4[1].figure.kind, 'lines')
+  assert.equal(p1[1].figure.focus, 6)
+  assert.equal(p4[1].figure.focus, 9)
 })
