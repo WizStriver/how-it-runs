@@ -13,6 +13,16 @@ export interface Term {
   word: string
   point: Point
 }
+export function countTerms(terms: Term[]) {
+  const seen = new Map<string, Term & { count: number }>()
+  for (const term of terms) {
+    const entry = seen.get(term.word)
+    if (entry) entry.count++
+    else seen.set(term.word, { ...term, count: 1 })
+  }
+  return [...seen.values()]
+}
+
 export type Phase = 'encode' | 'distance' | 'exact' | 'graph' | 'compare'
 export interface Scene {
   phase: Phase

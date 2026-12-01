@@ -878,3 +878,11 @@
   background: #e4efda;
   border-radius: 5px;
 }
+.tokens {
+  max-height: 190px;
+  overflow-y: auto;
+}
+.input-quote,
+.formula code {
+  overflow-wrap: anywhere;
+}

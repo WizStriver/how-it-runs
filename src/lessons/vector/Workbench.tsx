@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Playback, usePlayback } from '../../player/Playback'
 import { Icon } from '../../ui/Icon'
-import { chapters, fmt, pair } from './scene'
+import { chapters, countTerms, fmt, pair } from './scene'
 import type { Experiment, Phase, Scene } from './scene'
 import type { LessonInfo } from '../registry'
 import { Space } from './Space'
@@ -34,6 +34,7 @@ function RankList({ rank, run }: { rank: Scene['best']; run: Experiment }) {
 function Inspector({ frame, run }: { frame: Scene; run: Experiment }) {
   const active = run.docs.find((d) => d.id === frame.active)
   const [qx, qy] = run.queryPoint
+  const terms = countTerms(frame.terms ?? [])
   return (
     <div className="inspector-body" data-phase={frame.phase}>
       <h3>{frame.title}</h3>
@@ -50,9 +51,12 @@ function Inspector({ frame, run }: { frame: Scene; run: Experiment }) {
           </div>
           <div className="tokens">
             {(frame.terms ?? []).length ? (
-              frame.terms?.map((t, i) => (
-                <div key={i}>
-                  <strong>{t.word}</strong>
+              terms.map((t) => (
+                <div key={t.word}>
+                  <strong>
+                    {t.word}
+                    {t.count > 1 && ' × ' + t.count}
+                  </strong>
                   <code>{pair(t.point)}</code>
                 </div>
               ))
@@ -66,8 +70,13 @@ function Inspector({ frame, run }: { frame: Scene; run: Experiment }) {
               {[0, 1].map((i) => (
                 <code key={i}>
                   {i === 0 ? 'x' : 'y'} = (
-                  {run.terms.map((t) => fmt(t.point[i])).join(' + ')}) /{' '}
-                  {run.terms.length} ≈ {fmt(frame.mean![i])}
+                  {terms
+                    .map(
+                      (t) =>
+                        fmt(t.point[i]) + (t.count > 1 ? '×' + t.count : ''),
+                    )
+                    .join(' + ')}
+                  ) / {run.terms.length} ≈ {fmt(frame.mean![i])}
                 </code>
               ))}
             </div>

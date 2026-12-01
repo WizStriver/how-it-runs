@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Experiment, Scene, Point } from './scene'
-import { fmt } from './scene'
+import { countTerms, fmt, pair } from './scene'
 
 type Box = { x: number; y: number; w: number; h: number }
 function touches(a: Box, b: Box) {
@@ -20,6 +20,7 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
     return () => observer.disconnect()
   }, [])
   const height = width < 460 ? 299 : 342
+  const terms = countTerms(frame.terms ?? [])
   const padX = width < 460 ? 30 : 54
   const padY = 44
   const lower = 0
@@ -92,8 +93,12 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
   const activeDoc = docs.get(frame.active ?? '')
   if (activeDoc) label(xy(activeDoc.point), activeDoc.name, 'active')
   if (frame.phase === 'encode')
-    for (const term of frame.terms ?? [])
-      label(xy(term.point), term.word, 'term')
+    for (const term of terms)
+      label(
+        xy(term.point),
+        term.word + (term.count > 1 ? ' ×' + term.count : ''),
+        'term',
+      )
   const labelDocs = frame.best.length
     ? frame.best.flatMap((r) => docs.get(r.id) ?? [])
     : run.docs
@@ -209,7 +214,7 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
           })}
         {frame.phase === 'encode' &&
           !frame.mean &&
-          (frame.terms ?? []).map((t, i) => {
+          terms.map((t, i) => {
             const [x, y] = xy(t.point)
             return (
               <line
@@ -221,14 +226,14 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
                 x2={x}
                 y2={y}
                 stroke="#edbc7b"
-                opacity={i === (frame.terms?.length ?? 0) - 1 ? 0.95 : 0.4}
+                opacity={t.word === frame.terms?.at(-1)?.word ? 0.95 : 0.4}
                 strokeWidth="1.8"
               />
             )
           })}
         {frame.phase === 'encode' &&
           frame.mean &&
-          (frame.terms ?? []).map((t, i) => {
+          terms.map((t, i) => {
             const [x, y] = xy(t.point)
             return (
               <line
@@ -299,7 +304,7 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
           )
         })}
         {frame.phase === 'encode' &&
-          (frame.terms ?? []).map((t, i) => {
+          terms.map((t, i) => {
             const [x, y] = xy(t.point)
             return (
               <rect
@@ -351,7 +356,7 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
           <strong>
             {frame.phase === 'encode' && !frame.mean
               ? '文本 → 向量'
-              : 'Q ' + run.queryPoint.map(fmt).join(' / ')}
+              : 'Q ' + pair(run.queryPoint)}
           </strong>
           <small>
             {frame.phase === 'encode'
