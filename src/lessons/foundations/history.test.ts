@@ -163,6 +163,17 @@ test('historyLessons exports exact slugs, aligned knobs, pre-2017 boundaries, an
         if (fig.kind === 'bars' || fig.kind === 'grid' || fig.kind === 'network') {
           assertNoEnglishProseInZh(fig.label, `${slug}#${idx}(zh.fig.label)`)
         }
+        if (fig.kind === 'grid') {
+          if (fig.activeLegend) {
+            assertNoEnglishProseInZh(fig.activeLegend, `${slug}#${idx}(zh.grid.legend)`)
+          }
+          fig.rowLabels?.forEach((lbl) =>
+            assertNoEnglishProseInZh(lbl, `${slug}#${idx}(zh.grid.rowLabel)`),
+          )
+          fig.columnLabels?.forEach((lbl) =>
+            assertNoEnglishProseInZh(lbl, `${slug}#${idx}(zh.grid.colLabel)`),
+          )
+        }
         if (fig.kind === 'bars') {
           fig.labels.forEach((lbl) => assertNoEnglishProseInZh(lbl, `${slug}#${idx}(zh.bars)`))
         } else if (fig.kind === 'lines') {
@@ -205,9 +216,22 @@ test('recurrent distinguishes word order despite identical bag sum and verifies 
   const fd = (p.perturbedDeltaH0 - m.perturbedDeltaH0) / (2 * eps)
   assertClose(a.analyticGradX1, fd, 1e-6, 'recurrent path gradient dh_T/dx_1')
 
-  // Zero carry erases sensitivity path to earlier word 1
-  const forget = runRecurrent(RECURRENT_SENTENCES[0], 0.0, 0.2)
-  assertClose(forget.analyticGradX1, 0, 1e-12, 'zero carry loses word 1 path')
+  // Zero carry erases sensitivity path to earlier word 1, yet final word still distinguishes endpoints
+  const forgetDog = runRecurrent(RECURRENT_SENTENCES[0], 0.0, 0.2)
+  const forgetCat = runRecurrent(RECURRENT_SENTENCES[1], 0.0, 0.2)
+  assertClose(forgetDog.analyticGradX1, 0, 1e-12, 'zero carry loses word 1 path (dog)')
+  assertClose(forgetDog.perturbedDeltaH0, 0, 1e-12, 'zero carry freezes h_T under word 1 perturbation (dog)')
+  assertClose(forgetCat.analyticGradX1, 0, 1e-12, 'zero carry loses word 1 path (cat)')
+  assertClose(forgetCat.perturbedDeltaH0, 0, 1e-12, 'zero carry freezes h_T under word 1 perturbation (cat)')
+  assert.ok(forgetDog.states[3][0] > 0.8 && forgetCat.states[3][0] < -0.7, 'different final words still keep h_T distinguishable at w_h=0')
+  const sameEnding = runRecurrent(['cat', 'bites', 'cat'], 0.0, 0.2)
+  assertClose(sameEnding.states[3][0], forgetDog.states[3][0], 1e-12, 'same final word at w_h=0 gives identical h_T regardless of word 1')
+
+  // Verify tanh shape & range explanation at first appearance
+  const enRecFrames = historyLessons.recurrent.frames([0, 0.6, 0.2], en)
+  const zhRecFrames = historyLessons.recurrent.frames([0, 0.6, 0.2], zh)
+  assert.match(enRecFrames[1].body, /S-shaped.*\(−1, 1\)/)
+  assert.match(zhRecFrames[1].body, /S 形曲线.*\(−1, 1\)/)
 })
 
 test('translation exposes pure bottleneck decodeStep, monotonic decay, and teacher-forcing vs free-running gap', () => {
@@ -264,6 +288,12 @@ test('translation exposes pure bottleneck decodeStep, monotonic decay, and teach
   assert.equal(trLongLow.steps[1].fedFree, trLongLow.steps[0].predFree)
   assert.notEqual(trLongLow.steps[1].predTeacher, trLongLow.steps[1].predFree)
   assert.notEqual(trLongLow.steps[2].predTeacher, trLongLow.steps[2].predFree)
+
+  // Dynamic Frame 3 copy reflects aligned vs diverged tracks on actual values
+  const enAligned = historyLessons.translation.frames([1, 1, 0.95], en)[2]
+  const enDiverged = historyLessons.translation.frames([1, 1, 0.5], en)[2]
+  assert.match(enAligned.body, /stay identical/)
+  assert.match(enDiverged.body, /Step 1 missed "big" and guessed "red"/)
 })
 
 test('alignment uses strictly fixed (Wa, Ua, ba, va), sums to 1, and crosses at [0, 2, 1] across parameters', () => {
@@ -313,4 +343,17 @@ test('alignment uses strictly fixed (Wa, Ua, ba, va), sums to 1, and crosses at 
       assert.equal(argmax(full.steps[2].weights), 1)
     }
   }
+
+  // Verify Frame 4 grid metadata (#616) and recurrent wording (#613)
+  const alignEn4 = historyLessons.alignment.frames([1, 1.6, 1.0], en)[3]
+  const alignZh4 = historyLessons.alignment.frames([1, 1.6, 1.0], zh)[3]
+  assert.equal(alignEn4.figure.kind, 'grid')
+  assert.equal(alignZh4.figure.kind, 'grid')
+  if (alignEn4.figure.kind === 'grid' && alignZh4.figure.kind === 'grid') {
+    assert.deepEqual(alignEn4.figure.rowLabels, ['the', 'black', 'cat'])
+    assert.deepEqual(alignEn4.figure.columnLabels, ['le', 'chat', 'noir'])
+    assert.ok(alignEn4.figure.activeLegend && alignZh4.figure.activeLegend)
+  }
+  assert.match(alignZh4.body, /循环对齐/)
+  assert.doesNotMatch(alignZh4.body, /递归/)
 })

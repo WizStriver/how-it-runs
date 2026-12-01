@@ -516,8 +516,8 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('How a hidden state carries context step by step', '隐藏状态怎样把上一个词的信息带到下一步？'),
           body: t(
-            `At each step t, the reader blends the incoming word x_t with yesterday's note h_{t-1}: h_t = tanh(x_t + W_h h_{t-1}). When carry weight w_h = ${n(carry, 1)}, early cues either survive into h_${T} or vanish right away.`,
-            `每读一个词，读者都把当前词向量 x_t 与上一步留下的笔记 h_{t-1} 混合成新笔记 h_t = tanh(x_t + W_h h_{t-1})。记忆延续权重 w_h = ${n(carry, 1)} 决定了早期线索能否留到第 ${T} 步。`,
+            `At each step t, the reader blends the incoming word x_t with yesterday's note h_{t-1}: h_t = tanh(x_t + W_h h_{t-1}). Here tanh is an S-shaped curve through 0 that squashes any real number smoothly into (−1, 1) so memory stays bounded. With carry weight w_h = ${n(carry, 1)}, early cues either survive into h_${T} or fade away.`,
+            `每读一个词，读者都把当前词向量 x_t 与上一步留下的笔记 h_{t-1} 混合成新笔记 h_t = tanh(x_t + W_h h_{t-1})。这里的 tanh 是一条过零点的 S 形曲线，能把任意实数平滑压缩进 (−1, 1) 区间以防记忆无限膨胀。记忆延续权重 w_h = ${n(carry, 1)} 决定了早期线索能否留到第 ${T} 步。`,
           ),
           formula: `h_t = tanh(x_t + W_h h_{t-1})   →   h_${T} = [${n(curTrace.states[T][0], 3)}, ${n(curTrace.states[T][1], 3)}]`,
           trail: stateTrail,
@@ -542,8 +542,8 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('One weight box reused across every time step', '为什么换了位置不用新学一套权重？'),
           body: t(
-            `Wait—unlike stacked layers that each own different weights, Elman's 1990 recurrent reader reuses the exact same W_h = [[${n(carry, 1)}, 0.15], [0, ${n(carry, 1)}]] at step 1, step 2, and step ${T} (shared weights across time).`,
-            `别把时间步误当成独立堆叠的新层：正如 Elman（1990）提出的简单循环网络那样，第 1 步、第 2 步和第 ${T} 步重复使用完全相同的同一块权重矩阵 W_h（时间维共享权重）。`,
+            `Just as a network reuses one trained parameter across examples, Elman's 1990 recurrent reader reuses the exact same W_h = [[${n(carry, 1)}, 0.15], [0, ${n(carry, 1)}]] at step 1, step 2, and step ${T}—unlike stacked layers that each own separate weights.`,
+            `正如前篇里同一组权重可以跨样本复用，Elman（1990）的简单循环网络也把同一块权重矩阵 W_h（时间维共享权重）在第 1 步、第 2 步和第 ${T} 步反复使用，而不是像多层堆叠那样每一步都新学一套权重。`,
           ),
           formula: t(
             `Same W_h reused ×${T}: step t-1 [${n(curTrace.states[T - 1][0], 2)}, ${n(curTrace.states[T - 1][1], 2)}] → step ${T}`,
@@ -594,12 +594,12 @@ export const historyLessons: Record<string, Experiment> = {
       ]
     },
     challenge: [
-      'Why does sliding Memory carry w_h down to 0.0 erase the difference between "dog bites cat" and "cat bites dog"?',
-      '为什么把记忆延续权重 w_h 调到 0.0 后，“dog bites cat” 和 “cat bites dog” 末尾的区别就会迅速消失？',
+      'Set Memory carry w_h to 0.0. If you nudge only the first coordinate of word 1 (Δx₁), does the final state h_T move? And why do "dog bites cat" and "cat bites dog" still end up distinguishable?',
+      '把记忆延续权重 w_h 调到 0.0。如果只拨动第 1 个词的第一个坐标（Δx₁），终点状态 h_T 会动吗？此时“dog bites cat”与“cat bites dog”为什么仍能区分？',
     ],
     answer: [
-      'Because W_h still has a tiny cross-term [0, 0.15] only if h_1[1] is nonzero, and zero self-carry wipes the earlier subject coordinate h_0[0] so the reader relies almost entirely on the final word.',
-      '因为当 w_h = 0 时，来自早期主语坐标的记忆在下一步几乎全部清零，模型只能靠最后一个词和极弱的横向项来表征整句话。',
+      'No—at w_h = 0.0, ∂h_T[0]/∂x₁ = 0 and Δh_T[0] = 0 because the carry path from earlier steps is cut off. The two sentences still end with opposite h_T[0] (+0.806 vs −0.709) only because their final words ("cat" [+1, 0] vs "dog" [−1, 0]) enter directly at step 3.',
+      '终点不会动——当 w_h = 0.0 时，首词到终点的延续路径被切断，∂h_T[0]/∂x₁ = 0 且 Δh_T[0] = 0。两句话终点 h_T[0] 仍一正一负（+0.806 对比 −0.709），仅仅是因为它们的最后一个词本身不同（cat 为 [+1, 0]，dog 为 [−1, 0]），在第 3 步直接写入了终点。',
     ],
   },
 
@@ -620,6 +620,9 @@ export const historyLessons: Record<string, Experiment> = {
       const goldIdx2 = SEQ2SEQ_TARGET_CANDIDATES.indexOf(step2.goldToken)
       const goldProb2 = activeProbs2[goldIdx2] ?? 0
       const curRet = tr.retentionByLength[srcIdx].firstWordRetention
+      const teacherSeq = tr.steps.map((st) => st.predTeacher).join(' → ')
+      const freeSeq = tr.steps.map((st) => st.predFree).join(' → ')
+      const tracksDiverge = tr.steps.some((st) => st.predTeacher !== st.predFree)
 
       const encTrail = tr.encoderStates.map((st, idx) => ({
         label: idx === 0 ? 'h₀' : `h_${idx} (${tr.source[idx - 1]})`,
@@ -630,8 +633,8 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('Encode the source into one fixed-size note c', '把整句原话压成一份固定长度的笔记 c'),
           body: t(
-            `Just like the 2014 sequence-to-sequence baseline (Sutskever et al.), one recurrent encoder reads "${tr.source.join(' ')}" and hands only its last 2-number state c = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}] to the translator—no matter whether the source has 2 or 4 words.`,
-            `在 2014 年朴素序列到序列翻译模型中，编码器逐词读完 “${tr.source.join(' ')}” 后，不论原句 2 个词还是 4 个词，只把最后留下的两个数字状态 c = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}] 交给解码器。`,
+            `In the 2014 sequence-to-sequence baseline (Sutskever et al.), an encoder compressed any input sentence into one high-dimensional fixed-size vector. To let you inspect every coordinate by eye, this 2D toy simulates that translator interface as a 3-step word-copying task over "${tr.source.join(' ')}", passing only its final 2-number note c = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}].`,
+            `2014 年朴素序列到序列基线（Sutskever 等）会把整句压成一个高维定长向量。为方便肉眼读出每个坐标，这个 2 维玩具用“复制词序、观察前 3 步”的小任务模拟翻译器接口：读完 “${tr.source.join(' ')}” 后，无论原句 2 词还是 4 词，只把最终 2 维笔记 c = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}] 交给解码器。`,
           ),
           formula: t(
             `c = h_${T} = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}]   (fixed 2D regardless of T = ${T})`,
@@ -682,10 +685,15 @@ export const historyLessons: Record<string, Experiment> = {
         },
         {
           title: t('Training (teacher forcing) vs real inference errors', '训练给“标准上一词” vs 真实推断喂“预测上一词”'),
-          body: t(
-            'During training ("teacher forcing"), even if step 1 guesses wrong, step 2 still receives the true previous word. During real inference without ground-truth answers, feeding back an early mistake pulls subsequent steps off track.',
-            '训练时常用“教学强制”（先喂标准上一词）：哪怕第 1 步猜错，第 2 步仍收到真值接着学；但真正上线翻译时没有答案，只能把模型自己猜错的词喂回下一步，误差就会滚雪球。',
-          ),
+          body: tracksDiverge
+            ? t(
+                `Step 1 missed "${tr.steps[0].goldToken}" and guessed "${tr.steps[0].predFree}". Under training ("teacher forcing"), step 2 still receives the true previous word "${tr.steps[1].fedTeacher}" (${teacherSeq}). Under real inference without answers, feeding back "${tr.steps[1].fedFree}" pulls the 3-step window off track (${freeSeq}).`,
+                `当前第 1 步漏掉了 “${tr.steps[0].goldToken}” 而猜成 “${tr.steps[0].predFree}”。训练期“教学强制”在第 2 步仍喂标准上一词 “${tr.steps[1].fedTeacher}”（产出 ${teacherSeq}）；真实推断没有答案，把猜错的 “${tr.steps[1].fedFree}” 喂回下一步，使三步观察窗跑偏为 ${freeSeq}。`,
+              )
+            : t(
+                `Under "${tr.source.join(' ')}" at r = ${n(carry, 2)}, step 1 gets "${tr.steps[0].predFree}" right, so training ("teacher forcing") and free-running inference stay identical across the 3-step window (${freeSeq}). Lower r on "big red cat" or switch to the 4-word sentence to watch an early mistake snowball.`,
+                `在当前 “${tr.source.join(' ')}” 与 r = ${n(carry, 2)} 下，第 1 步猜中了 “${tr.steps[0].predFree}”，因此训练期“教学强制”与自主推断在三步观察窗内完全一致（${freeSeq}）。试试在 “big red cat” 上调低 r 或切到 4 词句，观察首步出错后如何滚雪球。`,
+              ),
           formula: t(
             `Step 3 output: Teacher=${tr.steps[2].predTeacher}   vs   Free inference=${tr.steps[2].predFree}`,
             `第 3 步生成结果：教学强制=${tr.steps[2].predTeacher}   对比   自主推断=${tr.steps[2].predFree}`,
@@ -710,12 +718,12 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('The fixed-length bottleneck when sentences grow', '句子变长后，为什么固定尺寸笔记会装不下？'),
           body: t(
-            `At memory carry r = ${n(carry, 2)}, sensitivity of c to the earliest word ("${tr.source[0]}") drops from ${tr.retentionByLength[0].firstWordRetention} (2 words) to ${tr.retentionByLength[2].firstWordRetention} (4 words). Packing an entire long sentence into one fixed vector creates an unavoidable bottleneck.`,
-            `当编码保持率 r = ${n(carry, 2)} 时，交接笔记 c 对句首词 “${tr.source[0]}” 的保留敏感度从 2 词时的 ${tr.retentionByLength[0].firstWordRetention} 跌到 4 词时的 ${tr.retentionByLength[2].firstWordRetention}。强行用定长向量硬装整句，早晚会挤丢开头信息。`,
+            `At carry r = ${n(carry, 2)}, sensitivity of the fixed 2D note c to word 1 is ${tr.retentionByLength[0].firstWordRetention} for "red cat" (2 words), ${tr.retentionByLength[1].firstWordRetention} for "big red cat" (3 words), and ${tr.retentionByLength[2].firstWordRetention} for "big red cat slept" (4 words). Because "red cat" opens with a different word, compare the shared-prefix 3-word and 4-word pair to isolate adding "slept": packing more words into one fixed vector crowds out early cues.`,
+            `在编码保持率 r = ${n(carry, 2)} 下，固定 2 维笔记 c 对句首词的敏感度在 3 个样例句中依次为 ${tr.retentionByLength[0].firstWordRetention}（2 词 red cat）、${tr.retentionByLength[1].firstWordRetention}（3 词 big red cat）和 ${tr.retentionByLength[2].firstWordRetention}（4 词 big red cat slept）。由于 2 词样例的首词不同，这组对比并非严格单一变量长度证明，但对比同前缀的 3 词与 4 词句即可看见：再压入新词会继续挤弱开头线索。`,
           ),
           formula: t(
-            `Earliest-word trace in c at T=${T}: ${n(curRet, 4)} (drops as T grows)`,
-            `句首词在终点 c 中残留强度（T=${T}）：${n(curRet, 4)}（随句子变长而衰落）`,
+            `Word-1 sensitivity in c for "${tr.source.join(' ')}" (T=${T}): ${n(curRet, 4)}`,
+            `当前样例 “${tr.source.join(' ')}”（T=${T}）句首词在 c 中的敏感度：${n(curRet, 4)}`,
           ),
           figure: {
             kind: 'bars',
@@ -727,12 +735,12 @@ export const historyLessons: Record<string, Experiment> = {
       ]
     },
     challenge: [
-      'Why does reducing Memory carry r on "big red cat slept" hurt free-running inference more than teacher-forced training at step 2?',
-      '为什么调低“big red cat slept”的编码保持率 r 后，第 2 步自主推断比教学强制训练更容易跑偏？',
+      'Switch to "big red cat" (3 words) and lower Memory carry r from 0.95 to 0.50. Why does free-running inference diverge more than teacher forcing at steps 2 and 3?',
+      '切到 “big red cat”（3 词）并把编码保持率 r 从 0.95 降到 0.50。为什么第 2、3 步里自主推断比教学强制更容易跑偏？',
     ],
     answer: [
-      'Because losing "big" inside c flips step 1 away from "big"; teacher forcing still hands step 2 the true token "big", whereas free-running inference feeds its own wrong step-1 guess forward.',
-      '因为丢掉 “big” 会先让第 1 步猜错；教学强制在第 2 步依然喂标准答案 “big”，而自主推断把第 1 步猜错的词喂进第 2 步，导致后续滚雪球偏离。',
+      'At r = 0.95 both modes emit big → red → cat. Lowering r to 0.50 weakens "big" inside c so step 1 guesses "red"; teacher forcing still feeds the true previous word ("big" then "red") to recover red → cat, whereas free-running feeds its own mistake and ends early at red → cat → <end>.',
+      '当 r = 0.95 时两种模式都输出 big → red → cat；降到 0.50 后 c 里的 “big” 信号变弱，导致第 1 步猜成 “red”。教学强制在第 2、3 步仍喂标准上一词（先喂 big 再喂 red）从而拉回 red → cat，而自主推断把自己猜错的词继续喂下去，偏离成 red → cat → <end>。',
     ],
   },
 
@@ -827,18 +835,24 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('Full alignment matrix & historical simplifications', '完整词序对齐矩阵与历史简化说明'),
           body: t(
-            'Scanning all 3 writing steps reveals the crossing reorder: (the→le), (black→noir), (cat→chat). Historical simplifications here: this 2D model uses hand-set source annotations and fixed shared additive parameters (W_a, U_a, b_a, v_a) across all steps instead of training bidirectional recurrent encoders—remaining strictly in Bahdanau et al. (2014/2015), where reading and writing are still recurrent loops.',
-            '把三步拼成矩阵可清晰看到词序交叉：(the→le)、(black→noir)、(cat→chat)。历史简化说明：此 2 维玩具采用手工单向笔记与各步共用的固定加法参数 (W_a, U_a, b_a, v_a)，而原论文会端到端学出双向循环编码器；它停在 2014/2015 年的递归对齐思想，前后读取仍靠逐词循环完成。',
+            "Scanning all 3 rows reveals the crossing reorder where each row's largest share falls: (the→le), (black→noir), (cat→chat)—while every row still blends all three source notes into c_t. Simplifications here: this 2D toy hand-sets both the source annotations h_i and decoder states s_{t-1}, fixes shared additive weights (W_a, U_a, b_a, v_a), and shows alignment weights without running a translation generator—staying strictly in Bahdanau et al. (2014/2015), where reading and writing are still recurrent loops.",
+            '把三步拼成矩阵可以看到每行最大份额构成的词序交叉：(the→le)、(black→noir)、(cat→chat)，但每步读出 c_t 仍由三个原词按权重共同混出，并非只看一个词。历史简化说明：此 2 维玩具手工设定了源笔记 h_i 与译码状态 s_{t-1}，固定了跨步共用的加法参数 (W_a, U_a, b_a, v_a)，且仅演示对齐与加权读出而不运行译文生成；它停留在 2014/2015 年的循环对齐思想，前后读写仍依赖逐词循环。',
           ),
           formula: t(
-            `Peak alignment indices: step 1→${full.matrix[0].indexOf(Math.max(...full.matrix[0])) + 1}, step 2→${full.matrix[1].indexOf(Math.max(...full.matrix[1])) + 1}, step 3→${full.matrix[2].indexOf(Math.max(...full.matrix[2])) + 1}`,
-            `各步最大权重对齐原词位置：第1步→第${full.matrix[0].indexOf(Math.max(...full.matrix[0])) + 1}词，第2步→第${full.matrix[1].indexOf(Math.max(...full.matrix[1])) + 1}词，第3步→第${full.matrix[2].indexOf(Math.max(...full.matrix[2])) + 1}词`,
+            `Largest-share source per row (all 3 blend into c_t): step 1→${full.matrix[0].indexOf(Math.max(...full.matrix[0])) + 1}, step 2→${full.matrix[1].indexOf(Math.max(...full.matrix[1])) + 1}, step 3→${full.matrix[2].indexOf(Math.max(...full.matrix[2])) + 1}`,
+            `各行最大份额原词（三词均参与加权）：第1步→第${full.matrix[0].indexOf(Math.max(...full.matrix[0])) + 1}词，第2步→第${full.matrix[1].indexOf(Math.max(...full.matrix[1])) + 1}词，第3步→第${full.matrix[2].indexOf(Math.max(...full.matrix[2])) + 1}词`,
           ),
           figure: {
             kind: 'grid',
             label: t(
-              'Rows: output (the / black / cat) · Cols: source (le / chat / noir)',
-              '行：输出 (the / black / cat) · 列：原句 (le / chat / noir)',
+              'Alignment shares α_{t,i} (rows: output · cols: source)',
+              '对齐份额矩阵 α_{t,i}（行：输出 · 列：原句）',
+            ),
+            rowLabels: [...ALIGNMENT_TARGET_TOKENS],
+            columnLabels: [...ALIGNMENT_SOURCE_TOKENS],
+            activeLegend: t(
+              'Each outline marks the largest share in a row. All three source notes contribute.',
+              '每行边框圈出份额最大的词，三个原词的笔记都参与计算。',
             ),
             values: full.matrix,
             active: [
