@@ -34,6 +34,37 @@ const primers: Pair[] = [
   ],
 ]
 
+const workedExamples: Pair[] = [
+  [
+    'Try w = 2 with targets 0, 1, 3 and 4. The slopes of ½(w−y)² are 2, 1, −1 and −2. Their mean is zero. The first two examples still give a mean slope of 1.5, so that batch alone moves w downward.',
+    '设 w = 2，目标依次为 0、1、3、4。四个 ½(w−y)² 的斜率依次是 2、1、−1、−2，全量平均为零。只取前两个样本时，平均斜率仍为 1.5，这个小批量会把 w 向下推。',
+  ],
+  [
+    'Check one weight by hand. Take x = 2, w = 0, b = 0 and target y = 1. Then z = 0, a = σ(z) = ½, C = ½(a−1)² = ⅛. The backward factors are −½, ¼ and 2. Their product gives ∂C/∂w = −¼. With step size 0.4, the new weight is 0.1 if the bias stays fixed.',
+    '手算一个权重。令 x = 2、w = 0、b = 0、目标 y = 1，那么 z = 0，a = σ(z) = ½，代价 C = ½(a−1)² = ⅛。反向的三段因子依次为 −½、¼ 和 2，乘起来得 ∂C/∂w = −¼。固定偏置，步长取 0.4，新权重就是 0.1。',
+  ],
+  [
+    'Why logarithms? For a binary label, a model assigns probability p to y = 1 and 1−p to y = 0. Independent examples multiply their probabilities. Taking the negative log turns the product into a sum of costs. A wrong prediction with target probability 0.01 costs about 4.61, compared with 0.69 at probability 0.5.',
+    '为什么取对数？对于二元标签，模型给 y = 1 的概率是 p，给 y = 0 的概率是 1−p。独立样本的概率本来要相乘，取负对数就变成代价相加。模型只给真实标签 0.01 的概率时，代价约为 4.61；给 0.5 时约为 0.69。',
+  ],
+  [
+    'The existence argument starts by choosing an error tolerance, then choosing intervals narrow enough that the target changes little inside each. Far from the boundaries, sufficiently steep sigmoids approximate the chosen plateaus. Near a boundary, adjacent heights are close by continuity. Shifted grids give another way to control boundary contributions. A plot can probe this construction at finitely many points.',
+    '存在性论证先指定容许误差，再把网格划到每个区间内目标只变化一点。远离边界时，足够陡的 sigmoid 能逼近选定的平台；靠近边界时，连续性保证相邻高度相差很小。错开多组网格也是控制边界贡献的办法。图上的有限采样点可以用来检验具体构造。',
+  ],
+  [
+    'A diagonal matrix with diagonal entries 2 and ½ maps (1,0) to (2,0) and (0,1) to (0,½). Repeating it four times stretches the first direction by 16 and shrinks the second to 1/16. Inspecting only the largest gradient could hide the shrinking direction entirely.',
+    '以 2 和 ½ 为对角元的矩阵，将 (1,0) 变成 (2,0)，将 (0,1) 变成 (0,½)。重复四次，第一个方向放大 16 倍，第二个方向只剩 1/16。只看最大的梯度，就可能完全漏掉正在衰减的方向。',
+  ],
+  [
+    'To read the book’s Theano code, follow the shape before the API names. With B images, two 3 × 3 filters map B × 1 × 6 × 6 to B × 2 × 4 × 4. Pooling halves each spatial dimension. Flatten only the non-batch axes to obtain B × 8 for the dense layer. Theano built a symbolic graph that could compile batched operations for a CPU or GPU. The book’s later erratum flags fan-out in its dense initialization where the earlier argument uses fan-in.',
+    '读原书 Theano 实现时，可以先忽略函数名，沿形状追踪。B 张图用两个 3 × 3 核，把 B × 1 × 6 × 6 变成 B × 2 × 4 × 4。池化将空间边长减半，只展开批次轴之外的维度，得到交给全连接层的 B × 8。Theano 构造符号图，再把批运算编译给 CPU 或 GPU。书中后加的勘误还指出，全连接层初始化误用了输出单元数，前文推导用的是输入单元数。',
+  ],
+  [
+    'If rules A and B agree through position 6 but differ at 8, measuring position 7 cannot separate them. Measuring 8 can reject one of the two predictions. A third rule could still agree at every tested position and differ later.',
+    '两条规则在前六项一致、在第八项不同，测第七项就区分不了它们。测第八项可以排除其中一个预测；但仍可能有第三种规则在所有已测位置都吻合，直到更晚才分歧。',
+  ],
+]
+
 function readRows(markdown: string) {
   return markdown
     .split(/\r?\n/)
@@ -64,6 +95,7 @@ export function Reading({ unit }: { unit: Unit }) {
           {t('A starting point for this chapter', '本章读前提示')}
         </summary>
         <p>{t(...primers[unit.chapter - 1])}</p>
+        <p>{t(...workedExamples[unit.chapter - 1])}</p>
       </details>
       {!!rows.length && (
         <details>

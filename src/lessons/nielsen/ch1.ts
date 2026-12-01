@@ -157,8 +157,8 @@ export const ch1: Unit[] = [
         {
           title: t('Read the input grid', '读取输入网格'),
           body: t(
-            'One illuminated pixel is 1; a dark pixel is 0. Read rows from top to bottom to form 15 inputs. The book applies this idea to 28 × 28 gray pixels and ten possible MNIST labels. Here three small glyphs keep every value visible.',
-            '每个亮像素为 1，暗像素为 0。逐行读取，得到 15 个输入。书中用同一思想处理 28 × 28 灰度像素和十个 MNIST 类别。这里用三种小字形，让每个数都看得见。',
+            'A stroke pixel is 1 (deep green); the background is 0 (pale). Read rows from top to bottom to form 15 inputs. The book applies this idea to 28 × 28 gray pixels and ten possible MNIST labels. Here three small glyphs keep every value visible.',
+            '笔画像素为 1（深绿色），背景为 0（浅色）。逐行读取，得到 15 个输入。书中用同一思想处理 28 × 28 灰度像素和十个 MNIST 类别。这里用三种小字形，让每个数都看得见。',
           ),
           formula: `x = [${pixels.join(' ')}]`,
           figure: {

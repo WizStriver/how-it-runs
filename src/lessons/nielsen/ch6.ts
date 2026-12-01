@@ -79,8 +79,8 @@ export const ch6: Unit[] = [
         {
           title: t('Multiply matching entries', '滤波器逐项相乘'),
           body: t(
-            'A vertical-edge filter subtracts the left column and adds the right. The horizontal filter compares the upper and lower rows. Each displayed number is a pixel times its filter weight. Add the nine products.',
-            '竖边缘滤波器减左列、加右列；横边缘滤波器比较上行与下行。格中每个数都是像素与对应权重的乘积，将九个乘积相加。',
+            'A vertical-edge filter subtracts the left column and adds the right. The horizontal filter compares the upper and lower rows. Multiply corresponding pixels and weights, then sum the nine products. The kernel stays in the displayed orientation. This operation, usually called convolution in a CNN, is cross-correlation.',
+            '竖边缘滤波器减左列、加右列；横边缘滤波器比较上行与下行。逐项相乘后加总九个乘积。这里保持核的朝向，数学上是互相关，卷积网络里习惯称作卷积。',
           ),
           formula: `z = ${products.flat().join(' + ')} = ${raw[r][c]}`,
           figure: {
