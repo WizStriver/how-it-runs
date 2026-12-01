@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { examples, predict, trainOne } from './predict'
+import { examples, predict, predictRow, trainOne } from './predict'
 import { basics } from './first'
 
 test('conditional counts use matching evidence and preserve the unseen prefix', () => {
@@ -39,4 +39,24 @@ test('backprop matches independent finite differences and recomputation for both
       assert.ok(run.lossAfter <= run.lossBefore + 1e-12)
       assert.equal(trainOne(0, w, target, 0).nextWeight, w)
     }
+})
+
+test('the embedding experiment applies the chain rule to each input coordinate with the classifier frozen', () => {
+  const step = 0.1,
+    delta = 1e-5
+  const run = trainOne(0, 1, 1, step)
+  const row = [0.75, 0.25]
+  for (let i = 0; i < 2; i++) {
+    const loss = (d: number) =>
+      -Math.log(
+        predictRow(
+          row.map((v, j) => v + (i === j ? d : 0)),
+          1,
+          0,
+        ).p[1],
+      )
+    const expected = (loss(delta) - loss(-delta)) / (2 * delta)
+    assert.ok(Math.abs((row[i] - run.rowAfter[i]) / step - expected) < 1e-8)
+  }
+  assert.deepEqual(run.rowPrediction, predictRow(run.rowAfter, 1, 0))
 })

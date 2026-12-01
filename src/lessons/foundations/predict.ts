@@ -1,4 +1,4 @@
-// A closed teaching vocabulary. Counts and initial coordinates are deliberately distinct.
+// A closed teaching vocabulary with explicit, hand-set starting coordinates.
 export const nouns = ['cat', 'dog', 'kitten']
 export const endings = ['naps', 'runs']
 export const embeddings = [
@@ -19,7 +19,13 @@ export function examples(noun: number, extra: number) {
   }
 }
 export function predict(word: number, weight: number, bias: number) {
-  const [x, y] = embeddings[word]
+  return predictRow(embeddings[word], weight, bias)
+}
+export function predictRow(
+  [x, y]: readonly number[],
+  weight: number,
+  bias: number,
+) {
   const sum = weight * x - y + bias
   const hidden = Math.max(0, sum)
   // Class 0 uses hidden as its score, class 1 uses its negative.
@@ -42,6 +48,13 @@ export function trainOne(
   const gradient = readoutSlope * gateSlope * before.x
   const nextWeight = weight - rate * gradient
   const after = predict(word, nextWeight, 0)
+  // A separate experiment from the same starting point: keep w fixed and learn the selected row.
+  const inputSlope = readoutSlope * gateSlope
+  const rowAfter = [
+    before.x - rate * inputSlope * weight,
+    before.y + rate * inputSlope,
+  ]
+  const rowPrediction = predictRow(rowAfter, weight, 0)
   return {
     before,
     after,
@@ -49,6 +62,8 @@ export function trainOne(
     readoutSlope,
     gateSlope,
     gradient,
+    rowAfter,
+    rowPrediction,
     nextWeight,
     lossBefore: -Math.log(before.p[target]),
     lossAfter: -Math.log(after.p[target]),

@@ -294,8 +294,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Share a total of one', '把总概率一分为二'),
           body: t(
-            'Exponentiating each score gives a positive number: exp(0) is 1 and exp(1) is about 2.72. Divide each by their sum. The resulting probabilities add to one. This rule is softmax. Equal scores split the probability evenly.',
-            '对分数取指数得到正数：exp(0) 是 1，exp(1) 约为 2.72。把各项除以两项之和，就会得到总和为 1 的概率。这条规则叫 softmax。分数相同时，两词各占一半。',
+            'Exponentiating each score gives a positive number: exp(0) is 1 and exp(1) is about 2.72. Divide each by their sum. The resulting probabilities add to one. This rule is softmax. Equal scores split the probability evenly. With these particular readout weights, runs can reach a tie but can never lead.',
+            '对分数取指数得到正数：exp(0) 是 1，exp(1) 约为 2.72。把各项除以两项之和，就会得到总和为 1 的概率。这条规则叫 softmax。分数相同时，两词各占一半。这组特定输出权重下，runs 最多打成平手。',
           ),
           formula: `P(naps) = ${fmt(m.mass[0])} / (${fmt(m.mass[0])} + ${fmt(m.mass[1])}) ≈ ${fmt(m.p[0])}`,
           figure: {
@@ -352,6 +352,9 @@ export const basics: Record<string, Experiment> = {
     frames: ([target, w, rate], t) => {
       const m = trainOne(0, w, target, rate),
         p = m.before.p[target]
+      const nudge = 0.001
+      const nudgedLoss = -Math.log(predict(0, w + nudge, 0).p[target])
+      const slopeEstimate = (nudgedLoss - m.lossBefore) / nudge
       return [
         {
           title: t('Reveal the target', '揭开真正的末词'),
@@ -395,6 +398,25 @@ export const basics: Record<string, Experiment> = {
               [Number(fmt(p)), Number(fmt(m.lossBefore))],
             ],
             highlight: 3,
+          },
+        },
+        {
+          title: t(
+            'Nudge a weight and measure the slope',
+            '轻推一下权重，量出斜率',
+          ),
+          body: t(
+            'Imagine moving right on a graph whose height is the loss. Move w right by 0.001 and run the whole prediction again. Divide the change in height by the distance moved. A positive slope means larger w raises the loss nearby. A negative slope means it lowers the loss. Compare your measured slope with the next step.',
+            '想象一条曲线：向右走表示 w 增大，高度表示损失。把 w 增大 0.001，重新预测一次，用高度的变化除以向右走的距离。斜率为正，表示在这里向右走损失会上升；斜率为负则会下降。下一步可以核对这个实测值。',
+          ),
+          formula: `ΔC / Δw ≈ (${nudgedLoss.toFixed(6)} − ${m.lossBefore.toFixed(6)}) / 0.001 ≈ ${fmt(slopeEstimate)}`,
+          figure: {
+            kind: 'table',
+            head: [t('Weight', '权重'), t('Loss', '损失')],
+            rows: [
+              [w, m.lossBefore.toFixed(6)],
+              [w + nudge, nudgedLoss.toFixed(6)],
+            ],
           },
         },
         {
@@ -443,6 +465,31 @@ export const basics: Record<string, Experiment> = {
             { label: t('New weight', '新权重'), value: fmt(m.nextWeight) },
             { label: t('New loss', '新损失'), value: fmt(m.lossAfter) },
           ],
+        },
+        {
+          title: t(
+            'Let the word learn its own coordinates',
+            '让词也能学出自己的坐标',
+          ),
+          body: t(
+            'Start again from the original guess. This time hold w fixed and update just the two coordinates looked up for cat. A tiny change in the first coordinate changes z by w times that change. The second has slope −1. The other word rows were never read, so their coordinates stay put on this example. Repeating this across examples is how a lookup table can learn.',
+            '从同一次原始预测重新开始，这回固定 w，只更新查出来的 cat 两个坐标。第一个坐标变一点，z 会改变这点变化的 w 倍；第二个坐标对应的斜率是 −1。这个样本只查了 cat，因此其他词行保持原值。许多样本反复这样更新，查找表就能学出词的表示。',
+          ),
+          formula: `E′[cat] = [${m.rowAfter.map(fmt).join(', ')}]　 P(${endings[target]}) ≈ ${fmt(m.rowPrediction.p[target])}`,
+          figure: {
+            kind: 'table',
+            head: [
+              t('Word', '词'),
+              t('Original row', '更新前'),
+              t('After this example', '本样本更新后'),
+            ],
+            rows: nouns.map((word, i) => [
+              word,
+              embeddings[i].map(fmt).join(', '),
+              (i === 0 ? m.rowAfter : embeddings[i]).map(fmt).join(', '),
+            ]),
+            highlight: 0,
+          },
         },
       ]
     },
