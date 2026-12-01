@@ -118,6 +118,28 @@ function assertFigureValid(fig: Figure, slug: string): void {
   }
 }
 
+const ALLOWED_LATIN_IN_ZH = new Set([
+  'BP',
+  'BP1',
+  'BP2',
+  'BP3',
+  'BP4',
+  'SGD',
+  'FD',
+  'BLAS',
+  'Hadamard',
+  'Sigmoid',
+])
+
+function assertNoEnglishProseInZh(text: string, context: string): void {
+  const tokens = text.match(/[A-Za-z][A-Za-z0-9]*/g) ?? []
+  for (const tok of tokens) {
+    if (tok.length <= 2) continue
+    if (ALLOWED_LATIN_IN_ZH.has(tok)) continue
+    assert.fail(`${context}: unexpected English word "${tok}" in zh-CN text: ${text}`)
+  }
+}
+
 function assertUnitStructureAndBilingual(units: Unit[]): void {
   const seenSlugs = new Set<string>()
   for (const unit of units) {
@@ -163,6 +185,35 @@ function assertUnitStructureAndBilingual(units: Unit[]): void {
         assertFigureValid(f.figure, `${unit.slug}#${idx}(en)`)
       })
       zhFrames.forEach((f, idx) => {
+        assertNoEnglishProseInZh(f.title, `${unit.slug}#${idx}(zh.title)`)
+        assertNoEnglishProseInZh(f.body, `${unit.slug}#${idx}(zh.body)`)
+        assertNoEnglishProseInZh(f.formula, `${unit.slug}#${idx}(zh.formula)`)
+        const fig = f.figure
+        if (fig.kind === 'bars' || fig.kind === 'grid' || fig.kind === 'network') {
+          assertNoEnglishProseInZh(fig.label, `${unit.slug}#${idx}(zh.fig.label)`)
+        }
+        if (fig.kind === 'bars') {
+          fig.labels.forEach((lbl) =>
+            assertNoEnglishProseInZh(lbl, `${unit.slug}#${idx}(zh.bars.lbl)`),
+          )
+        } else if (fig.kind === 'lines') {
+          assertNoEnglishProseInZh(fig.xLabel, `${unit.slug}#${idx}(zh.xLabel)`)
+          assertNoEnglishProseInZh(fig.yLabel, `${unit.slug}#${idx}(zh.yLabel)`)
+          fig.series.forEach((s) =>
+            assertNoEnglishProseInZh(s.name, `${unit.slug}#${idx}(zh.series)`),
+          )
+        } else if (fig.kind === 'table') {
+          fig.head.forEach((h) =>
+            assertNoEnglishProseInZh(h, `${unit.slug}#${idx}(zh.head)`),
+          )
+          fig.rows.forEach((row) =>
+            row.forEach((cell) => {
+              if (typeof cell === 'string') {
+                assertNoEnglishProseInZh(cell, `${unit.slug}#${idx}(zh.cell)`)
+              }
+            }),
+          )
+        }
         assertFigureValid(f.figure, `${unit.slug}#${idx}(zh)`)
       })
     }

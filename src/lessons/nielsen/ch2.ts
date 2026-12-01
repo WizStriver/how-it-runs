@@ -691,7 +691,10 @@ export const ch2: Unit[] = [
             'Defining δ^l_j ≡ ∂C/∂z^l_j turns every gradient into a single local chain: ∂z^l_j/∂b^l_j = 1 gives BP3, ∂z^l_j/∂w^l_{jk} = a^{l-1}_k gives BP4, and summing over downstream neurons z^{l+1}_m gives BP2.',
             '把 δ^l_j 定义为 ∂C/∂z^l_j 后，四条公式均由多变量链式法则直接得出：对偏置求导得 1（BP3），对权重求导得上游激活（BP4），对下一层全部分支求和得 BP2。',
           ),
-          formula: '∂C/∂θ = Σ (∂C/∂z_downstream) · (∂z_downstream/∂θ)',
+          formula: t(
+            '∂C/∂θ = Σ (∂C/∂z_downstream) · (∂z_downstream/∂θ)',
+            '∂C/∂θ = Σ (∂C/∂z_下游) · (∂z_下游/∂θ)',
+          ),
           figure: {
             kind: 'table',
             head: [
@@ -787,7 +790,7 @@ export const ch2: Unit[] = [
             `Running backprop on each of the ${m} sample(s) collects individual ∂C_k/∂w before any weight changes. Each sample pulls in a slightly different direction.`,
             `在对参数做任何更新前，先对这 ${m} 个样本各自完整跑一次正传与 BP1–BP4，收集各自对权重 w²₁₁、w³₁₁ 与偏置的梯度。`,
           ),
-          formula: `m = ${m},   C_before = ${n(step0.beforeCost, 5)}`,
+          formula: `m = ${m},   ${t('C_before', '更新前代价 C')} = ${n(step0.beforeCost, 5)}`,
           figure: {
             kind: 'table',
             head: [
@@ -816,14 +819,19 @@ export const ch2: Unit[] = [
             `Averaging across ${m} sample(s) yields ∇w²₁₁ = ${n(step0.avgGradW2[0][0], 5)} and ∇w³₁₁ = ${n(step0.avgGradW3[0], 5)}. Scaling by −η = −${n(eta, 2)} shifts w²₁₁ by ${n(deltaW211, 5)}.`,
             `把 ${m} 个样本的梯度求平均，得平均梯度 ∇w²₁₁ = ${n(step0.avgGradW2[0][0], 5)}、∇w³₁₁ = ${n(step0.avgGradW3[0], 5)}；乘以 −η = −${n(eta, 2)}，权重 w²₁₁ 迈出 Δw = ${n(deltaW211, 5)}。`,
           ),
-          formula: `w_new = w − (η/m) Σ ∂C_k/∂w   (C: ${n(step0.beforeCost, 5)} → ${n(step0.afterCost, 5)})`,
+          formula: `${t('w_new', '新权重')} = w − (η/m) Σ ∂C_k/∂w   (C: ${n(step0.beforeCost, 5)} → ${n(step0.afterCost, 5)})`,
           figure: {
             kind: 'bars',
             label: t(
               'Mean gradients and step shifts Δw',
               '平均梯度与实际步长 Δw',
             ),
-            labels: ['avg ∂C/∂w²₁₁', 'Δw²₁₁', 'avg ∂C/∂w³₁₁', 'Δw³₁₁'],
+            labels: [
+              t('avg ∂C/∂w²₁₁', '均值 ∂C/∂w²₁₁'),
+              'Δw²₁₁',
+              t('avg ∂C/∂w³₁₁', '均值 ∂C/∂w³₁₁'),
+              'Δw³₁₁',
+            ],
             values: [
               n(step0.avgGradW2[0][0], 4),
               n(deltaW211, 4),
@@ -852,18 +860,18 @@ export const ch2: Unit[] = [
             rows: [
               [
                 t('Forward', '正向传播'),
-                'z = w·a + b (repeat m)',
-                `Z = W·A + b1ᵀ (${m} cols)`,
+                t('z = w·a + b (repeat m)', `z = w·a + b（循环 ${m} 次）`),
+                t(`Z = W·A + b1ᵀ (${m} cols)`, `Z = W·A + b1ᵀ（${m} 列并行）`),
               ],
               [
                 t('Backward', '误差反传'),
                 'δ = ((wᵀδ) ⊙ σ′) × m',
-                'Δ = ((WᵀΔ_next) ⊙ σ′(Z))',
+                t('Δ = ((WᵀΔ_next) ⊙ σ′(Z))', 'Δ = ((WᵀΔ_后层) ⊙ σ′(Z))'),
               ],
               [
                 t('Accumulate', '梯度归约'),
-                '∇w += δ·aᵀ (loop)',
-                `∇W = Δ · A_prevᵀ / ${m}`,
+                t('∇w += δ·aᵀ (loop)', '∇w += δ·aᵀ（逐样本累加）'),
+                t(`∇W = Δ · A_prevᵀ / ${m}`, `∇W = Δ · A_前层ᵀ / ${m}`),
               ],
               [
                 t('Update', '参数更新'),
@@ -883,7 +891,10 @@ export const ch2: Unit[] = [
             `Running 5 updates moves the batch cost from ${stepHistory[0]} to ${stepHistory[5]}. Notice how too small η crawls slowly, while oversized η oscillates or slows convergence.`,
             `连续执行 5 步小批量更新后，小批量总代价从 ${stepHistory[0]} 变化到 ${stepHistory[5]}。调整 η 可直观看到步长太小推进缓慢、步长过大可能产生震荡。`,
           ),
-          formula: `Steps 0 → 5 cost: ${stepHistory[0]} → ${stepHistory[1]} → … → ${stepHistory[5]}`,
+          formula: t(
+            `Steps 0 → 5 cost: ${stepHistory[0]} → ${stepHistory[1]} → … → ${stepHistory[5]}`,
+            `第 0 → 5 步代价：${stepHistory[0]} → ${stepHistory[1]} → … → ${stepHistory[5]}`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('SGD step', '更新步数'),
@@ -984,7 +995,10 @@ export const ch2: Unit[] = [
             `To perturb each of P = ${paramCount} weights one by one via (C(w+εe_j) − C(w))/ε takes ${fdPasses} forward passes per step; backprop computes all ${paramCount} partial derivatives in ~2 passes.`,
             `若用 (C(w+εe_j) − C(w))/ε 对 P = ${paramCount} 个参数逐个试探，每步需要 ${fdPasses} 次正传；而反向传播一次正向加一次反向（约 2 次正传开销）即可算完所有梯度。`,
           ),
-          formula: `FD passes = P + 1 = ${fdPasses},   Backprop ≈ 2 passes (${n(fdPasses / bpPasses, 1)}× speedup)`,
+          formula: t(
+            `FD passes = P + 1 = ${fdPasses},   Backprop ≈ 2 passes (${n(fdPasses / bpPasses, 1)}× speedup)`,
+            `有限差分次数 = P + 1 = ${fdPasses}，反向传播 ≈ 2 次正传（约 ${n(fdPasses / bpPasses, 1)}× 加速）`,
+          ),
           figure: {
             kind: 'lines',
             xLabel: t('Hidden width H', '隐藏层宽度 H'),
@@ -1012,7 +1026,10 @@ export const ch2: Unit[] = [
             `On a 4 → ${width} × ${depth} → 2 network, every added hidden layer multiplies parameters by H² = ${width * width}. Backprop stays linear in total edge count instead of quadratic.`,
             `在一个 4 → ${width} × ${depth} → 2 的网络里，每增加一层就引入 H² = ${width * width} 个权重。反向传播总开销始终与边数成正比，而有限差分随边数平方膨胀。`,
           ),
-          formula: `P(4, H=${width}, L=${depth}, 2) = ${paramCount} weights & biases`,
+          formula: t(
+            `P(4, H=${width}, L=${depth}, 2) = ${paramCount} weights & biases`,
+            `P(4, H=${width}, L=${depth}, 2) = ${paramCount} 个权重与偏置`,
+          ),
           figure: {
             kind: 'table',
             head: [
@@ -1084,14 +1101,21 @@ export const ch2: Unit[] = [
             `At Δw²₁₁ = ${n(dw, 2)}, linear path sensitivity predicts ΔC ≈ (∂C/∂w)Δw = ${n(linearDeltaC, 5)}, while actual nonlinear forward propagation gives ΔC = ${n(actualDeltaC, 5)}.`,
             `当微扰 Δw²₁₁ = ${n(dw, 2)} 时，路径一阶线性近似给出 ΔC ≈ (∂C/∂w)Δw = ${n(linearDeltaC, 5)}，真实非线性重算得到的代价差值为 ΔC = ${n(actualDeltaC, 5)}。`,
           ),
-          formula: `ΔC_linear = ${n(linearDeltaC, 5)}   vs   ΔC_exact = ${n(actualDeltaC, 5)}`,
+          formula: t(
+            `ΔC_linear = ${n(linearDeltaC, 5)}   vs   ΔC_exact = ${n(actualDeltaC, 5)}`,
+            `一阶预测 ΔC = ${n(linearDeltaC, 5)}   对比   真实变化 ΔC = ${n(actualDeltaC, 5)}`,
+          ),
           figure: {
             kind: 'bars',
             label: t(
               'Gradient vs linear & exact cost shift',
               '梯度、一阶近似与真实代价增量',
             ),
-            labels: ['∂C/∂w²₁₁', 'Linear ΔC', 'Exact ΔC'],
+            labels: [
+              '∂C/∂w²₁₁',
+              t('Linear ΔC', '一阶近似 ΔC'),
+              t('Exact ΔC', '真实变化 ΔC'),
+            ],
             values: [
               n(ps.totalGrad, 5),
               n(linearDeltaC, 5),
