@@ -5,6 +5,7 @@ import {
   routeFor,
   type Bilingual,
 } from './transformer/outline'
+import { courseEntries, courseName as bookName, routeFor as bookRoute } from './nielsen/catalog'
 import type { Locale } from '../i18n/locale'
 
 export interface LessonInfo {
@@ -21,6 +22,8 @@ export interface RegisteredLesson {
   View: LazyExoticComponent<ComponentType<{ lesson: LessonInfo }>>
 }
 const TransformerView = lazy(() => import('./transformer/Lesson'))
+
+const BookView = lazy(() => import('./nielsen/Lesson'))
 
 export const lessons: RegisteredLesson[] = [
   {
@@ -58,6 +61,14 @@ export const lessons: RegisteredLesson[] = [
       copy: { en: description('en'), 'zh-CN': description('zh-CN') },
       View: TransformerView,
     }
+  }),
+  ...courseEntries.map((unit): RegisteredLesson => {
+    function copy(i: 0 | 1) {
+      return {category: i === 0 ? 'Deep learning' : '深度学习',
+        topic: unit.chapter === 7 ? (i === 0 ? 'Appendix' : '附录') : (i === 0 ? 'Chapter '+unit.chapter : '第 '+unit.chapter+' 章'),
+        title: unit.title[i], summary: unit.intro[i]}
+    }
+    return { id: bookRoute(unit.slug), series: {id: 'nielsen', name: bookName}, copy: {en:copy(0),'zh-CN':copy(1)}, View: BookView }
   }),
 ]
 

@@ -13,9 +13,9 @@ test('the catalog opens a complete bilingual series with reversible steps and wo
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/')
   await page.getByRole('button', { name: 'Lesson catalog' }).click()
-  await page.locator('.catalog-series summary').click()
-  await expect(page.locator('.catalog-series a')).toHaveCount(outline.length)
-  await page.locator('.catalog-series a').first().click()
+  await page.locator('[data-series="transformer"] summary').click()
+  await expect(page.locator('[data-series="transformer"] a')).toHaveCount(outline.length)
+  await page.locator('[data-series="transformer"] a').first().click()
   await page.getByLabel('Example sentence').selectOption('the dog ran')
   for (const [i, chapter] of outline.entries()) {
     await expect(page).toHaveURL(new RegExp('#' + routeFor(chapter.slug) + '$'))

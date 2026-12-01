@@ -200,7 +200,7 @@ export function App() {
           const series = group[0].series
           if (!series) return catalogLink(group[0], i)
           return (
-            <details key={key} className="catalog-series">
+            <details key={key} data-series={key} className="catalog-series">
               <summary>
                 <strong>{series.name[locale]}</strong>
                 <small>

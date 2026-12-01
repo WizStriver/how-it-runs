@@ -1,0 +1,57 @@
+import { useMemo, useState } from 'react'
+import type { LessonInfo } from '../registry'
+import { useLanguage } from '../../i18n/Language'
+import { Playback, usePlayback } from '../../player/Playback'
+import { courseEntries, chapterNames, routeFor } from './catalog'
+import { bookUnits } from './units'
+import { ExperimentFigure } from './Figure'
+import './book.css'
+
+export default function Lesson({lesson}:{lesson:LessonInfo}) {
+  const {t,locale}=useLanguage()
+  const index=bookUnits.findIndex(u=>routeFor(u.slug)===lesson.id)
+  const unit=bookUnits[index]
+  const [parameters,setParameters]=useState(()=>unit.controls.map(k=>k.initial))
+  const frames=useMemo(()=>unit.frames(parameters,t),[parameters,t,unit])
+  const player=usePlayback(frames.length)
+  const frame=frames[player.index]
+  const chapterLabel=(chapter:number)=>chapter===7?t('Appendix','附录'):t('Chapter '+chapter,'第 '+chapter+' 章')
+  const chapterExperiments=courseEntries.filter(item=>item.chapter===unit.chapter)
+  const switchUnit=(slug:string)=>{ window.location.hash=routeFor(slug) }
+  const suffix=locale==='en'?'':'.zh-CN'
+  const guide='https://github.com/WizStriver/how-it-runs/blob/main/docs/lessons/nielsen'
+  return <main className="nn-book">
+    <aside className="nn-side">
+      <h2>{t('Neural Networks and Deep Learning','神经网络与深度学习')}</h2><p className="nn-byline">Michael Nielsen</p>
+      <nav aria-label={t('Book contents','全书目录')}>{chapterNames.map((name,i)=>{
+        const items=courseEntries.filter(item=>item.chapter===i+1)
+        return <details key={i} open={unit.chapter===i+1}><summary><span>{i===6?t('A','附'):String(i+1).padStart(2,'0')}</span>{t(...name)}</summary><ol>{items.map(item=><li key={item.slug}><a href={'#'+routeFor(item.slug)} aria-current={item.slug===unit.slug?'page':undefined}>{t(...item.title)}</a></li>)}</ol></details>
+      })}</nav>
+    </aside>
+    <article className="nn-article">
+      <div className="nn-topline"><span>{t('Neural Networks and Deep Learning','神经网络与深度学习')}</span><b>/</b>{chapterLabel(unit.chapter)}</div>
+      <label className="nn-jump">{t('Book contents','全书目录')}<select value={unit.slug} onChange={e=>switchUnit(e.target.value)}>{chapterNames.map((name,i)=><optgroup key={i} label={chapterLabel(i+1)+' · '+t(...name)}>{courseEntries.filter(u=>u.chapter===i+1).map(u=><option key={u.slug} value={u.slug}>{t(...u.title)}</option>)}</optgroup>)}</select></label>
+      <header className="nn-head"><h1>{t(...unit.title)}</h1><p>{t(...unit.intro)}</p></header>
+      <div className="nn-work">
+        <div className="nn-stage">
+          <div className="nn-stage-cap"><span>{t('Experiment','实验')} {unit.chapter===7?'A':unit.chapter}.{chapterExperiments.findIndex(u=>u.slug===unit.slug)+1}</span><span>{String(player.index+1).padStart(2,'0')} / {String(frames.length).padStart(2,'0')}</span></div>
+          <div className="nn-plot" key={player.index}><ExperimentFigure fig={frame.figure}/></div>
+          <Playback player={player}/>
+        </div>
+        <section className="nn-inspector" aria-label={t('Step explanation','步骤说明')}>
+          <h2>{frame.title}</h2><p>{frame.body}</p><div className="nn-formula">{frame.formula}</div>
+          <fieldset><legend>{t('Change the inputs','改变输入')}</legend>
+          {unit.controls.map((k,i)=><label className="nn-knob" key={i}>
+            <span>{t(...k.label)}{!k.options&&<output>{parameters[i]}</output>}</span>
+            {k.options?<select value={parameters[i]} onChange={e=>setParameters(p=>p.map((v,j)=>j===i?Number(e.target.value):v))}>{k.options.map((o,j)=><option key={j} value={k.min+j*k.step}>{t(...o)}</option>)}</select>:
+            <input aria-label={t(...k.label)} type="range" min={k.min} max={k.max} step={k.step} value={parameters[i]} onChange={e=>{const v=Number(e.target.value);setParameters(p=>p.map((x,j)=>j===i?v:x))}}/>}
+          </label>)}</fieldset>
+        </section>
+      </div>
+      <nav className="nn-steps" aria-label={t('Experiment steps','实验步骤')}>{frames.map((s,i)=><button key={i} onClick={()=>player.seek(i)} aria-current={i===player.index?'step':undefined}><span>{String(i+1).padStart(2,'0')}</span>{s.title}</button>)}</nav>
+      <section className="nn-challenge"><h2>{t('Predict and check','先预测，再验证')}</h2><p>{t(...unit.challenge)}</p><details><summary>{t('Compare your reasoning','核对推理')}</summary><p>{t(...unit.answer)}</p></details></section>
+      <div className="nn-guides"><a href={guide+suffix+'.md'}>{t('Chapter guide','逐章导读')} ↗</a><a href={guide+'-practice'+suffix+'.md#chapter-'+unit.chapter}>{t('Exercises for this chapter','本章练习索引')} ↗</a></div>
+      <nav className="nn-pager" aria-label={t('Adjacent experiments','相邻实验')}>{index>0&&<a href={'#'+routeFor(bookUnits[index-1].slug)}><small>← {t('Previous experiment','上一篇实验')}</small>{t(...bookUnits[index-1].title)}</a>}{index+1<bookUnits.length&&<a href={'#'+routeFor(bookUnits[index+1].slug)}><small>{t('Next experiment','下一篇实验')} →</small>{t(...bookUnits[index+1].title)}</a>}</nav>
+    </article>
+  </main>
+}
