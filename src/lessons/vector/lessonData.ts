@@ -85,7 +85,10 @@ export function buildExperiment(query:string,budget:number): Experiment {
   const approx=top()
   const missed=exact.filter(x=>!approx.some(y=>x.id===y.id)).map(x=>x.id)
   graphFrame('停止探索',visited.size===docs.length?'所有资料都已计算距离，可以返回前三名。':'已经用完 '+limit+' 次距离计算预算。即使队列中仍有候选，也在这里返回当前前三名。')
-  frame('compare','核对真正的近邻',missed.length?'图搜索漏掉了「'+missed.map(id=>byId.get(id)!.name).join('、')+'」。调大预算再看返回集合。':'图搜索命中了全部真实近邻。本次召回率为 100%。',{visited:[...visited.keys()],best:approx,missed})
+  const missedNames=missed.map(id=>byId.get(id)!.name).join('、')
+  const waiting=missed.length?neighbors(missed[0]).filter(id=>queue.some(item=>item.id===id)):[]
+  const witness=waiting.length?'「'+byId.get(waiting[0])!.name+'」已在队列中，但预算耗尽前没能沿它走到「'+byId.get(missed[0])!.name+'」。':'预算耗尽时，这些近邻还没有被计算距离。'
+  frame('compare','核对真正的近邻',missed.length?'图搜索漏掉了「'+missedNames+'」。'+witness:'图搜索命中了全部真实近邻。本次召回率为 100%。',{visited:[...visited.keys()],best:approx,missed,traversed:[...traversed]})
   return {query,queryPoint,terms,docs,edges,axes:['果香','烘焙感'],frames,exact,approx,visits:visited.size}
 }
 
