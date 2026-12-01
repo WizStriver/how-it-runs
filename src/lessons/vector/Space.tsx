@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/Language'
 import { useEffect, useRef, useState } from 'react'
 import type { Experiment, Scene, Point } from './scene'
 import { countTerms, fmt, pair } from './scene'
@@ -10,6 +11,7 @@ function touches(a: Box, b: Box) {
 }
 
 export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
+  const { t } = useLanguage()
   const container = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(620)
   useEffect(() => {
@@ -95,7 +97,13 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
     }
   }
   if (showQuery)
-    label(q, frame.phase === 'encode' ? '查询均值' : '查询 Q', 'query')
+    label(
+      q,
+      frame.phase === 'encode'
+        ? t('Query mean', '查询均值')
+        : t('Query Q', '查询 Q'),
+      'query',
+    )
   const missedIds = frame.missed ?? []
   for (const id of missedIds) {
     const d = docs.get(id)!
@@ -137,7 +145,7 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
         className="plot"
         viewBox={`0 0 ${width} ${height}`}
         role="img"
-        aria-label={`二维风味空间。${frame.title}。${frame.detail}`}
+        aria-label={`${t('2D flavor space. ', '二维风味空间。')}${frame.title} — ${frame.detail}`}
       >
         <defs>
           <pattern
@@ -385,21 +393,28 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
       </svg>
       {width >= 600 && (
         <div className="plot-readout">
-          <span>{frame.phase === 'encode' ? '输入信号' : '当前查询'}</span>
+          <span>
+            {frame.phase === 'encode'
+              ? t('Input', '输入信号')
+              : t('Current query', '当前查询')}
+          </span>
           <strong>
             {frame.phase === 'encode' && !frame.mean
-              ? '文本 → 向量'
+              ? t('Text → vector', '文本 → 向量')
               : 'Q ' + pair(run.queryPoint)}
           </strong>
           <small>
             {frame.phase === 'encode'
-              ? (frame.terms?.length ?? 0) + ' 个词已映射'
+              ? t(
+                  `${frame.terms?.length ?? 0} terms mapped`,
+                  `${frame.terms?.length ?? 0} 个词已映射`,
+                )
               : frame.phase === 'distance'
-                ? '欧氏距离 · L2'
+                ? t('Euclidean distance · L2', '欧氏距离 · L2')
                 : frame.visited.length +
                   ' / ' +
                   run.docs.length +
-                  ' 个距离已计算'}
+                  t(' records scored', ' 个距离已计算')}
           </small>
         </div>
       )}
@@ -408,14 +423,14 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
         <strong>{frame.title}</strong>
         <span>
           {frame.phase === 'encode'
-            ? '文本向量化'
+            ? t('Text encoding', '文本向量化')
             : frame.phase === 'graph'
-              ? '图索引'
+              ? t('Graph search', '图索引')
               : frame.phase === 'exact'
-                ? '精确检索'
+                ? t('Exact search', '精确检索')
                 : frame.phase === 'distance'
-                  ? '距离计算'
-                  : '结果对照'}
+                  ? t('Distance', '距离计算')
+                  : t('Comparison', '结果对照')}
         </span>
       </div>
     </div>
