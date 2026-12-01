@@ -83,3 +83,35 @@ test('a failed lesson download can be retried without losing its route', async (
   ).toBeVisible()
   await expect(page).toHaveURL(/#vector-search$/)
 })
+
+test('mobile stop and comparison show the missed record, remaining queue and next hop', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/')
+  await page.getByRole('button', { name: '查看结果对照' }).click()
+  await expect(page.locator('.point-label.miss text')).toHaveText('莓果日晒')
+  await expect(page.locator('.frame-detail')).toContainText(
+    '从「柑橘手冲」走到「莓果日晒」',
+  )
+  await page.getByRole('button', { name: '上一步' }).click()
+  await expect(page.locator('.plot-caption strong')).toHaveText('停止探索')
+  await expect(page.locator('svg .queued-node')).toHaveCount(6)
+  await expect(page.locator('svg .next-hop')).toHaveCount(1)
+  await page.getByRole('button', { name: '实验参数' }).click()
+  const slider = page.getByLabel('图搜索预算')
+  await slider.focus()
+  await slider.press('ArrowRight')
+  await expect(page.locator('.plot-caption strong')).toHaveText('停止探索')
+  await expect(page.locator('.budget-summary')).toContainText('本次命中 3 / 3')
+  await slider.press('ArrowLeft')
+  await page
+    .getByLabel('示例查询')
+    .selectOption({ label: '喜欢黑巧、烟熏和可可风味' })
+  await page.getByRole('button', { name: '查看当前步骤' }).click()
+  await page.getByRole('button', { name: '下一步' }).click()
+  await expect(page.locator('.point-label.miss text')).toHaveText('深焙浓缩')
+  expect(
+    (await page.getByLabel('动画进度').boundingBox())!.width,
+  ).toBeGreaterThan(200)
+})

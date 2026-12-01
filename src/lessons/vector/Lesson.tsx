@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { LessonInfo } from '../registry'
 import {
   buildExperiment,
@@ -7,29 +7,26 @@ import {
   minBudget,
   maxBudget,
 } from './lessonData'
-import type { Phase } from './scene'
 import { Workbench } from './Workbench'
 
 export default function VectorLesson({ lesson }: { lesson: LessonInfo }) {
-  const [query, setQuery] = useState(queries[0])
-  const [budget, setBudget] = useState(defaultBudget)
-  const [phase, setPhase] = useState<Phase>('encode')
-  const run = useMemo(() => buildExperiment(query, budget), [query, budget])
+  const [run, setRun] = useState(() =>
+    buildExperiment(queries[0], defaultBudget),
+  )
   return (
     <Workbench
       lesson={lesson}
       run={run}
-      initialPhase={phase}
       parameters={{
         queries,
-        query,
-        budget,
+        query: run.query,
+        budget: run.visits,
         min: minBudget,
         max: maxBudget,
-        change: (q, b, p) => {
-          setQuery(q)
-          setBudget(b)
-          setPhase(p)
+        change(query, budget) {
+          const next = buildExperiment(query, budget)
+          setRun(next)
+          return next
         },
       }}
     />

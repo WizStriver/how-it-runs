@@ -14,9 +14,9 @@ export function usePlayback(length: number, initial: number = 0) {
     const timer = window.setTimeout(() => setIndex(index + 1), 2400 / speed)
     return () => window.clearTimeout(timer)
   }, [playing, index, speed, length])
-  function seek(next: number) {
+  function seek(next: number, nextLength = length) {
     setPlaying(false)
-    setIndex(Math.min(length - 1, Math.max(0, next)))
+    setIndex(Math.min(nextLength - 1, Math.max(0, next)))
   }
   function toggle() {
     if (!playing && index === length - 1) setIndex(0)

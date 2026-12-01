@@ -14,7 +14,7 @@ export interface Parameters {
   budget: number
   min: number
   max: number
-  change: (query: string, budget: number, phase: Phase) => void
+  change: (query: string, budget: number) => Experiment
 }
 function RankList({ rank, run }: { rank: Scene['best']; run: Experiment }) {
   return (
@@ -179,25 +179,14 @@ export function Workbench({
   lesson,
   run,
   parameters,
-  initialPhase,
 }: {
   lesson: LessonInfo
   run: Experiment
   parameters: Parameters
-  initialPhase: Phase
 }) {
   const first = (phase: Phase) => run.frames.findIndex((f) => f.phase === phase)
-  const player = usePlayback(
-    run.frames.length,
-    Math.max(0, first(initialPhase)),
-  )
-  const [previousRun, setPreviousRun] = useState(run)
-  const start = Math.max(0, first(initialPhase))
-  if (previousRun !== run) {
-    setPreviousRun(run)
-    player.seek(start)
-  }
-  const f = run.frames[previousRun === run ? player.index : start]
+  const player = usePlayback(run.frames.length)
+  const f = run.frames[player.index]
   const ch = chapters.find((c) => c.id === f.phase)!
   const ix = chapters.indexOf(ch)
   const note = notes[f.phase]
@@ -213,8 +202,15 @@ export function Workbench({
   const matches = run.approx.filter((r) =>
     run.exact.some((e) => e.id === r.id),
   ).length
-  const change = (value: string, budget: number) =>
-    parameters.change(value, budget, f.phase)
+  const change = (value: string, budget: number) => {
+    const atGraphStop =
+      f.phase === 'graph' && run.frames[player.index + 1]?.phase === 'compare'
+    const next = parameters.change(value, budget)
+    const target = atGraphStop
+      ? next.frames.length - 2
+      : next.frames.findIndex((step) => step.phase === f.phase)
+    player.seek(target, next.frames.length)
+  }
   return (
     <div className="layout">
       <aside className="sidebar" aria-label="本篇导航">
@@ -315,6 +311,32 @@ export function Workbench({
                   <i className="dot-hit" />
                   当前候选
                 </span>
+              )}
+              {(f.phase === 'graph' || f.phase === 'compare') && (
+                <>
+                  <span>
+                    <i className="dot-seen" />
+                    已算距离
+                  </span>
+                  <span>
+                    <i className="queue-ring" />
+                    待展开
+                  </span>
+                  <span>
+                    <i className="edge index-edge" />
+                    索引边
+                  </span>
+                  <span>
+                    <i className="edge walked-edge" />
+                    已走边
+                  </span>
+                  {f.nextEdge && (
+                    <span>
+                      <i className="edge next-edge" />
+                      加一次预算
+                    </span>
+                  )}
+                </>
               )}
               {f.phase === 'compare' && (
                 <span>
@@ -435,6 +457,24 @@ export function Workbench({
                 <p>
                   每个新文档的距离只计算一次。预算越大，搜索能探索的节点越多。
                 </p>
+                <div className="budget-summary" aria-live="polite">
+                  <strong>本次命中 {matches} / 3</strong>
+                  <span>
+                    距离计算 {run.visits} 次，精确扫描 {run.docs.length} 次
+                  </span>
+                  <span>
+                    漏召回 ·{' '}
+                    {run.frames
+                      .at(-1)
+                      ?.missed?.map(
+                        (id) => run.docs.find((d) => d.id === id)!.name,
+                      )
+                      .join('、') || '无'}
+                  </span>
+                </div>
+                <button className="text-action" onClick={() => setTab('step')}>
+                  查看当前步骤 <Icon name="arrow" size={14} />
+                </button>
               </div>
             )}
           </section>

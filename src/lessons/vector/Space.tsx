@@ -73,6 +73,12 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
       [-w / 2, 15],
       [20, -40],
       [-w - 20, 22],
+      [-w / 2, -57],
+      [-w / 2, 40],
+      [16, -60],
+      [-w - 15, 40],
+      [32, -75],
+      [-w - 32, -75],
     ]) {
       const box = { x: x + dx, y: y + dy, w, h }
       if (
@@ -90,6 +96,13 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
   }
   if (showQuery)
     label(q, frame.phase === 'encode' ? '查询均值' : '查询 Q', 'query')
+  const missedIds = frame.missed ?? []
+  for (const id of missedIds) {
+    const d = docs.get(id)!
+    label(xy(d.point), d.name, 'miss')
+  }
+  const nextSource = docs.get(frame.nextEdge?.[0] ?? '')
+  if (nextSource) label(xy(nextSource.point), nextSource.name, 'source')
   const activeDoc = docs.get(frame.active ?? '')
   if (activeDoc) label(xy(activeDoc.point), activeDoc.name, 'active')
   if (frame.phase === 'encode')
@@ -104,7 +117,12 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
     : run.docs
   for (const d of labelDocs) {
     if (labels.length >= (width < 430 ? 4 : 6)) break
-    if (d.id !== frame.active) label(xy(d.point), d.name, 'doc')
+    if (
+      d.id !== frame.active &&
+      d.id !== nextSource?.id &&
+      !missedIds.includes(d.id)
+    )
+      label(xy(d.point), d.name, 'doc')
   }
   const ticks = Array.from(
     { length: 6 },
@@ -196,6 +214,8 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
             if (!s || !t) return null
             const [x1, y1] = xy(s.point),
               [x2, y2] = xy(t.point)
+            const next =
+              frame.nextEdge?.includes(u) && frame.nextEdge?.includes(v)
             const explored = frame.traversed?.some(
               ([a, b]) => (a === u && b === v) || (a === v && b === u),
             )
@@ -206,9 +226,10 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
                 y1={y1}
                 x2={x2}
                 y2={y2}
-                stroke={explored ? '#b1d3b2' : '#718a79'}
-                strokeWidth={explored ? 2 : 1.2}
-                strokeDasharray={explored ? undefined : '4 4'}
+                className={next ? 'next-hop' : undefined}
+                stroke={next ? '#ffaa91' : explored ? '#b1d3b2' : '#718a79'}
+                strokeWidth={next ? 3.2 : explored ? 2 : 1.2}
+                strokeDasharray={next ? '3 2' : explored ? undefined : '4 4'}
               />
             )
           })}
@@ -281,6 +302,18 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
               <title>
                 {d.name} · {d.point.map(fmt).join(', ')}
               </title>
+              {frame.frontier?.includes(d.id) && (
+                <circle
+                  className="queued-node"
+                  cx={x}
+                  cy={y}
+                  r={14}
+                  fill="none"
+                  stroke="#c1b6ff"
+                  strokeWidth="1.6"
+                  strokeDasharray="2.5 3.5"
+                />
+              )}
               {(top || active || miss) && (
                 <circle
                   cx={x}
