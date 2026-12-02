@@ -10,6 +10,11 @@ const scenes = [
     titles: ['How does a vector database find similar items?', '向量数据库怎样找到相似内容？'],
   },
   {
+    route: 'knowledge-map/concept/encoder-to-index', file: 'knowledge-map', height: 990,
+    titles: ['Knowledge map', '知识图谱'],
+    prepare: page => expect(page.locator('.atlas-focus h2')).toBeVisible(),
+  },
+  {
     route: 'before-transformer-examples', file: 'before-transformer', height: 930, step: 1,
     titles: ['What might come after “the cat”?', '“the cat” 后面可能接什么词？'],
   },
@@ -56,9 +61,11 @@ try {
       await expect(page.locator('html')).toHaveAttribute('lang', locale)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(scene.titles[languageIndex])
       await scene.prepare?.(page)
-      const progress = page.getByRole('slider', { name: locale === 'en' ? 'Playback position' : '动画进度' })
-      await progress.fill(String(scene.step))
-      await expect(progress).toHaveValue(String(scene.step))
+      if (scene.step) {
+        const progress = page.getByRole('slider', { name: locale === 'en' ? 'Playback position' : '动画进度' })
+        await progress.fill(String(scene.step))
+        await expect(progress).toHaveValue(String(scene.step))
+      }
       if (scene.frameTitles) await expect(page.getByRole('heading', { name: scene.frameTitles[languageIndex] })).toBeVisible()
       if (locale === 'en') await expect(page.locator('main')).not.toContainText(/\p{Script=Han}/u)
       await page.evaluate(async () => {
@@ -70,7 +77,7 @@ try {
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       const { data } = await cdp.send('Page.captureScreenshot', { format: 'webp', quality: 90 })
       images.push({ path: pathFor(scene), bytes: Buffer.from(data, 'base64') })
-      console.log(`${locale} · ${scene.route} · frame ${scene.step} · ${scene.titles[languageIndex]}`)
+      console.log(`${locale} · ${scene.route}${scene.step ? " · frame " + scene.step : ""} · ${scene.titles[languageIndex]}`)
     }
     await context.close()
   }
