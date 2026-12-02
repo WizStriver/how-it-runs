@@ -53,6 +53,13 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
   const step = player.index,
     current = story.steps[step]
   const props = { run, tokens, step, row, head, keyIndex }
+  const questionsAt = (index: number) => transformerQuestions({
+    ...props, topic, step: index, temperature, sampling, draw, target, rate,
+  })
+  function locateConcept(id: string) {
+    const match = story.steps.findIndex((_, index) => questionsAt(index).some(q => q.id === id))
+    if (match >= 0) player.seek(match)
+  }
   const scenes = {
     tokens: <TokenScene {...props} />,
     embeddings: <EmbeddingScene {...props} />,
@@ -366,9 +373,7 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
             <ReadingNote topic={topic} />
           </aside>
         </div>
-        <KnowledgeLinks origin={lesson.id} questions={transformerQuestions({
-          ...props, topic, temperature, sampling, draw, target, rate,
-        })} />
+        <KnowledgeLinks origin={lesson.id} questions={questionsAt(step)} locate={locateConcept} />
         <section className="tf-checkpoint">
           <div>
             <Icon name="target" />

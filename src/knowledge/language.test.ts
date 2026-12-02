@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { languageEdges, languageNodes } from './language'
+import { outcomeAt } from './language-sampling'
+import { foundationQuestions } from '../lessons/foundations/questions'
+import { basics } from '../lessons/foundations/first'
+import { historyLessons } from '../lessons/foundations/history'
+import { outline as foundations, routeFor as foundationRoute } from '../lessons/foundations/catalog'
+import { transformerQuestions } from '../lessons/transformer/questions'
+import { defaultPrompts, forward } from '../lessons/transformer/model'
+import {
+  outline as transformer,
+  routeFor as transformerRoute,
+} from '../lessons/transformer/outline'
+import { stories } from '../lessons/transformer/story'
+import type { LiveQuestion } from './types'
+
+function verify(origin: string, seen: Set<string>, launched: LiveQuestion[]) {
+  assert.ok(launched.length > 0, origin)
+  for (const live of launched) {
+    assert.ok(
+      languageEdges[origin].some(
+        (e) => e.id === live.id && e.ask[0] === live.ask[0] && e.ask[1] === live.ask[1],
+      ),
+    )
+    const { question, answers, correct, reason } = live.check
+    assert.ok(answers.length >= 2 && Number.isInteger(correct) && answers[correct])
+    for (const locale of [0, 1])
+      assert.equal(new Set(answers.map((a) => a[locale])).size, answers.length)
+    for (const pair of [live.ask, question, ...answers, reason]) {
+      assert.ok(pair[0].trim() && pair[1].trim())
+      assert.doesNotMatch(pair[0] + pair[1], /NaN|undefined|\[object Object\]/)
+      assert.doesNotMatch(pair[0], /\p{Script=Han}/u)
+    }
+    seen.add(live.id)
+  }
+}
+
+test('all seven foundation experiments expose the advertised questions for both ends of every control', () => {
+  for (const { slug } of foundations) {
+    const exp = { ...basics, ...historyLessons }[slug]
+    const seen = new Set<string>(),
+      route = foundationRoute(slug)
+    for (const k of ['min', 'initial', 'max'] as const) {
+      const values = exp.controls.map((control) => control[k])
+      for (const [i] of exp.frames(values, (en) => en).entries())
+        verify(route, seen, foundationQuestions(slug, i, values))
+    }
+    assert.deepEqual([...seen].sort(), languageEdges[route].map((e) => e.id).sort())
+  }
+})
+
+test('eight Transformer lessons rebuild checks for the selected token, head, key and decoding settings', () => {
+  for (const { slug } of transformer) {
+    const seen = new Set<string>(),
+      route = transformerRoute(slug)
+    for (const [index, example] of defaultPrompts.entries()) {
+      const tokens = [...example],
+        run = forward(tokens, index !== 1)
+      for (const [step] of stories[slug].steps.entries())
+        verify(
+          route,
+          seen,
+          transformerQuestions({
+            topic: slug,
+            run,
+            tokens,
+            step,
+            row: index,
+            head: index % 2,
+            keyIndex: 2 - index,
+            target: index + 1,
+            temperature: [0.25, 1, 2][index],
+            sampling: index !== 0,
+            draw: index * 0.45,
+            rate: index * 0.75,
+          }),
+        )
+    }
+    assert.deepEqual([...seen].sort(), languageEdges[route].map((e) => e.id).sort())
+  }
+})
+
+test('concrete return results use actual observations, gate position, probability mass and causal mask', () => {
+  const answer = (q: LiveQuestion) => q.check.answers[q.check.correct][0]
+  assert.equal(answer(foundationQuestions('examples', 2, [0, 2])[0]), '50%')
+  assert.equal(answer(foundationQuestions('examples', 2, [2, 4])[0]), 'No estimate')
+  assert.equal(answer(foundationQuestions('examples', 3, [2, 4])[0]), '50%')
+  const tokens = ['cat', 'the', 'sat'],
+    run = forward(tokens)
+  const input = {
+    topic: 'attention' as const,
+    run,
+    tokens,
+    step: 1,
+    row: 1,
+    head: 0,
+    keyIndex: 0,
+    temperature: 1,
+    sampling: true,
+    draw: 0.5,
+    target: 3,
+    rate: 0.5,
+  }
+  assert.equal(answer(transformerQuestions(input)[0]), '2')
+  assert.equal(answer(transformerQuestions({ ...input, row: 0 })[0]), '1')
+  assert.equal(outcomeAt([0.2, 0.5, 0.3], 0.1999), 0)
+  assert.equal(outcomeAt([0.2, 0.5, 0.3], 0.2), 1)
+  assert.equal(outcomeAt([0.2, 0.5, 0.3], 0.7), 2)
+  assert.equal(answer(foundationQuestions('network', 1, [0, 0, -1])[0]), '0')
+})
+
+test('each new language probe has a prediction, multiple experiments and an application for each return', () => {
+  for (const node of languageNodes) {
+    assert.ok(node.options.length >= 2)
+    const results = new Set<string>()
+    for (const i of node.options.keys()) {
+      const run = node.run(i)
+      assert.ok(run.frames.length >= 2 && run.frames.every((frame) => frame.rows.length))
+      assert.ok(run.answers[run.correct])
+      results.add(run.answers[run.correct][0])
+      for (const edge of node.needs) assert.ok(edge.apply?.(i).every((s) => s.trim()))
+    }
+    assert.ok(results.size >= 2, node.id)
+  }
+})

@@ -122,6 +122,11 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
     player.seek(player.index)
     setParams((p) => p.map((old, j) => (j === i ? v : old)))
   }
+  const questionsAt = (step: number) => foundationQuestions(slug, step, params)
+  function locateConcept(id: string) {
+    const match = frames.findIndex((_, index) => questionsAt(index).some(q => q.id === id))
+    if (match >= 0) player.seek(match)
+  }
   const note = readingNotes[slug]
   return (
     <main className="nn-book fd-book">
@@ -246,7 +251,7 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
             </button>
           ))}
         </nav>
-        <KnowledgeLinks origin={lesson.id} questions={foundationQuestions(slug, player.index, params)} />
+        <KnowledgeLinks origin={lesson.id} questions={questionsAt(player.index)} locate={locateConcept} />
         <section className="nn-challenge">
           <h2>{t('Predict, then check', '先预测，再核对')}</h2>
           <p>{t(...experiment.challenge)}</p>
