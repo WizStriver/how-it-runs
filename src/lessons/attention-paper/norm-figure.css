@@ -1,0 +1,44 @@
+.norm-lane {
+  padding: 8px 10px;
+  border-left: 3px solid #557565;
+}
+.norm-lane + .norm-lane { margin-top: 8px; }
+.norm-lane[data-active='true'] {
+  border-left-color: #b7eb98;
+  background: #264337;
+}
+.norm-lane > strong { color: #dfebdf; font-size: .78rem; }
+.norm-lane ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.norm-lane li {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding: 5px 3px;
+  text-align: center;
+  background: #142b22;
+  border: 1px solid #526f5c;
+  border-radius: 4px;
+}
+.norm-lane li + li::before {
+  content: '→';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  color: #aec3b7;
+  font: 12px var(--mono);
+}
+.norm-lane code { color: #c3e7cc; font: 11px var(--mono); }
+.norm-lane output { color: #f0f9ea; font: bold .83rem var(--mono); }
+@media (prefers-reduced-motion: no-preference) {
+  .norm-lane { transition: background-color .25s, border-color .25s; }
+}
+

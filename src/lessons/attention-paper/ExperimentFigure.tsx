@@ -1,5 +1,6 @@
 import { useLanguage } from '../../i18n/Language'
 import { beamTrace, learningRate, pathFrontier, scheduleSteps } from './experimental-math'
+import { NormOrderFigure } from './NormOrderFigure'
 import './experiment-figure.css'
 
 type FigureState = { choice: number; step: number }
@@ -127,6 +128,7 @@ function SeatPath({ choice, step }: FigureState) {
 }
 
 export function ExperimentFigure({ id, choice, step }: FigureState & { id: string }) {
+  if (id === 'norm-order') return <NormOrderFigure choice={choice} step={step}/>
   if (id === 'schedule') return <RatePlot choice={choice} step={step}/>
   if (id === 'beam') return <BeamTree choice={choice} step={step}/>
   if (id === 'path-count') return <SeatPath choice={choice} step={step}/>
