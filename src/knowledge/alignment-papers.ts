@@ -2,6 +2,7 @@
 
 import type { Frame, Heatmap, Pair, PaperNode } from '../lessons/attention-paper/types'
 import {
+  alignmentScore,
   ALIGNMENT_ANNOTATIONS,
   ALIGNMENT_DECODER_STATES,
   ALIGNMENT_SOURCE_TOKENS,
@@ -48,7 +49,7 @@ function weightedMix(
 // 1. Bahdanau et al. (ICLR 2015) · Credit assignment without alignment labels
 // ---------------------------------------------------------------------------
 
-export const BAHADANAU_CONDITIONS = [
+export const BAHDANAU_CONDITIONS = [
   { labelWord: 'black', targetIdx: 2, sPrevIdx: 1, tagEn: 'Target "black" · prior state s₁', tagZh: '目标词 "black" · 前步状态 s₁' },
   { labelWord: 'cat', targetIdx: 1, sPrevIdx: 2, tagEn: 'Target "cat" · prior state s₂', tagZh: '目标词 "cat" · 前步状态 s₂' },
   { labelWord: 'black', targetIdx: 2, sPrevIdx: 2, tagEn: 'Mismatch: target "black" · state s₂', tagZh: '对照：目标词 "black" · 错配前步状态 s₂' },
@@ -63,11 +64,12 @@ const TARGET_READOUT_W: readonly (readonly [number, number])[] = [
 ]
 
 export function computeBahdanauCredit(choice: number) {
-  const idx = clampChoice(choice, BAHADANAU_CONDITIONS.length)
-  const cond = BAHADANAU_CONDITIONS[idx]
+  const idx = clampChoice(choice, BAHDANAU_CONDITIONS.length)
+  const cond = BAHDANAU_CONDITIONS[idx]
   const sPrev = ALIGNMENT_DECODER_STATES[cond.sPrevIdx]
-  // Feature activation tanh(s_{t-1} · h_i) weighted by scalar alignment parameter v_a
-  const features = ALIGNMENT_ANNOTATIONS.map((h) => Math.tanh(dot(sPrev, h)))
+  // Tie all three output coefficients to one trainable gain. At unit gain,
+  // the existing additive encoder returns the sum of its three tanh features.
+  const features = ALIGNMENT_ANNOTATIONS.map(h => alignmentScore(sPrev, h, 1))
   const va0 = 0
   const lr = 2.5
 
@@ -216,19 +218,19 @@ function heatmap(rows: Pair[], columns: Pair[], cells: (number | null)[][]): Hea
 const bahdanauCreditNode: PaperNode = {
   id: 'bahdanau-credit',
   title: p(
-    'Bahdanau Alignment: Learning Weights Without Alignment Labels',
-    'Bahdanau 对齐：没有词对齐标签时，权重怎样学会移动？',
+    'How can a reference word teach the model where to look?',
+    '只给正确译词，模型怎样学会该看原句哪里？',
   ),
-  section: 'Bahdanau et al. 2015 · §3.1, Eq. (1)–(6)',
+  section: 'Bahdanau et al. 2015 · §3.1 · Eq. (5–6) · App. A.1.2',
   intro: p(
-    'Bahdanau, Cho & Bengio (ICLR 2015) attend BEFORE updating the decoder state, querying with prior state s_{t−1} across bidirectional source notes hᵢ. Even without word-alignment supervision, next-word cross-entropy sends gradient back through the context mix to move vₐ.',
-    'Bahdanau 等（ICLR 2015）在更新解码状态之前，先拿上一步状态 s_{t−1} 查询双向编码笔记 hᵢ。训练语料里并没有“词对齐标签”，完全靠预测目标词 yₜ 的交叉熵损失沿加权和反传，就能推动对齐参数 vₐ 学会聚焦。',
+    'Bahdanau, Cho & Bengio (ICLR 2015) score each source annotation before updating the decoder state. In this experiment, the three output coefficients share one trainable gain g. The reference word supplies the loss. Follow its gradient back to g.',
+    'Bahdanau 等（ICLR 2015）在更新解码状态前给原文笔记打分。本实验把打分器的三个输出系数绑成同一个可学参数 g。训练数据给出参考译词，跟着这个词的损失往回走，看它怎样改变 g。',
   ),
   control: p('Observed target word & prior state', '训练观测到的目标词与前步状态'),
   options: [
-    p(BAHADANAU_CONDITIONS[0].tagEn, BAHADANAU_CONDITIONS[0].tagZh),
-    p(BAHADANAU_CONDITIONS[1].tagEn, BAHADANAU_CONDITIONS[1].tagZh),
-    p(BAHADANAU_CONDITIONS[2].tagEn, BAHADANAU_CONDITIONS[2].tagZh),
+    p(BAHDANAU_CONDITIONS[0].tagEn, BAHDANAU_CONDITIONS[0].tagZh),
+    p(BAHDANAU_CONDITIONS[1].tagEn, BAHDANAU_CONDITIONS[1].tagZh),
+    p(BAHDANAU_CONDITIONS[2].tagEn, BAHDANAU_CONDITIONS[2].tagZh),
   ],
   run(choice) {
     const r = computeBahdanauCredit(choice)
@@ -236,8 +238,8 @@ const bahdanauCreditNode: PaperNode = {
     const topWord = ALIGNMENT_SOURCE_TOKENS[r.topAfterIdx]
     const creditHeatmap = heatmap(
       [
-        p('Before (vₐ = 0)', '更新前 (vₐ = 0)'),
-        p(`After 1 step (vₐ = ${fmt(r.va1, 2)})`, `更新 1 步 (vₐ = ${fmt(r.va1, 2)})`),
+        p('Before (g = 0)', '更新前 (g = 0)'),
+        p(`After 1 step (g = ${fmt(r.va1, 2)})`, `更新 1 步 (g = ${fmt(r.va1, 2)})`),
       ],
       ALIGNMENT_SOURCE_TOKENS.map(tokPair),
       [r.before.weights, r.after.weights],
@@ -248,14 +250,14 @@ const bahdanauCreditNode: PaperNode = {
     return {
       frames: [
         {
-          title: p('1 · Prior state s_{t−1} meets untrained vₐ = 0', '1 · 前步状态 s_{t−1} 遇上未训练的 vₐ = 0'),
+          title: p('1 · Prior state s_{t−1} meets untrained g = 0', '1 · 前步状态 s_{t−1} 遇上未训练的 g = 0'),
           detail: p(
-            `At step start, Bahdanau uses prior state s_{t−1} = ${fmtVec(r.sPrev, 1)} (before reading context). With vₐ = 0, every source word gets 33.3% share and mixed context sits at [0.1, 0.1].`,
-            `Bahdanau 先用更新前的解码状态 s_{t−1} = ${fmtVec(r.sPrev, 1)} 算出匹配特征 tanh(s·hᵢ) = ${fmtVec(r.features, 2)}；初始 vₐ = 0 时全句平分 33.3%，混合出固定中庸值 [0.1, 0.1]。`,
+            `Project the prior state ${fmtVec(r.sPrev, 1)} and each source note separately. Add the projections and bias, apply tanh, then sum the three features: uᵢ = Σ tanh(Ws + Uhᵢ + b). Each score is g × uᵢ. At g = 0, all scores are zero, so each note gets one third and c = [0.1, 0.1].`,
+            `前步状态 ${fmtVec(r.sPrev, 1)} 与各原文笔记分别做线性变换，相加并加上偏置，取 tanh 后把三个特征求和：uᵢ = Σ tanh(Ws + Uhᵢ + b)。各位置打分为 g × uᵢ。g 为零时各位置同分，权重各占三分之一，上下文为 [0.1, 0.1]。`,
           ),
           rows: [
             { label: p('Prior state s_{t−1}', '前步解码状态 s_{t−1}'), value: fmtVec(r.sPrev, 1) },
-            { label: p('Pre-score tanh(s·h)', '对齐特征 tanh(s·h)'), value: fmtVec(r.features, 2) },
+            { label: p('Additive feature sum uᵢ', '各源位置的加性特征和 uᵢ'), value: fmtVec(r.features, 2) },
             { label: p(`P("${labelWord}") & loss`, `目标 "${labelWord}" 概率与损失`), value: `${fmt(r.before.targetProb * 100, 1)}% → L = ${fmt(r.before.loss, 3)}`, magnitude: clamp01(r.before.loss / 2) },
           ],
         },
@@ -267,15 +269,15 @@ const bahdanauCreditNode: PaperNode = {
           ),
           rows: [
             { label: p('dL/dcₜ (word error pull)', '词损失对上下文 cₜ 梯度'), value: fmtVec(r.dLdc, 3) },
-            { label: p('dL/dvₐ (score param slope)', '打分参数 vₐ 的梯度'), value: fmt(r.gradVa, 3), magnitude: clamp01(Math.abs(r.gradVa)) },
-            { label: p('Update vₐ ← vₐ − 2.5·dL/dvₐ', '更新 vₐ ← vₐ − 2.5·dL/dvₐ'), value: `0 → ${fmt(r.va1, 3)} (${dirEn})`, magnitude: clamp01(Math.abs(r.va1) / 3) },
+            { label: p('dL/dg (score param slope)', '打分参数 g 的梯度'), value: fmt(r.gradVa, 3), magnitude: clamp01(Math.abs(r.gradVa)) },
+            { label: p('Update g ← g − 2.5·dL/dg', '更新 g ← g − 2.5·dL/dg'), value: `0 → ${fmt(r.va1, 3)} (${dirEn})`, valueZh: `0 → ${fmt(r.va1, 3)}（${dirZh}）`, magnitude: clamp01(Math.abs(r.va1) / 3) },
           ],
         },
         {
           title: p('3 · One update concentrates weights and drops loss', '3 · 一步更新后权重自动集中、译词损失下降'),
           detail: p(
-            `Because s_{t−1} and target "${labelWord}" combine through dL/dcₜ, shifting vₐ to ${fmt(r.va1, 2)} lifts "${topWord}" share from 33.3% to ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}% and drops loss ${fmt(r.before.loss, 3)} → ${fmt(r.after.loss, 3)}.`,
-            `即使在对照错配下也是按最终译词损失移动参数：vₐ 移至 ${fmt(r.va1, 2)}（${dirZh}）后，"${topWord}" 权重从 33.3% 升到 ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}%，目标损失由 ${fmt(r.before.loss, 3)} 降至 ${fmt(r.after.loss, 3)}。`,
+            `Because s_{t−1} and target "${labelWord}" combine through dL/dcₜ, shifting g to ${fmt(r.va1, 2)} lifts "${topWord}" share from 33.3% to ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}% and drops loss ${fmt(r.before.loss, 3)} → ${fmt(r.after.loss, 3)}.`,
+            `目标词的损失决定这次参数更新：g 移至 ${fmt(r.va1, 2)}（${dirZh}）后，"${topWord}" 权重从 33.3% 升到 ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}%，目标损失由 ${fmt(r.before.loss, 3)} 降至 ${fmt(r.after.loss, 3)}。`,
           ),
           heatmap: creditHeatmap,
           rows: [
@@ -286,18 +288,18 @@ const bahdanauCreditNode: PaperNode = {
         },
       ],
       question: p(
-        `Starting from vₐ = 0 under "${r.cond.tagEn}", how does one target-loss gradient step move vₐ and the peak weight?`,
-        `在「${r.cond.tagZh}」下从 vₐ = 0 出发，仅靠目标词损失更新一步后 vₐ 与峰值权重如何变化？`,
+        `Starting from g = 0 under "${r.cond.tagEn}", how does one target-loss gradient step move g and the peak weight?`,
+        `在「${r.cond.tagZh}」下从 g = 0 出发，仅靠目标词损失更新一步后 g 与峰值权重如何变化？`,
       ),
       answers: [
-        p(`vₐ moves positive (+${fmt(Math.abs(computeBahdanauCredit(0).va1), 2)}) → peaks on "noir"`, `vₐ 向正移动（+${fmt(Math.abs(computeBahdanauCredit(0).va1), 2)}）→ 峰值聚焦 "noir"`),
-        p(`vₐ moves positive (+${fmt(Math.abs(computeBahdanauCredit(1).va1), 2)}) → peaks on "chat"`, `vₐ 向正移动（+${fmt(Math.abs(computeBahdanauCredit(1).va1), 2)}）→ 峰值聚焦 "chat"`),
-        p(`vₐ flips negative (${fmt(computeBahdanauCredit(2).va1, 2)}) to still lift "noir"`, `vₐ 反向变为负值（${fmt(computeBahdanauCredit(2).va1, 2)}），仍把权重推向 "noir"`),
+        p(`g moves positive (+${fmt(Math.abs(computeBahdanauCredit(0).va1), 2)}) → peaks on "noir"`, `g 向正移动（+${fmt(Math.abs(computeBahdanauCredit(0).va1), 2)}）→ 峰值聚焦 "noir"`),
+        p(`g moves positive (+${fmt(Math.abs(computeBahdanauCredit(1).va1), 2)}) → peaks on "chat"`, `g 向正移动（+${fmt(Math.abs(computeBahdanauCredit(1).va1), 2)}）→ 峰值聚焦 "chat"`),
+        p(`g flips negative (${fmt(computeBahdanauCredit(2).va1, 2)}) to still lift "noir"`, `g 反向变为负值（${fmt(computeBahdanauCredit(2).va1, 2)}），仍把权重推向 "noir"`),
       ],
       correct: r.idx,
       reason: p(
-        `Without alignment labels, next-word gradient dL/dcₜ = ${fmtVec(r.dLdc, 2)} produces dL/dvₐ = ${fmt(r.gradVa, 3)}, stepping vₐ to ${fmt(r.va1, 3)} so "${topWord}" gets ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}% and loss drops to ${fmt(r.after.loss, 3)}.`,
-        `训练全程只有译词标签 "${labelWord}"；损失反传算出 dL/dvₐ = ${fmt(r.gradVa, 3)}，推动 vₐ → ${fmt(r.va1, 3)}，让 "${topWord}" 分得 ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}% 权重，损失降到 ${fmt(r.after.loss, 3)}。`,
+        `Without alignment labels, next-word gradient dL/dcₜ = ${fmtVec(r.dLdc, 2)} produces dL/dg = ${fmt(r.gradVa, 3)}, stepping g to ${fmt(r.va1, 3)} so "${topWord}" gets ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}% and loss drops to ${fmt(r.after.loss, 3)}.`,
+        `训练全程只有译词标签 "${labelWord}"；损失反传算出 dL/dg = ${fmt(r.gradVa, 3)}，推动 g → ${fmt(r.va1, 3)}，让 "${topWord}" 分得 ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}% 权重，损失降到 ${fmt(r.after.loss, 3)}。`,
       ),
     }
   },
@@ -309,8 +311,8 @@ const bahdanauCreditNode: PaperNode = {
       apply(parentChoice) {
         const r = computeBahdanauCredit(parentChoice)
         return p(
-          `Using −ln(p), target "${r.cond.labelWord}" starts at P = ${fmt(r.before.targetProb * 100, 1)}% (loss ${fmt(r.before.loss, 3)}) and improves to ${fmt(r.after.targetProb * 100, 1)}% (loss ${fmt(r.after.loss, 3)}) after updating vₐ.`,
-          `按 −ln(p) 计算，目标词 "${r.cond.labelWord}" 从 ${fmt(r.before.targetProb * 100, 1)}%（损失 ${fmt(r.before.loss, 3)}）随 vₐ 更新升到 ${fmt(r.after.targetProb * 100, 1)}%（损失 ${fmt(r.after.loss, 3)}）。`,
+          `Using −ln(p), target "${r.cond.labelWord}" starts at P = ${fmt(r.before.targetProb * 100, 1)}% (loss ${fmt(r.before.loss, 3)}) and improves to ${fmt(r.after.targetProb * 100, 1)}% (loss ${fmt(r.after.loss, 3)}) after updating g.`,
+          `按 −ln(p) 计算，目标词 "${r.cond.labelWord}" 从 ${fmt(r.before.targetProb * 100, 1)}%（损失 ${fmt(r.before.loss, 3)}）随 g 更新升到 ${fmt(r.after.targetProb * 100, 1)}%（损失 ${fmt(r.after.loss, 3)}）。`,
         )
       },
     },
@@ -321,8 +323,8 @@ const bahdanauCreditNode: PaperNode = {
       apply(parentChoice) {
         const r = computeBahdanauCredit(parentChoice)
         return p(
-          `Chain rule gives slope dL/dvₐ = ${fmt(r.gradVa, 3)}; subtracting 2.5 × (${fmt(r.gradVa, 3)}) sets vₐ = ${fmt(r.va1, 3)} and lowers loss from ${fmt(r.before.loss, 3)} to ${fmt(r.after.loss, 3)}.`,
-          `链式法则算得斜率 dL/dvₐ = ${fmt(r.gradVa, 3)}；减去 2.5 × (${fmt(r.gradVa, 3)}) 把 vₐ 调至 ${fmt(r.va1, 3)}，损失从 ${fmt(r.before.loss, 3)} 降到 ${fmt(r.after.loss, 3)}。`,
+          `Chain rule gives slope dL/dg = ${fmt(r.gradVa, 3)}; subtracting 2.5 × (${fmt(r.gradVa, 3)}) sets g = ${fmt(r.va1, 3)} and lowers loss from ${fmt(r.before.loss, 3)} to ${fmt(r.after.loss, 3)}.`,
+          `链式法则算得斜率 dL/dg = ${fmt(r.gradVa, 3)}；减去 2.5 × (${fmt(r.gradVa, 3)}) 把 g 调至 ${fmt(r.va1, 3)}，损失从 ${fmt(r.before.loss, 3)} 降到 ${fmt(r.after.loss, 3)}。`,
         )
       },
     },
@@ -333,8 +335,8 @@ const bahdanauCreditNode: PaperNode = {
       apply(parentChoice) {
         const r = computeBahdanauCredit(parentChoice)
         return p(
-          `Softmax turns scores ${fmtVec(r.after.scores, 2)} at vₐ = ${fmt(r.va1, 2)} into shares [${r.after.weights.map((w) => fmt(w * 100, 1) + '%').join(', ')}] summing to 1.`,
-          `Softmax 把 vₐ = ${fmt(r.va1, 2)} 时的分数 ${fmtVec(r.after.scores, 2)} 变成相加等于 1 的份额 [${r.after.weights.map((w) => fmt(w * 100, 1) + '%').join(', ')}]。`,
+          `Softmax turns scores ${fmtVec(r.after.scores, 2)} at g = ${fmt(r.va1, 2)} into shares [${r.after.weights.map((w) => fmt(w * 100, 1) + '%').join(', ')}] summing to 1.`,
+          `Softmax 把 g = ${fmt(r.va1, 2)} 时的分数 ${fmtVec(r.after.scores, 2)} 变成相加等于 1 的份额 [${r.after.weights.map((w) => fmt(w * 100, 1) + '%').join(', ')}]。`,
         )
       },
     },
@@ -355,8 +357,8 @@ const bahdanauCreditNode: PaperNode = {
 
 const luongGlobalNode: PaperNode = {
   id: 'luong-global',
-  title: p('Luong Global Attention: Scoring Variants & Road to Q/K/V', 'Luong 全局注意力：打分对比与走向 Transformer Q/K/V'),
-  section: 'Luong, Pham & Manning 2015 · §3.1, Eq. (7)–(8)',
+  title: p('What changes if the same words get a different scoring rule?', '给同一组词换一种打分公式，读到的内容怎样变？'),
+  section: 'Luong, Pham & Manning 2015 · §3.1, Fig. 2 · global scoring',
   intro: p(
     'Unlike Bahdanau (prior state s_{t−1} before the RNN step), Luong et al. (EMNLP 2015) first compute the CURRENT decoder hidden state hₜ, attend across all source states h̄ₛ to replace a fixed last-state bottleneck, and test dot vs general (Wₐ) vs concat on the exact same inputs—the direct bridge to Transformer’s decoupled Q, K, and V.',
     '区别于 Bahdanau（先用前步状态 s_{t−1} 注意力再更新状态），Luong 等（EMNLP 2015）先更新得到当前译文隐状态 hₜ，再拿 hₜ 读遍全部源隐状态 h̄ₛ 取代固定句尾笔记。用同一组输入对比 dot、general（Wₐ）与 concat，便看清后来 Transformer 如何把它们拆解为 Q、K、V。',
@@ -365,7 +367,7 @@ const luongGlobalNode: PaperNode = {
   options: [
     p('dot: hₜᵀ · h̄ₛ (unrotated axes)', 'dot：hₜᵀ · h̄ₛ（无对齐矩阵直接点积）'),
     p('general: hₜᵀ Wₐ h̄ₛ (bilinear alignment)', 'general：hₜᵀ Wₐ h̄ₛ（引入双线性矩阵 Wₐ）'),
-    p('concat: vₐᵀ tanh(W_c [hₜ; h̄ₛ])', 'concat：vₐᵀ tanh(W_c [hₜ; h̄ₛ])（拼接后加激活）'),
+    p('concat: vₐᵀ tanh(Wₐ [hₜ; h̄ₛ])', 'concat：vₐᵀ tanh(Wₐ [hₜ; h̄ₛ])（拼接后加激活）'),
   ],
   run(choice) {
     const r = computeLuongGlobal(choice)
@@ -382,13 +384,13 @@ const luongGlobalNode: PaperNode = {
         ? `Plain dot hₜᵀ h̄ₛ compares hₜ = ${fmtVec(r.ht, 1)} with source axes directly; "le" gets the highest score for these coordinates.`
         : r.idx === 1
           ? `The teaching matrix Wₐ maps hₜ into query hₜᵀ Wₐ = ${fmtVec(r.qGeneral, 2)}, giving source "noir" the highest weight in this example.`
-          : `Concat feeds [hₜ; h̄ₛ] through tanh(W_c·) before dotting vₐ, scoring all three positions nonlinearly.`
+          : `Concat feeds [hₜ; h̄ₛ] through tanh(Wₐ·) before dotting vₐ, scoring all three positions nonlinearly.`
     const formulaLineZh =
       r.idx === 0
         ? `直接点积 hₜᵀ h̄ₛ 使用当前状态 hₜ = ${fmtVec(r.ht, 1)}，这组坐标让首词 "le" 得分最高。`
         : r.idx === 1
           ? `本例的矩阵 Wₐ 先把 hₜ 映射为 ${fmtVec(r.qGeneral, 2)} 再和源隐状态点积，此时 "noir" 的权重最高。`
-          : `Concat 把 [hₜ; h̄ₛ] 拼接后经 W_c 与 tanh 非线性，再乘 vₐ 算出各原词匹配分。`
+          : `Concat 把 [hₜ; h̄ₛ] 拼接后经 Wₐ 与 tanh 非线性，再乘 vₐ 算出各原词匹配分。`
 
     return {
       frames: [

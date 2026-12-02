@@ -30,6 +30,13 @@ export const papers = {
     href: 'https://aclanthology.org/D15-1166/',
     section: p('§3.1 · Global Attention', '§3.1 · 全局注意力'),
   },
+  luongScores: {
+    name: 'Luong et al. · arXiv',
+    title: 'Effective Approaches to Attention-based Neural Machine Translation',
+    year: '2015',
+    href: 'https://arxiv.org/pdf/1508.04025#page=3',
+    section: p('§3.1 · Expanded concat formula', '§3.1 · concat 展开式'),
+  },
   transformer: {
     name: 'Vaswani et al.',
     title: 'Attention Is All You Need',
@@ -72,7 +79,7 @@ export const sourcesByConcept: Record<string, (keyof typeof papers)[]> = {
   'lstm-memory': ['lstm', 'seq'],
   'bidir-annotations': ['bahdanau'],
   'bahdanau-credit': ['bahdanau'],
-  'luong-global': ['luong'],
+  'luong-global': ['luong', 'luongScores'],
   'attention-mask-probe': ['transformer', 'annotated'],
   'norm-order': ['transformer', 'annotated'],
   'norm-affine': ['layerNorm'],
@@ -85,8 +92,8 @@ export const stops = [
     year: '2014',
     paper: papers.seq,
     question: p(
-      'How can two input words produce three output words?',
-      '输入两个词，为什么可以输出三个词？',
+      'Who decides how many words the decoder writes?',
+      '解码器什么时候知道该停止写译词？',
     ),
     task: p(
       'Trace the source into one fixed-size state. Count a separate prediction for each translated word and one more for the end of the sentence.',

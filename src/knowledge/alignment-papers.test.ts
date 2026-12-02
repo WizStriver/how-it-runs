@@ -6,6 +6,7 @@ import { allNodes as paperNodes } from '../lessons/attention-paper/course'
 import {
   ALIGNMENT_ANNOTATIONS,
   ALIGNMENT_SOURCE_TOKENS,
+  ALIGNMENT_WA, ALIGNMENT_UA, ALIGNMENT_BA,
 } from '../lessons/foundations/history'
 import {
   alignmentPaperNodes,
@@ -160,8 +161,13 @@ test('independent math & finite-difference gradient check for bahdanau-credit an
     // Untrained v_a = 0 always starts uniform
     for (const w of r.before.weights) assertClose(w, 1 / 3, 1e-12)
 
+    const additive = ALIGNMENT_ANNOTATIONS.map(h => ALIGNMENT_WA.reduce((sum,w,k) => {
+      const u = ALIGNMENT_UA[k]
+      return sum + Math.tanh(w[0]*r.sPrev[0] + w[1]*r.sPrev[1] + u[0]*h[0] + u[1]*h[1] + ALIGNMENT_BA[k])
+    },0))
+    additive.forEach((value,i) => assertClose(r.features[i],value,1e-12))
     const lossAt = (va: number) => {
-      const weights = softmaxInd(r.features.map((u) => va * u))
+      const weights = softmaxInd(additive.map((u) => va * u))
       const ctx = [
         weights.reduce((s, w, i) => s + w * ALIGNMENT_ANNOTATIONS[i][0], 0),
         weights.reduce((s, w, i) => s + w * ALIGNMENT_ANNOTATIONS[i][1], 0),
