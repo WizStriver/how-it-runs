@@ -12,7 +12,7 @@ const translation: GraphEntry = {
 }
 const mix: GraphEntry = {
   id:'concept/weighted-mix', title:['Weighted mix','加权混合'], summary:['Add the contributions.','将各份贡献相加。'],
-  group:['Primitives','基础'], kind:'concept', href:'#concept/weighted-mix', needs:[],
+  group:['Primitives','基础'], kind:'concept', href:'#concept/weighted-mix', aliases:['份额怎样合起来', 'How are shares combined?'], needs:[],
 }
 const paper: GraphEntry = {
   ...translation, id:'lesson/paper', needs:[{id:translation.id,ask:['Trace a translation','追踪翻译过程'],relation:'topic'}],
@@ -35,6 +35,8 @@ test('map addresses survive reload, and searches work in both languages and acro
   assert.equal(mapSelection('#vector-search'),'')
   const index = makeSearchIndex([translation,mix,paper])
   assert.equal(searchGraph(index,'weighted-mix')[0].id,mix.id)
+  assert.equal(searchGraph(index,'份额怎样合起来？')[0].id,mix.id)
+  assert.equal(searchGraph(index,'how are shares combined')[0].id,mix.id)
   assert.deepEqual(searchGraph(index,'原本不存在的词'),[])
   assert.equal(searchGraph(index,'  源行  解码时 ')[0].id,translation.id)
   assert.equal(searchGraph(index,' ＷＥＩＧＨＴＥＤ ')[0].id,mix.id)

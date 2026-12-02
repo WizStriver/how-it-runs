@@ -9,6 +9,7 @@ export type GraphEntry = {
   group: Pair
   kind: 'lesson' | 'concept'
   href: string
+  aliases?: readonly string[]
   needs: readonly GraphEdge[]
 }
 
@@ -54,15 +55,16 @@ export function buildGraph(entries: readonly GraphEntry[]) {
 }
 
 function normalize(text: string) {
-  return text.normalize('NFKC').toLowerCase().replace(/[-‐‑–—_/]+/g, ' ').replace(/\s+/g, ' ').trim()
+  return text.normalize('NFKC').toLowerCase().replace(/[-‐‑–—_/?？!！.,，。]+/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
 export function makeSearchIndex(entries: readonly GraphEntry[]) {
   return entries.map(entry => {
     const title = normalize(entry.title.join(' '))
     const name = normalize(entry.id.split('/').at(-1) ?? '')
+    const aliases = (entry.aliases ?? []).map(normalize)
     const details = normalize([...entry.summary, ...entry.group, ...entry.needs.flatMap(edge => edge.ask)].join(' '))
-    return { entry, title, name, details }
+    return { entry, title, name, aliases, details }
   })
 }
 
@@ -72,10 +74,10 @@ export function searchGraph(index: ReturnType<typeof makeSearchIndex>, query: st
   if (!phrase) return index.map(record => record.entry)
   const words = phrase.split(' ')
   return index.flatMap(record => {
-    let score = record.name === phrase ? 12 : 0
+    let score = record.name === phrase || record.aliases.includes(phrase) ? 12 : 0
     for (const word of words) {
       if (record.title.includes(word)) score += 5
-      else if (record.name.includes(word)) score += 3
+      else if (record.name.includes(word) || record.aliases.some(alias => alias.includes(word))) score += 3
       else if (record.details.includes(word)) score += 1
       else return []
     }
