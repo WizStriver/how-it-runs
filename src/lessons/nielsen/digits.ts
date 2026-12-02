@@ -61,6 +61,17 @@ export function trainDigits(epochs: number, label: number, flip: number) {
     }
     history.push(loss())
   }
+  const cleanPixels = images[label].slice()
+  const clean = predict(cleanPixels)
   const pixels = pixelsFor(label, flip)
-  return { pixels, history, ...predict(pixels) }
+  const probe = predict(pixels)
+  return {
+    pixels,
+    cleanPixels,
+    history,
+    hidden: probe.hidden,
+    output: probe.output,
+    cleanHidden: clean.hidden,
+    cleanOutput: clean.output,
+  }
 }

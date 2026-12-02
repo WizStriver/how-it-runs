@@ -6,6 +6,8 @@ import { courseEntries, chapterNames, routeFor } from './catalog'
 import { bookUnits } from './units'
 import { Reading } from './Reading'
 import { ExperimentFigure } from './Figure'
+import { DigitOutputCompare, DigitProbe } from './DigitProbe'
+import { trainDigits } from './digits'
 import './book.css'
 
 export default function Lesson({ lesson }: { lesson: LessonInfo }) {
@@ -24,7 +26,15 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
   const sweepIndex = unit.controls.findIndex((k) => k.sweep)
   const sweepKnob = unit.controls[sweepIndex]
   const [sweepStep, setSweepStep] = useState<number | null>(null)
-  const runningSweep = sweepStep === player.index && !player.playing
+  const runningSweep =
+    sweepStep === player.index && !player.playing && !player.suspended
+  const digitRun = useMemo(
+    () =>
+      unit.slug === 'digits'
+        ? trainDigits(parameters[1], parameters[0], parameters[2])
+        : null,
+    [parameters, unit.slug],
+  )
   function setInput(i: number, value: number) {
     setSweepStep(null)
     setParameters((p) => p.map((v, j) => (j === i ? value : v)))
@@ -154,7 +164,30 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
               </span>
             </div>
             <div className="nn-plot" key={player.index}>
-              <ExperimentFigure fig={frame.figure} />
+              {digitRun && player.index === 0 ? (
+                <DigitProbe
+                  label={parameters[0]}
+                  epochs={parameters[1]}
+                  flip={parameters[2]}
+                  result={digitRun}
+                  onFlip={(next) => setInput(2, next)}
+                />
+              ) : digitRun && player.index === 2 ? (
+                <>
+                  <ExperimentFigure fig={frame.figure} />
+                  <DigitOutputCompare
+                    label={parameters[0]}
+                    epochs={parameters[1]}
+                    flip={parameters[2]}
+                    cleanPixels={digitRun.cleanPixels}
+                    pixels={digitRun.pixels}
+                    cleanOutput={digitRun.cleanOutput}
+                    output={digitRun.output}
+                  />
+                </>
+              ) : (
+                <ExperimentFigure fig={frame.figure} />
+              )}
             </div>
             <Playback player={player} />
           </div>
