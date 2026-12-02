@@ -66,6 +66,7 @@ test('a single-lesson topic opens directly and each series shows its reading ord
   await expect(sections.locator('.catalog-section-heading')).toHaveText([/Core lessons.*8 lessons/, /Paper readings.*2 lessons/])
   await expect(sections.nth(0).getByRole('link')).toHaveCount(8)
   await expect(sections.nth(1).getByRole('link')).toHaveCount(2)
+  await expect(sections.nth(1).locator('.catalog-no')).toHaveText(['09', '10'])
   const search = dialog.getByRole('searchbox')
   await search.fill('论文研读')
   await expect(dialog.getByRole('link')).toHaveCount(2)

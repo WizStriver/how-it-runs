@@ -34,8 +34,10 @@ function CatalogTopic({ topic, current, lessonLink }: {
     <small>{count(topic.count)}</small>
     {topic.description && <span className="catalog-series-description">{topic.description[locale]}</span>}
   </>
-  const entries = topic.sections.map(({ section, lessons }, sectionIndex) => {
-    const links = <div className="catalog-lessons" key="lessons">{lessons.map(lessonLink)}</div>
+  const entries = topic.sections.map(({ section, lessons, startIndex }, sectionIndex) => {
+    const links = <div className="catalog-lessons" key="lessons">
+      {lessons.map((lesson, i) => lessonLink(lesson, startIndex + i))}
+    </div>
     if (!section) return links
     const label = <>
       <span>{section.name[locale]}</span>

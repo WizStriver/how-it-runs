@@ -22,8 +22,8 @@ Where do the numbers in a vector database come from? Train a two-coordinate text
 | --- | --- |
 | [How does a vector database find similar items?](docs/lessons/vector-search.md) | Encode a query with a hand-calculable 2D vocabulary. Compare an exact scan of 12 records with a budget-limited search on a fixed, single-layer graph. |
 | [Before the Transformer](docs/lessons/before-transformer.md) · 7 lessons | Begin with four sentences, train a tiny predictor, then trace how early recurrent translators read, remember and write. |
-| [Transformer, step by step](docs/lessons/transformer.md) · 8 lessons and a paper companion | Start with three words and follow a runnable decoder through generation and training. Then trace a translation in the original encoder–decoder from *Attention Is All You Need*. |
-| [Neural Networks and Deep Learning](docs/lessons/nielsen.md) · 26 experiments | Read Michael Nielsen’s book with a trainable digit classifier, a backpropagation trace, a function builder and a convolutional learner. |
+| [Transformer, step by step](docs/lessons/transformer.md) · 8 core lessons and 2 paper readings | Start with three words and follow a runnable decoder through generation and training. Then trace a translation in the original encoder–decoder from *Attention Is All You Need*. |
+| [Neural Networks and Deep Learning](docs/lessons/nielsen.md) · 26 experiments across 6 chapters and an appendix | Read Michael Nielsen’s book with a trainable digit classifier, a backpropagation trace, a function builder and a convolutional learner. |
 
 Try the vector lesson's default query. With a budget of eight distance calculations, the graph finds **two of the three** true nearest neighbors. Before raising the budget to nine, pause on the last search step: the highlighted edge shows exactly which record the next comparison will recover. Follow the [vector search walkthrough](docs/lessons/vector-search.md) to reproduce the result.
 

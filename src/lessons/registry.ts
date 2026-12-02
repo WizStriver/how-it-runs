@@ -19,15 +19,17 @@ export const catalogTopics = groupLessons(lessons, lesson =>
   lesson.series ? 'series/' + lesson.series.id : 'lesson/' + lesson.id,
 ).map(items => {
   const { id, series, copy } = items[0]
+  let startIndex = 0
   return {
     id: series?.id ?? id,
     name: series?.name ?? { en: copy.en.topic, 'zh-CN': copy['zh-CN'].topic },
     description: series?.description,
     collapsibleSections: series?.collapsibleSections,
     count: items.length,
-    sections: groupLessons(items, item => item.section?.id).map(lessons => ({
-      section: lessons[0].section,
-      lessons,
-    })),
+    sections: groupLessons(items, item => item.section?.id).map(lessons => {
+      const section = { section: lessons[0].section, lessons, startIndex }
+      startIndex += lessons.length
+      return section
+    }),
   }
 })

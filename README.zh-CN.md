@@ -22,8 +22,8 @@
 | --- | --- |
 | [向量数据库怎样找到相似内容？](docs/lessons/vector-search.zh-CN.md) | 用可手算的二维词表编码查询，对比扫描全部 12 条资料与在固定单层图上按预算搜索的结果。 |
 | [读 Transformer 之前](docs/lessons/before-transformer.zh-CN.md) · 七篇 | 从四句样本学条件概率，亲手更新一个权重，再看早期翻译器怎样按顺序读、凭记忆写和回看原句。 |
-| [从零理解 Transformer](docs/lessons/transformer.zh-CN.md) · 八篇实验及原论文研读 | 从三个词出发，亲手运行小型解码器的生成和训练，再追踪《Attention Is All You Need》中的编码器与解码器怎样合作翻译。 |
-| [神经网络与深度学习](docs/lessons/nielsen.zh-CN.md) · 26 篇 | 配合 Michael Nielsen 全书，训练一个数字分类器、追踪误差如何回传，再动手检验深层梯度和卷积。 |
+| [从零理解 Transformer](docs/lessons/transformer.zh-CN.md) · 8 篇核心课程、2 篇论文研读 | 从三个词出发，亲手运行小型解码器的生成和训练，再追踪《Attention Is All You Need》中的编码器与解码器怎样合作翻译。 |
+| [神经网络与深度学习](docs/lessons/nielsen.zh-CN.md) · 6 章与附录，共 26 篇 | 配合 Michael Nielsen 全书，训练一个数字分类器、追踪误差如何回传，再动手检验深层梯度和卷积。 |
 
 试试向量检索的默认查询。预算为 8 次距离计算时，图搜索只找回 **3 个真实近邻中的 2 个**。先停在「停止探索」，看看画布高亮了哪条边，再把预算调到 9，验证下一次比较找回了哪条记录。[查看完整实验说明](docs/lessons/vector-search.zh-CN.md)
 
