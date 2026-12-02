@@ -111,7 +111,7 @@ The build runs TypeScript checks and writes the static site to `dist/`. Playwrig
 
 For a lesson change, pause on the decision your explanation depends on, step backward, and change one input. Check that the diagram and numbers agree. Switch languages at that step and check the labels, the diagram’s accessible description and the current values. Try the changed controls with a keyboard and a narrow viewport. When refreshing the README images, capture the same paused frame and viewport once in each language. Explain any teaching simplification alongside the visualization and cite the source behind the algorithm.
 
-To refresh both README galleries, run `npm run screenshots:readme` after installing Playwright Chromium. The command builds the site, checks the displayed language, heading and frame, and captures the four scenes in each language. Commit the resulting images under `docs/screenshots/en/` and `docs/screenshots/zh-CN/` with their README links.
+To refresh both README galleries, run `npm run screenshots:readme` after installing Playwright Chromium. The command builds the site, checks the displayed language, heading and frame, and captures each documented scene in both languages. To refresh just the paper companion, run `npm run screenshots:readme -- transformer-paper`. Commit the resulting images under `docs/screenshots/en/` and `docs/screenshots/zh-CN/` with their README links.
 
 ## Send a pull request
 

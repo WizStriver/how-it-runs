@@ -16,6 +16,22 @@ Start the site with the [local setup instructions](../../README.md#run-locally).
 | 6 · Generation | Compare greedy decoding and sampling at the same temperature. Inspect the new distribution after appending the selected token. | `/#transformer-generation` |
 | 7 · Learning from error | Reveal a target, change the learning rate and compare its probability and loss after one update. | `/#transformer-learning` |
 | 8 · Three architectures | Compare the paths available to an encoder, a causal decoder and a translation decoder with source memory. | `/#transformer-architectures` |
+| Paper companion · Attention Is All You Need | Follow one translated word, unpack its calculations, then examine the original experiments. | `/#transformer-paper` |
+
+## Reading the 2017 paper
+
+Begin with *red ink* and the supplied French prefix *encre*. Keep that prefix and switch the source to *blue ink*. The encoder now sends different information to the same decoder query, changing the adjective from *rouge* to *bleue*. The opening experiment uses two coordinates and two candidate words so you can check the arithmetic. [Run the translation](https://wizstriver.github.io/how-it-runs/#transformer-paper)
+
+| Stop | Question to investigate |
+| --- | --- |
+| [1 · Translate one word](https://wizstriver.github.io/how-it-runs/#transformer-paper) | How does changing one source word change what comes after *encre*? |
+| [2 · Inside the model](https://wizstriver.github.io/how-it-runs/#transformer-paper/architecture) | During training the decoder reads a supplied target shifted one position right, with future positions masked. During generation it receives its own previous choices. How does it consult the source in both cases? |
+| [3 · Compare information paths](https://wizstriver.github.io/how-it-runs/#transformer-paper/complexity) | How many operations and sequential steps connect two distant positions in each architecture? |
+| [4 · Train the translator](https://wizstriver.github.io/how-it-runs/#transformer-paper/training) | How do the learning rate, dropout and target probabilities affect training? |
+| [5 · Read the experiments](https://wizstriver.github.io/how-it-runs/#transformer-paper/evidence) | What do the translation scores, model comparisons and parsing results actually measure? |
+| [6 · Interpret an attention map](https://wizstriver.github.io/how-it-runs/#transformer-paper/interpretation) | When can changing the weights in a row change its output? |
+
+To try a complete detour, pause on **Read source** and open the question about the two source rows. In the smaller experiment select scores `[4, 5]` and ask how to turn them into weights. Softmax gives about `[0.27, 0.73]`. Answer its question and return to the two value cards. Those weights mix `[8, 2]` and `[0, 6]` into approximately `[2.15, 4.92]`. Return once more to see the calculation applied to your original source sentence and predict the next French word. [Original paper and version history](https://arxiv.org/abs/1706.03762)
 
 ## A prediction to test
 

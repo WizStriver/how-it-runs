@@ -16,7 +16,7 @@
 | --- | --- |
 | [向量数据库怎样找到相似内容？](docs/lessons/vector-search.zh-CN.md) | 用可手算的二维词表编码查询，对比扫描全部 12 条资料与在固定单层图上按预算搜索的结果。 |
 | [读 Transformer 之前](docs/lessons/before-transformer.zh-CN.md) · 七篇 | 从四句样本学条件概率，亲手更新一个权重，再看早期翻译器怎样按顺序读、凭记忆写和回看原句。 |
-| [从零理解 Transformer](docs/lessons/transformer.zh-CN.md) · 八篇 | 从三个词出发，运行一个小型解码器，亲手验证注意力、逐词生成和一次训练更新，最后比较编码器与解码器的信息路径。 |
+| [从零理解 Transformer](docs/lessons/transformer.zh-CN.md) · 八篇实验及原论文研读 | 从三个词出发，亲手运行小型解码器的生成和训练，再追踪《Attention Is All You Need》中的编码器与解码器怎样合作翻译。 |
 | [神经网络与深度学习](docs/lessons/nielsen.zh-CN.md) · 26 篇 | 配合 Michael Nielsen 全书，训练一个数字分类器、追踪误差如何回传，再动手检验深层梯度和卷积。 |
 
 试试向量检索的默认查询。预算为 8 次距离计算时，图搜索只找回 **3 个真实近邻中的 2 个**。先停在「停止探索」，看看画布高亮了哪条边，再把预算调到 9，验证下一次比较找回了哪条记录。[查看完整实验说明](docs/lessons/vector-search.zh-CN.md)
@@ -32,6 +32,12 @@
 准备好追踪模型内部计算时，打开「从零理解 Transformer」，从《一句话怎样进入模型？》开始。每篇都可以改变一项输入，观察计算怎样变化。学到因果注意力时，试着选中第一个词元，先猜它能从几个其他位置读取信息，再走一步验证。[系列导读与各篇入口](docs/lessons/transformer.zh-CN.md)
 
 ![中文版因果注意力实验。选中的词元按图中给出的权重混合各可见位置的值。](docs/screenshots/zh-CN/transformer-attention.webp)
+
+### 读懂《Attention Is All You Need》
+
+法语译文已经写出了 *encre*（墨水）。把英语原句从 *red ink* 改成 *blue ink*，解码器怎样选出不同的颜色词？停在「读源句」，看同一个查询怎样从编码器读取两行记忆。如果不清楚两行如何混合，可以沿着这个问题追到 softmax，算出权重，再回到原句解释预测。[打开原论文实验](https://wizstriver.github.io/how-it-runs/#transformer-paper) · [六站研读路线](docs/lessons/transformer.zh-CN.md#研读-2017-年原论文)
+
+![中文版原论文实验。输入 blue ink 时，解码器读取编码器的两行记忆，按照图中显示的注意力权重混合它们的坐标。](docs/screenshots/zh-CN/transformer-paper.webp)
 
 ## 神经网络与深度学习
 

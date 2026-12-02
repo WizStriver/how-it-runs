@@ -16,7 +16,7 @@ The site opens in English. Choose **简体中文** in the header to switch the i
 | --- | --- |
 | [How does a vector database find similar items?](docs/lessons/vector-search.md) | Encode a query with a hand-calculable 2D vocabulary. Compare an exact scan of 12 records with a budget-limited search on a fixed, single-layer graph. |
 | [Before the Transformer](docs/lessons/before-transformer.md) · 7 lessons | Begin with four sentences, train a tiny predictor, then trace how early recurrent translators read, remember and write. |
-| [Transformer, step by step](docs/lessons/transformer.md) · 8 lessons | Start with three words and follow a runnable decoder through attention, generation and a training update. Finish by comparing encoder and decoder attention paths. |
+| [Transformer, step by step](docs/lessons/transformer.md) · 8 lessons and a paper companion | Start with three words and follow a runnable decoder through generation and training. Then trace a translation in the original encoder–decoder from *Attention Is All You Need*. |
 | [Neural Networks and Deep Learning](docs/lessons/nielsen.md) · 26 experiments | Read Michael Nielsen’s book with a trainable digit classifier, a backpropagation trace, a function builder and a convolutional learner. |
 
 Try the vector lesson's default query. With a budget of eight distance calculations, the graph finds **two of the three** true nearest neighbors. Before raising the budget to nine, pause on the last search step: the highlighted edge shows exactly which record the next comparison will recover. Follow the [vector search walkthrough](docs/lessons/vector-search.md) to reproduce the result.
@@ -32,6 +32,12 @@ First time studying deep learning? Start with four sentences. Three end in *naps
 When you are ready to follow the model itself, open **Transformer, step by step** in the lesson catalog and start with *How does a sentence enter a model?* Each lesson lets you change one part of the calculation. In the attention lesson, select the first token and predict how many other positions can give it information. Step forward to check your answer. [Course guide and chapter routes](docs/lessons/transformer.md)
 
 ![English causal attention lesson. The selected token mixes the visible values in proportion to their displayed weights.](docs/screenshots/en/transformer-attention.webp)
+
+### Read *Attention Is All You Need*
+
+The French translation already begins with *encre* (ink). If the English source changes from *red ink* to *blue ink*, how does the decoder choose a different adjective? At **Read source**, watch its query read both encoder rows. Follow the question about mixing those rows down to softmax, then bring the weights back and use them to explain the original prediction. [Open the paper companion](https://wizstriver.github.io/how-it-runs/#transformer-paper) · [Guide to the six stops](docs/lessons/transformer.md#reading-the-2017-paper)
+
+![English paper experiment. The decoder reads two encoder memory rows for blue ink and combines their coordinates using the displayed attention weights.](docs/screenshots/en/transformer-paper.webp)
 
 ## Neural Networks and Deep Learning
 

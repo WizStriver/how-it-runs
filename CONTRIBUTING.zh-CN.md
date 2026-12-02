@@ -111,7 +111,7 @@ npm run test:e2e
 
 修改实验后，在决定结果的那一步暂停、后退，再改变一项输入，核对图形和数值。停在同一步切换语言，检查标签、图表的无障碍描述和当前数值。用键盘和窄屏试用改过的控件。更新 README 截图时，请保持相同的暂停帧和窗口尺寸，分别截取英文和中文界面。采用教学简化时，请在画面附近说明简化了什么，并给出算法参考来源。
 
-安装 Playwright Chromium 后，运行 `npm run screenshots:readme` 可更新两版 README 的配图。命令会构建网站，核对界面语言、标题和帧号，分别截取四个场景。提交 `docs/screenshots/en/` 和 `docs/screenshots/zh-CN/` 中的图片及对应 README 引用。
+安装 Playwright Chromium 后，运行 `npm run screenshots:readme` 可更新两版 README 的配图。命令会构建网站，核对界面语言、标题和帧号，把每个收录的场景分别截成中英文两张图。只更新原论文研读的配图可运行 `npm run screenshots:readme -- transformer-paper`。提交 `docs/screenshots/en/` 和 `docs/screenshots/zh-CN/` 中的图片及对应 README 引用。
 
 ## 提交拉取请求
 

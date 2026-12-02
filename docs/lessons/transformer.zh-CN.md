@@ -16,6 +16,22 @@
 | 6 · 逐词生成 | 在相同温度下比较贪心与采样，将选中的词元接回输入，再看下一轮概率。 | `/#transformer-generation` |
 | 7 · 从误差中学习 | 揭开实际目标，改变学习率，对比一次更新前后的目标概率和损失。 | `/#transformer-learning` |
 | 8 · 三种架构 | 比较编码器、因果解码器，以及可以读取源句的翻译解码器的信息路径。 | `/#transformer-architectures` |
+| 原论文研读 · Attention Is All You Need | 跟着一个译词追问每步的计算，再读原论文中的实验。 | `/#transformer-paper` |
+
+## 研读 2017 年原论文
+
+从英语 *red ink* 和已经给定的法文开头 *encre*（墨水）出发。保持这个开头不变，把原句改成 *blue ink*。同一个解码器查询读到了不同的编码器记忆，接下来的颜色词就从 *rouge*（红色的）变成 *bleue*（蓝色的）。开场实验只用两个坐标和两个候选词，每一步都可以自己验算。[运行翻译实验](https://wizstriver.github.io/how-it-runs/#transformer-paper)
+
+| 站点 | 可以追问什么 |
+| --- | --- |
+| [1 · 追踪一个译词](https://wizstriver.github.io/how-it-runs/#transformer-paper) | 原句只换一个词，为什么 *encre* 后面就接上了不同的法文词？ |
+| [2 · 拆开模型](https://wizstriver.github.io/how-it-runs/#transformer-paper/architecture) | 训练时，译文右移一格输入解码器，遮住未来位置。生成时，解码器读入自己已选出的词。这两种情况下，它如何查阅源句？ |
+| [3 · 比较信息路径](https://wizstriver.github.io/how-it-runs/#transformer-paper/complexity) | 不同架构要让相距很远的两个词交换信息，分别要做多少计算、串行走多少步？ |
+| [4 · 训练翻译器](https://wizstriver.github.io/how-it-runs/#transformer-paper/training) | 学习率、随机丢弃和目标概率各自如何影响训练？ |
+| [5 · 读懂实验结果](https://wizstriver.github.io/how-it-runs/#transformer-paper/evidence) | 翻译得分、模型变体和句法分析结果各自衡量了什么？ |
+| [6 · 解读注意力图](https://wizstriver.github.io/how-it-runs/#transformer-paper/interpretation) | 改变一行注意力权重，什么时候才会改变它的输出？ |
+
+可以完整走一遍这样的追问。停在「读源句」，点开关于两行源句如何混合的问题。在小实验里选择分数 `[4, 5]`，再追问怎么换算成权重。Softmax 算出约 `[0.27, 0.73]`。答完这题，拿着结果回到两张值卡，把 `[8, 2]` 和 `[0, 6]` 按权重混合，得到约 `[2.15, 4.92]`。再返回一次，就能用同样的算法解释刚才那句英语的编码器记忆如何混合，并预测下一个法语词。[原论文与版本记录](https://arxiv.org/abs/1706.03762)
 
 ## 先猜，再验证
 
