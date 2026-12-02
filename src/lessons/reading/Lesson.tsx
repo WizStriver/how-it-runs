@@ -214,7 +214,7 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
         origin={readingId}
         questions={questions}
         locate={(id) => {
-          const i = stopForQuestion(id)
+          const i = stopForQuestion(id, sample, player.index)
           if (i >= 0) selectStop(i)
         }}
       />
