@@ -304,6 +304,9 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
               {t(...bookUnits[index - 1].title)}
             </a>
           )}
+          {(index === bookUnits.length - 1 || unit.slug === 'feedback') && (
+            <a href="#transformer-reading-path"><small>{t('From this book to sequence models','从这本书进入序列模型')} →</small>{t('From Seq2Seq to the Transformer','从 Seq2Seq 读到 Transformer')}</a>
+          )}
           {index + 1 < bookUnits.length && (
             <a href={'#' + routeFor(bookUnits[index + 1].slug)}>
               <small>{t('Next experiment', '下一篇实验')} →</small>

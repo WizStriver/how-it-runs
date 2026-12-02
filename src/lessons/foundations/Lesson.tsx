@@ -275,6 +275,7 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
             </p>
           )}
         </details>
+        {index >= outline.length - 2 && <p className="fd-paper-path"><a href="#transformer-reading-path">{t('Compare Seq2Seq, Bahdanau and the Transformer on one sentence','用同一句话对照 Seq2Seq、Bahdanau 和 Transformer')} →</a></p>}
         {index === outline.length - 1 && <ReadingCheck />}
         <nav
           className="nn-pager"
