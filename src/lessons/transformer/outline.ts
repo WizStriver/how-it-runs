@@ -49,3 +49,11 @@ export const outline = [
 
 export type Topic = typeof outline[number]['slug']
 export const routeFor = (slug: Topic) => 'transformer-' + slug
+
+export const transformerSeries = {
+  id: 'transformer', name: courseName,
+  description: {
+    en: 'Know vectors and weights? Follow a small language model one token at a time.',
+    'zh-CN': '了解向量和权重后，跟着一个小模型逐词计算。',
+  },
+}

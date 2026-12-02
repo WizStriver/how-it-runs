@@ -1,9 +1,6 @@
 export function lessonRoute(hash: string) {
   const path = hash.replace(/^#/, '').split('?')[0]
-  if (/^knowledge-map(?:\/|$)/.test(path)) return 'knowledge-map'
-  if (/^concept(?:\/|$)/.test(path)) return 'concept'
-  if (path.startsWith('transformer-paper/')) return 'transformer-paper'
-  return path || 'vector-search'
+  return path.split('/')[0] || 'vector-search'
 }
 export function studyPath(hash: string): string[] {
   const query = hash.split('?')[1]
