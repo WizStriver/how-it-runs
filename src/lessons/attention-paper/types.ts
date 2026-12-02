@@ -11,7 +11,7 @@ export type Heatmap = {
   /** A null cell is a forbidden connection. */
   cells: (number | null)[][]
 }
-export type Frame = { title: Pair; detail: Pair; rows: Reading[]; heatmap?: Heatmap }
+export type Frame = { title: Pair; detail: Pair; rows: Reading[]; heatmap?: Heatmap; dials?: { label: Pair; radians: number }[] }
 export type Run = {
   frames: Frame[]
   question: Pair
