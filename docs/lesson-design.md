@@ -4,6 +4,18 @@
 
 Start with a moment a reader can predict. In vector search, pause just before the search spends its last distance calculation. Which document could still enter the top three? That question suggests a graph of reachable documents and a ranked result to check the prediction. A swirling field of points would leave the decision hidden.
 
+## Follow a question down, then rebuild the answer
+
+A learner who pauses on an unfamiliar operation should be able to explain that same operation when they return. Make this a requirement for every new or revised lesson.
+
+1. Write the question someone could ask **at this frame and input**. In the coffee search, “Who chose the numbers for citrus?” and “Which tokens enter the denominator of this average?” lead to different experiments.
+2. Find the smallest missing operation. Link an existing experiment when it demonstrates that operation. Otherwise add a bilingual experiment with a changeable input, visible intermediate values and a checkable prediction. Continue down until the learner can work the example with the quantities on the screen.
+3. Carry the question into each prerequisite. Preserve the original input, frame and relevant controls. Use matching presets when two experiments share an example. When examples differ, explain how the operation transfers.
+4. On return, show the child’s computed result and ask the learner to apply it to the original case. Explain the answer from the original inputs. Offer another attempt after an incorrect answer. Repeat on **each** return in a multi-level trail.
+5. Add the relationship to the knowledge map. A prerequisite edge answers “What do I need for this operation?” Its reverse answers “Where do I use it?” A series containing a chapter is a separate relationship. Keep immediate questions near the operation; put broader exploration in the map.
+
+For a contribution, use a stable concept ID, paired English/Chinese questions and an input-dependent return check. Review at least one non-default case, including a full round trip, a language switch and a narrow screen. Use the audit to find existing concepts before adding a new one. [Question and return types](../src/knowledge/types.ts) · [Coverage audit](knowledge-audit.md)
+
 ## Choose a way to show the decision
 
 Write down one small input, one action the reader can take, the first observable change and one quantity that should stay fixed. For a first-time learner, use words or objects they already recognize before introducing the symbols. Pick a row by the question the reader needs to answer.

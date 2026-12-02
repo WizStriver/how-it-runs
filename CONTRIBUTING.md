@@ -10,6 +10,8 @@ A contribution can be a clearer sentence on a confusing frame, a counterexample 
 - **You have a lesson in mind.** Give the question, a small input, and one decision the reader should be able to predict. A lesson on attention, for example, could let the reader change a mask and observe which tokens can influence the output. [Propose a lesson](https://github.com/WizStriver/how-it-runs/issues/new?template=lesson.yml)
 - **You already have a focused fix.** Open a pull request directly. Check existing work to avoid duplicating it. [Open issues](https://github.com/WizStriver/how-it-runs/issues)
 
+For a new lesson, map each unfamiliar operation to a concrete prerequisite question. Declare its edge, show the runnable prerequisite and use the original inputs for the return check. Include one non-default round trip in your pull request. [Lesson design standard](docs/lesson-design.md#follow-a-question-down-then-rebuild-the-answer) · [Coverage inventory](docs/knowledge-audit.md)
+
 ## Set up your fork
 
 Fork the repository on GitHub. Replace `YOUR-ACCOUNT` below with the owner of your fork. Use Node.js 22.12 or later and npm.
@@ -31,7 +33,7 @@ What should the reader be able to predict? Choose a small input and the operatio
 
 A lesson owns its input, algorithm, steps, and visual representation. For a step-based lesson, the shared player controls playback speed and the current step index. The lesson supplies any simulated timestamps. Derive the diagram, explanation, and numbers from the same step so that rewinding restores the entire scene.
 
-The following two edits make a minimal lesson you can run locally. It is a worked example for contributors.
+The following example builds a small lesson and connects it to a prerequisite.
 
 **1. Create `src/lessons/linear-search/Lesson.tsx`.** This example scans until it finds the target and records each comparison.
 
@@ -97,6 +99,10 @@ For a larger lesson, move trace generation to a pure function and test it with a
 For a multi-part course, give each part its own stable lesson ID and register a shared `series` ID and bilingual name. The catalog groups the parts in registration order. The [Transformer outline](src/lessons/transformer/outline.ts) shows how several routes share a view and a numerical model.
 
 To extend the Nielsen companion, add a bilingual entry to the [book catalog](src/lessons/nielsen/catalog.ts) and define the calculations and frames in its chapter module. Drive the figure, formula and prose from the same computed values. The [unit contract](src/lessons/nielsen/types.ts) describes controls and figure shapes, and the [chapter 4 construction](src/lessons/nielsen/ch4.ts) is a small worked example. The app also reads the four-column practice tables in both languages. Preserve each offline locator and route, then run the course tests to check the translations agree. [Exercise index](docs/lessons/nielsen-practice.md)
+
+**3. Connect the unfamiliar operation.** For the scan above, a beginner might ask “What fraction of the list have we checked?” Register a bridge from `linear-search` to the existing `share` concept in the knowledge library, using that question in both languages. In the lesson, pass the same bridge and a `check` to `<KnowledgeLinks origin={lesson.id} questions={...}/>`. Derive the correct answer from `(step.index + 1) / values.length`: the first comparison inspects one third, the second two thirds. A static map edge and an in-lesson question use the same ID and wording.
+
+When the question belongs to a later frame, provide `locate` to seek the first frame that offers it. Store changeable inputs in `useLessonState` and compute each return answer from those inputs. The library tests check that all registered lessons declare their dependencies, that every concept is reachable, and that each prerequisite edge has a valid calculation on return. [Knowledge library](src/knowledge/library.ts) · [Question types](src/knowledge/types.ts) · [Working lesson integration](src/lessons/vector/Workbench.tsx)
 
 ## Check the change
 

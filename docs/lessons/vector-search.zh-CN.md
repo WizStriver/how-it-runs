@@ -4,6 +4,12 @@
 
 一条文本查询和 12 条咖啡资料共用一个二维风味空间。跟随这条查询，观察文字变成坐标，再看看前三名如何产生。在本地开发服务器打开 `/#vector-search`，实验从暂停状态开始。如界面为英文，在页首选择「简体中文」。
 
+## 库里存的向量是怎么来的？
+
+跟同一个文本编码器从训练走到检索。先给三个词设置初始坐标，用一组查询、正例和负例训练，再固定更新后的参数。训练中没有见过的文档 *cocoa berry* 也能用两个词行的平均值得到向量。依次试三种情况：原编码器、仅更新查询端、两端都更新并重建索引。最后一种设置下，点积得分依次是 *cocoa* 0.625、*cocoa berry* 0.375、*berry* 0.125。返回咖啡主实验后，再用当前查询核对手工风味词表与欧氏距离的结果。[带着咖啡实验的原问题开始](https://wizstriver.github.io/how-it-runs/#vector-search?study=encoder-to-index)
+
+实际系统可以用不同方法学习和汇总词元表示。Sentence-BERT 演示了句向量池化与配对、三元组训练；Dense Passage Retrieval 分别训练查询编码器和段落编码器，使两者能在兼容空间中打分。索引再按配置的度量检索向量。[Sentence-BERT 论文](https://aclanthology.org/D19-1410/) · [Dense Passage Retrieval 论文](https://aclanthology.org/2020.emnlp-main.550/) · [Faiss 官方文档](https://faiss.ai/)
+
 ## 跟随一条查询
 
 | 章节 | 值得观察的一步 |

@@ -4,6 +4,12 @@
 
 A text query and 12 coffee records share a two-dimensional flavor space. Follow one query from words to coordinates and on to a ranked result. The page opens paused at `/#vector-search` on the local dev server. If the interface is in Chinese, select **English** in the header.
 
+## Where the stored vectors come from
+
+Follow a single text encoder from supervision to retrieval. It starts with three hand-set word rows, trains on one query/positive/negative triple, then freezes the new table. The held-out two-word document *cocoa berry* receives the average of its two rows. Try all three settings: original encoder, new query encoder with the old document index, and new encoder on both sides. Under the last setting the dot-product scores are 0.625 for *cocoa*, 0.375 for *cocoa berry* and 0.125 for *berry*. Compare that with the hand-authored flavor table and Euclidean distance in the main coffee lesson. [Start with the original coffee question](https://wizstriver.github.io/how-it-runs/#vector-search?study=encoder-to-index)
+
+Production systems have several ways to learn and combine token representations. Sentence-BERT describes sentence-vector pooling and pair/triplet training; Dense Passage Retrieval trains separate question and passage encoders to score in a compatible space. An index then searches vectors using its configured metric. [Sentence-BERT](https://aclanthology.org/D19-1410/) · [Dense Passage Retrieval](https://aclanthology.org/2020.emnlp-main.550/) · [Faiss documentation](https://faiss.ai/)
+
 ## Follow a query
 
 | Chapter in the app | What to watch |

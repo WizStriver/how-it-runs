@@ -10,6 +10,8 @@
 - **提出一篇新实验。** 给出学习问题、一组小输入，以及读者应当能预测的一个决策。例如，讲注意力机制时，可以让读者改变掩码，观察哪些 token 还能影响输出。[提议新实验](https://github.com/WizStriver/how-it-runs/issues/new?template=lesson.yml)
 - **提交已有的小修复。** 可以直接发起拉取请求。先看已有议题，避免重复开发。[查看议题](https://github.com/WizStriver/how-it-runs/issues)
 
+新增实验时，把每个陌生操作写成一个可追问的问题，登记依赖边，提供可运行的基础实验，并用原输入生成回程验算。在拉取请求中附上一组非默认输入的往返记录。[实验设计规范](docs/lesson-design.zh-CN.md#向下寻找依赖向上重建理解) · [课程覆盖索引](docs/knowledge-audit.zh-CN.md)
+
 ## 准备开发环境
 
 先在 GitHub 上 Fork 仓库，把下方的 `YOUR-ACCOUNT` 替换为你的 Fork 所属账号。使用 Node.js 22.12 或更高版本及 npm。
@@ -31,7 +33,7 @@ npm run dev
 
 每篇实验负责自己的输入、算法、步骤和画面。对于按步骤推进的实验，共用播放器控制播放速度与当前步骤下标。涉及模拟时间时，由本课提供事件的时间戳。画面、文字和数字都读取同一步骤，读者后退时才能还原整个现场。
 
-下面用两处修改接入一个可运行的线性查找示例，供首次贡献者在本地练习。
+下面用线性查找示例说明怎样添加可运行的实验，并连接一个前置知识点。
 
 **1. 创建 `src/lessons/linear-search/Lesson.tsx`。** 示例逐项比较并记录过程，遇到目标值时停止。
 
@@ -97,6 +99,10 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
 添加多篇系列时，为每篇分配独立、稳定的实验 ID，并登记同一个 `series` ID 和英中双语系列名。目录会按注册顺序把篇目分组。[Transformer 篇目表](src/lessons/transformer/outline.ts)演示了多条路由怎样复用同一个视图和数值模型。
 
 扩展 Nielsen 课程时，在[课程目录](src/lessons/nielsen/catalog.ts)定义双语标题、简介和稳定路由，在相应的 `chN.ts` 中定义计算和分帧。每帧的图、公式与正文共用同一组计算结果。图形和可调参数的类型在[实验接口](src/lessons/nielsen/types.ts)中；第四章的[曲线构造](src/lessons/nielsen/ch4.ts)提供了一个可手算的例子。两份练习索引中的四列表格同时供页面读取，变更时保留离线位置与实验路由，并运行课程测试核对两种语言。[中文练习索引](docs/lessons/nielsen-practice.zh-CN.md)
+
+**3. 连接陌生的运算。** 对上面的扫描，初学者可能会问「已经检查了清单的多少？」。在知识库中登记从 `linear-search` 到现有 `share` 实验的依赖，写出英中两个版本的问题。在课程内把同一条边和 `check` 传给 `<KnowledgeLinks origin={lesson.id} questions={...}/>`。由当前的 `(step.index + 1) / values.length` 算答案：第一次比较检查了三分之一，第二次检查了三分之二。静态图谱和课内入口共用同一知识点 ID 和提问。
+
+若问题出现在靠后的步骤，提供 `locate` 以跳到第一个能验证它的帧。用 `useLessonState` 保存可变输入，回程答案从这些输入实时计算。知识库测试会检查课程已登记依赖、知识点能够抵达，以及每条前置边都能把结论应用于原输入。[知识库](src/knowledge/library.ts) · [问题数据结构](src/knowledge/types.ts) · [已运行的接入示例](src/lessons/vector/Workbench.tsx)
 
 ## 验证改动
 
