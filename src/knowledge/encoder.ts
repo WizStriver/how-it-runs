@@ -65,12 +65,16 @@ export function traceEncoder(choice: number) {
   const queryTable = queryVersion ? trained : initialTable
   const indexTable = indexVersion ? trained : initialTable
   const query = encodeText(training.query, queryTable)
-  const ranked = documents
-    .map((text) => {
-      const encoding = encodeText(text, indexTable)
-      return { text, ...encoding, score: dot(query.vector, encoding.vector) }
-    })
-    .sort((a, b) => b.score - a.score)
+  const stored = documents.map((text, index) => {
+    const encoding = encodeText(text, indexTable)
+    return {
+      id: 'D' + (index + 1),
+      text,
+      ...encoding,
+      score: dot(query.vector, encoding.vector),
+    }
+  })
+  const ranked = [...stored].sort((a, b) => b.score - a.score)
   return {
     before,
     trained,
@@ -78,6 +82,7 @@ export function traceEncoder(choice: number) {
     queryVersion,
     indexVersion,
     query,
+    stored,
     ranked,
   }
 }
@@ -191,7 +196,6 @@ export const encoderNode: PaperNode = {
     const t = r.before
     const top = r.ranked[0]
     const table = r.indexVersion ? r.trained : initialTable
-    const held = r.ranked.find((d) => d.text === 'cocoa berry')!
     const label = (text: string) => p(text, text)
     return {
       frames: [
@@ -276,11 +280,18 @@ export const encoderNode: PaperNode = {
             '给每个文档编号，把该版本编码器算出的向量与编号一起存下。未参与这组三元训练的文本 cocoa berry 计数为 [0, 1, 1]，份额为 [0, 0.5, 0.5]。编码这篇新文档时无需再训练。',
           ),
           rows: [
-            row(label('D1 · cocoa · v' + r.indexVersion), list(table[1])),
-            row(label('D2 · berry · v' + r.indexVersion), list(table[2])),
-            row(
-              label('D3 · cocoa berry · v' + r.indexVersion),
-              '(' + list(table[1]) + ' + ' + list(table[2]) + ') ÷ 2 = ' + list(held.vector),
+            ...r.stored.map((doc) =>
+              row(
+                label(doc.id + ' · ' + doc.text + ' · v' + r.indexVersion),
+                doc.tokens.length === 1
+                  ? list(doc.vector)
+                  : '(' +
+                      doc.tokens.map((word) => list(table[vocabulary.indexOf(word)])).join(' + ') +
+                      ') ÷ ' +
+                      doc.tokens.length +
+                      ' = ' +
+                      list(doc.vector),
+              ),
             ),
             row(
               p('New query · selected encoder', '新查询 · 所选编码器'),

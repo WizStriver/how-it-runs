@@ -64,6 +64,13 @@ function recordName(id: string, locale: 'en' | 'zh'): string {
   return locale === 'en' ? rec.en.name : rec['zh-CN'].name
 }
 
+function missedNeighbors(ids: string[]) {
+  return {
+    value: ids.length ? ids.map(id => recordName(id, 'en')).join(', ') : '0',
+    valueZh: ids.length ? ids.map(id => recordName(id, 'zh')).join('、') : '0',
+  }
+}
+
 function flavorLabelFromPoint(pt: Point, locale: 'en' | 'zh', fallback: string): string {
   const found = conceptByPoint.get(`${pt[0]},${pt[1]}`)
   if (!found) return fallback
@@ -391,7 +398,7 @@ const vecVocabNode: PaperNode = {
           ),
           rows: [
             { label: p('Query vector', '查询均值坐标'), value: fmtPoint(r.point), magnitude: clamp01(r.point[0] / 10) },
-            { label: p('Nearest coffee', '当前最近咖啡'), value: `${recordName(r.topBeanId, 'en')} (${fmt(r.topBeanDist)})`, magnitude: clamp01(1 - r.topBeanDist / 10) },
+            { label: p('Nearest coffee', '当前最近咖啡'), value: `${recordName(r.topBeanId, 'en')} (${fmt(r.topBeanDist)})`, valueZh: `${recordName(r.topBeanId, 'zh')}（${fmt(r.topBeanDist)}）`, magnitude: clamp01(1 - r.topBeanDist / 10) },
           ],
         },
       ],
@@ -874,7 +881,7 @@ const vecExactVsGraphNode: PaperNode = {
   title: p('Which distances can an index skip?', '沿图搜索能省去哪几次距离计算？'),
   section: 'Vector · §3–4',
   intro: p(
-    'Compare scanning all 12 coffee records vs spending a budget of 8 comparisons starting from fixed graph entry E (Honey Cold Brew). Switch presets to see when 8 hops catch all 3 vs miss one.',
+    'Compare scanning all 12 coffee records vs spending a budget of 8 comparisons starting from fixed graph entry E (Honey Cold Brew). Each newly scored document spends one comparison. Change the query to see which of its three nearest neighbors the graph finds.',
     '用同一份 12 条咖啡索引图与固定入口 E（蜂蜜冷萃），在相同预算 8 次距离计算下对比 3 条预设查询的真实命中与跳过的近邻。',
   ),
   control: p('Preset coffee query (budget = 8)', '预设咖啡查询（预算 = 8）'),
@@ -915,8 +922,8 @@ const vecExactVsGraphNode: PaperNode = {
                   `这条查询沿图只花 8 次计算就已经覆盖真实前三名（命中 ${r.matches} / 3，同时省下 4 次比较）。`,
                 ),
           rows: [
-            { label: p('Graph Top-3', '图检索前三'), value: r.approxTop3.map((a) => recordName(a.id, 'en')).join(' · '), magnitude: clamp01(r.matches / 3) },
-            { label: p('Missed neighbor(s)', '漏掉的真近邻'), value: r.missed.length ? r.missed.map((id) => recordName(id, 'en')).join(', ') : 'None (0 missed)', magnitude: r.missed.length ? 0.5 : 1 },
+            { label: p('Graph Top-3', '图检索前三'), value: r.approxTop3.map((a) => recordName(a.id, 'en')).join(' · '), valueZh: r.approxTop3.map((a) => recordName(a.id, 'zh')).join(' · '), magnitude: clamp01(r.matches / 3) },
+            { label: p('Missed neighbor(s)', '漏掉的真近邻'), ...missedNeighbors(r.missed), magnitude: r.missed.length ? 0.5 : 1 },
           ],
         },
       ],
@@ -944,8 +951,8 @@ const vecExactVsGraphNode: PaperNode = {
       apply(parentChoice) {
         const r = computeVecExactVsGraph(parentChoice)
         return p(
-          `Walking neighbor by neighbor from entry E with only ${r.budget} hops reaches ${r.matches}/3 of exact Top-3 (${r.missed.length ? 'stopping short of ' + r.missed.map((id) => recordName(id, 'en')).join(', ') : 'reaching all 3 near E'}).`,
-          `从入口 E 沿图边逐跳扩展、预算仅 ${r.budget} 步时，本例找回 ${r.matches}/3（${r.missed.length ? '来不及触达 ' + r.missed.map((id) => recordName(id, 'zh')).join('、') : '因为真近邻离入口很近而全部触达'}）。`,
+          `Starting from entry E and scoring ${r.budget} distinct documents yields ${r.matches}/3 of exact Top-3 (${r.missed.length ? 'stopping short of ' + r.missed.map((id) => recordName(id, 'en')).join(', ') : 'reaching all 3 near E'}).`,
+          `从入口 E 沿边探索，计算了 ${r.budget} 条不同记录的距离后，本例找回 ${r.matches}/3（${r.missed.length ? '来不及触达 ' + r.missed.map((id) => recordName(id, 'zh')).join('、') : '因为真近邻离入口很近而全部触达'}）。`,
         )
       },
     },
@@ -970,7 +977,7 @@ const vecAnnRecallNode: PaperNode = {
   section: 'Vector · §5',
   intro: p(
     'Fix query to "Coffee with citrus, berry, and floral notes" (true Top-3: Citrus Drip B, Berry Natural D, Berry Honey K) and sweep the graph search budget to watch Recall@3 climb.',
-    '固定查询“柑橘、莓果和花香”（真实前三：柑橘手冲 B、莓果日晒 D、果蜜特调 K），拨动搜索预算滑块观察 Recall@3 与省下计算次数的权衡。',
+    '固定查询“柑橘、莓果和花香”（真实前三：柑橘手冲 B、莓果日晒 D、果蜜特调 K），选择不同的搜索预算，观察 Recall@3 与省下计算次数的权衡。',
   ),
   control: p('Graph search budget', '图搜索预算'),
   options: [
@@ -1009,7 +1016,7 @@ const vecAnnRecallNode: PaperNode = {
           ),
           rows: [
             { label: p('Recall@3', 'Recall@3 召回率'), value: `${r.matches} / 3 (${fmt(r.recall * 100, 1)}%)`, magnitude: r.recall },
-            { label: p('Missed records', '漏召回'), value: r.missed.length ? r.missed.map((id) => recordName(id, 'en')).join(', ') : 'None', magnitude: r.missed.length ? 0.5 : 1 },
+            { label: p('Missed records', '漏召回'), ...missedNeighbors(r.missed), magnitude: r.missed.length ? 0.5 : 1 },
             { label: p('Checks saved', '节省距离计算'), value: `${r.saved} / ${r.totalDocs}`, magnitude: clamp01(r.saved / r.totalDocs) },
           ],
         },

@@ -4,7 +4,13 @@ import { traceEncoder, type Point } from './encoder'
 import './encoder-figure.css'
 
 type Trace = ReturnType<typeof traceEncoder>
-type Pin = { word: string; mark: string; label: string; point: Point; old?: Point }
+type Pin = {
+  word: string
+  mark: string
+  label: string
+  point: Point
+  old?: Point
+}
 const display = (n: number) => String(Number(n.toFixed(3)))
 const vector = (v: Point) => '[' + v.map(display).join(', ') + ']'
 const chartX = (x: number) => 36 + 193 * x
@@ -84,7 +90,9 @@ function CoordinatePlot({ pins, project }: { pins: Pin[]; project: boolean }) {
           )}
           <g
             className={'encoder-pin ' + (pin.mark === 'Q' ? 'encoder-query' : 'encoder-doc')}
-            style={{ transform: `translate(${chartX(pin.point[0])}px,${chartY(pin.point[1])}px)` }}
+            style={{
+              transform: `translate(${chartX(pin.point[0])}px,${chartY(pin.point[1])}px)`,
+            }}
           >
             {pin.mark === 'Q' ? <path d="M0 -5.5 L5.5 0 L0 5.5 L-5.5 0 Z" /> : <circle r="4.6" />}
             <text
@@ -145,14 +153,12 @@ export function EncoderFigure({ choice, step }: { choice: number; step: number }
           label: t('Query', '查询'),
           point: trace.query.vector,
         },
-        ...[...trace.ranked]
-          .sort((a, b) => a.text.localeCompare(b.text, 'en'))
-          .map((d, j) => ({
-            word: d.text,
-            mark: 'D' + (j + 1),
-            label: t('Stored', '已存'),
-            point: d.vector,
-          })),
+        ...trace.stored.map((d) => ({
+          word: d.text,
+          mark: d.id,
+          label: t('Stored', '已存'),
+          point: d.vector,
+        })),
       ]
     : records.map((record, i) => ({
         word: record.tokens.join(' '),

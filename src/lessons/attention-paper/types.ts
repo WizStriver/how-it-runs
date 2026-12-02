@@ -2,6 +2,7 @@ export type Pair = readonly [string, string]
 export type Reading = {
   label: Pair
   value: string
+  valueZh?: string
   /** Fraction of the displayed scale, between 0 and 1. */
   magnitude?: number
 }

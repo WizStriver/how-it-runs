@@ -104,7 +104,7 @@ export function Trace({
             }
           >
             <dt>{row.label[lang]}</dt>
-            <dd>{row.value}</dd>
+            <dd>{lang === 1 ? row.valueZh ?? row.value : row.value}</dd>
             {row.magnitude !== undefined && (
               <span className="paper-meter" aria-hidden="true" />
             )}

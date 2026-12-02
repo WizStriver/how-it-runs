@@ -59,3 +59,48 @@ test('a custom coffee query survives a nested encoder experiment, language chang
   await expect(receipt).toContainText(parent.check.reason[1])
   await expect(page).toHaveURL(/#vector-search$/)
 })
+
+test('stored identifiers agree in the plot and readings, and recall names follow the language', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 760 })
+  await page.goto('/#concept/encoder-to-index')
+  const brand = page.locator('.brand span')
+  expect(
+    await brand.evaluate(
+      (el) =>
+        el.getBoundingClientRect().height /
+        parseFloat(getComputedStyle(el).lineHeight),
+    ),
+  ).toBeLessThan(1.1)
+  for (const choice of ['0', '1', '2']) {
+    await page.getByLabel(encoderNode.control[0]).selectOption(choice)
+    await page.locator('.paper-film button').nth(3).click()
+    const legend = page.locator('.encoder-legend li')
+    const rows = page.locator('.paper-readings dt')
+    for (const [index, word] of ['cocoa', 'berry', 'cocoa berry'].entries()) {
+      const id = 'D' + (index + 1)
+      await expect(legend.nth(index + 1).locator('.encoder-symbol')).toHaveText(
+        id,
+      )
+      await expect(legend.nth(index + 1).locator('b')).toHaveText(word)
+      await expect(rows.nth(index)).toContainText(id + ' · ' + word + ' ·')
+    }
+  }
+  await page.goto('/#concept/vec-ann-recall')
+  await page.getByRole('button', { name: '简体中文', exact: true }).click()
+  const budget = page.locator('.paper-control select')
+  await budget.selectOption('0')
+  await page.locator('.paper-film button').last().click()
+  const missed = page
+    .locator('.paper-readings div')
+    .filter({ has: page.getByText('漏召回', { exact: true }) })
+    .locator('dd')
+  await expect(missed).toHaveText(/[\u3400-\u9fff]/)
+  await budget.selectOption('2')
+  await page.locator('.paper-film button').last().click()
+  await expect(missed).toHaveText('0')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  )
+})
