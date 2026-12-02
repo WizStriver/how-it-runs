@@ -6,7 +6,7 @@
 
 How It Runs is a collection of interactive lessons on algorithms and computing systems. Each lesson follows a question through an execution you can inspect. Pause before a decision, predict the next step, then change the input and see whether your explanation still holds.
 
-The site opens in English. Choose **简体中文** in the header to switch the interface and lesson to Chinese at the current step. Use the moon or sun in the header to switch themes. The site follows your device’s appearance until you choose a theme, and remembers both your theme and language.
+On your first visit, the site opens in English and light mode. Choose **简体中文** in the header to switch the interface and lesson to Chinese at the current step. Use the moon or sun in the header to switch themes. The browser remembers both choices for future visits.
 
 ![A vector search in progress. The graph shows the edge being explored, while the inspector lists candidate distances and the remaining queue.](docs/screenshots/en/vector-search.webp)
 
@@ -14,7 +14,7 @@ The site opens in English. Choose **简体中文** in the header to switch the i
 
 Where do the numbers in a vector database come from? Train a two-coordinate text encoder on the query *rich*, a positive example (*cocoa*) and a negative one (*berry*). Freeze its parameters, encode the documents, then try the query again. Keeping the old index still ranks *berry* first. Rebuilding with the updated encoder puts *cocoa* first. Each unfamiliar step opens a smaller experiment, then brings a numerical result back to the question that prompted it. [Try the full training-to-search experiment](https://wizstriver.github.io/how-it-runs/#concept/encoder-to-index) · [Explore the knowledge map](https://wizstriver.github.io/how-it-runs/#knowledge-map)
 
-![English knowledge map in dark mode showing how learning an encoder connects to encoding documents and searching an index.](docs/screenshots/en/knowledge-map.webp)
+![English knowledge map showing how learning an encoder connects to encoding documents and searching an index.](docs/screenshots/en/knowledge-map.webp)
 
 ## Explore the collection
 
