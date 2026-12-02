@@ -41,3 +41,15 @@
 - 循环解码器每次写词时，怎样重新取用不同的原文位置？[Bahdanau、Cho 与 Bengio，2014 年预印本](https://arxiv.org/abs/1409.0473)
 
 想多练一次神经元或梯度计算，可以按需翻阅 [Nielsen 全书配套实验](nielsen.zh-CN.md)。当你能解释第七篇最后四个答案的理由，就可以继续学[已有的 Transformer 系列](transformer.zh-CN.md)。
+
+## 读过 Nielsen 的三篇论文路线
+
+[在同一个句对上运行三个模型的数据流](https://wizstriver.github.io/how-it-runs/#transformer-reading-path)。第一组例子是两个源词 *I agree* 对应三个译词 *je suis d’accord*。播放器逐步显示参考前缀和 EOS。每个节点另有可改输入的数值实验。
+
+| 读哪一处 | 带着什么问题读 | 怎样验证自己读懂了 |
+| --- | --- | --- |
+| Sutskever 等，图 1、§2 式 1 | 为什么输出可以比输入长？如果改了首词，后面的概率还能照抄吗？ | 画出两个 LSTM 交接状态的箭头，沿分支把 EOS 也乘进去。核对用给定前缀打分和自行生成的区别。[Seq2Seq 原文](https://arxiv.org/pdf/1409.3215) · [条件概率链](https://wizstriver.github.io/how-it-runs/#before-transformer-translation?study=seq2seq-chain) |
+| Bahdanau 等，图 1、§3.1–3.2 | 双向编码器留下什么？只有正确译词时，谁告诉模型该看哪个源词？ | 逐项算出三个源位置的权重、上下文和预测损失，换一个参考译词，看同一个打分参数向哪边移动。[Bahdanau 原文](https://arxiv.org/pdf/1409.0473) · [从译词损失学对齐](https://wizstriver.github.io/how-it-runs/#before-transformer-alignment?study=bahdanau-credit) |
+| Vaswani 等，图 1、§3.2，再读 §3.1、§3.3–3.5 | Q、K、V 来自哪里？把未来词换掉，前面一行会跟着变吗？ | 写下每个头的矩阵形状，检查拼接后的输出。开关遮罩，比较一次计算所有位置与逐前缀重算。再到 §4 比路径、§5 看训练、§6 读指标。[Transformer 原文](https://arxiv.org/abs/1706.03762) · [双头遮罩实验](https://wizstriver.github.io/how-it-runs/#transformer-paper/attention-mask-probe) |
+
+**按需读。** 不清楚点积为何能打分时，读 Luong §3.1。在同样的源状态上换用 dot、general 或 concat，观察 softmax 后各位置占多少。读到 Add & Norm 时，用同一组输入对照原文的后归一化和 Harvard 示例的前归一化，再按需要补恒等捷径、逐特征的缩放与平移。[Luong 原文](https://aclanthology.org/D15-1166/) · [全局打分实验](https://wizstriver.github.io/how-it-runs/#before-transformer-alignment?study=luong-global) · [归一化顺序实验](https://wizstriver.github.io/how-it-runs/#transformer-paper/norm-order) · [Harvard 代码](https://nlp.seas.harvard.edu/annotated-transformer/#encoder-and-decoder-stacks)

@@ -33,6 +33,12 @@
 
 ![中文版前置实验。左侧列出 the cat 的四条匹配样本，右侧可更换名词或添加以 runs 结尾的样本。](docs/screenshots/zh-CN/before-transformer.webp)
 
+### 读完 Nielsen 后，怎样读原论文？
+
+跟着同一句翻译，先看编码器怎样交接一份定长状态，再看每写一个词怎样重新取用原文，最后拆开原版 Transformer 的编码器和解码器。可以换参考译词、换打分公式，或者替换未来词，带着算出的结果回到自己选的句子。[打开三篇论文的阅读路线](https://wizstriver.github.io/how-it-runs/#transformer-reading-path)
+
+![中文版论文路线，展示 Bahdanau 解码到当前步时可读取的两份原文笔记，以及这一步要预测的参考译词。](docs/screenshots/zh-CN/transformer-reading-path.webp)
+
 ## 从零理解 Transformer
 
 准备好追踪模型内部计算时，打开「从零理解 Transformer」，从《一句话怎样进入模型？》开始。每篇都可以改变一项输入，观察计算怎样变化。学到因果注意力时，试着选中第一个词元，先猜它能从几个其他位置读取信息，再走一步验证。[系列导读与各篇入口](docs/lessons/transformer.zh-CN.md)

@@ -98,6 +98,10 @@ The paper companion already supplied a question-and-return path. The map exposes
 | [How surprising were the reference tokens?](https://wizstriver.github.io/how-it-runs/#transformer-paper/perplexity) | [Which equal probability preserves the two observed chances?](https://wizstriver.github.io/how-it-runs/#transformer-paper/perplexity/mean-factor) | Replace two unequal positive probabilities by a repeated equal factor and verify the product. This also explains how BLEU combines its n-gram precisions. |
 | [What survives a dropped signal?](https://wizstriver.github.io/how-it-runs/#transformer-paper/dropout) | [How can the average stay at 0.9 while this pass keeps or drops the whole value?](https://wizstriver.github.io/how-it-runs/#transformer-paper/dropout/weighted-outcomes) | Compare one random mask with the average over all possible outcomes, weighted by probability. Keep that distinction when interpreting the retained activation. |
 
+## Connections between the papers
+
+[The shared-translation reading path](https://wizstriver.github.io/how-it-runs/#transformer-reading-path) connects Nielsen’s recurrence, gradients and output probabilities to translation. Its experiments cover fixed states and variable-length probability chains, bidirectional source annotations, gradients for additive alignment, Luong’s three global scorers and the effect of a causal mask on two heads. Return questions use the selected source and target position. [Questions, calculations and primary sources](lessons/before-transformer.md#a-three-paper-route-after-nielsen)
+
 ## Scope of the checks
 
 The network describes dependencies in the implemented examples. The coffee coordinates, miniature language models and book exercises use small inputs that can be checked in the browser. Reported results from the original paper retain their own datasets and evaluation settings. [Lesson design guide](lesson-design.md)

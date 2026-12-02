@@ -19,6 +19,11 @@ const scenes = [
     titles: ['What might come after “the cat”?', '“the cat” 后面可能接什么词？'],
   },
   {
+    route: 'transformer-reading-path', file: 'transformer-reading-path', height: 1080, step: 2,
+    titles: ['From Seq2Seq to the Transformer', '从 Seq2Seq 读到 Transformer'],
+    prepare: page => page.locator('.reading-stops button').nth(1).click(),
+  },
+  {
     route: 'transformer-attention', file: 'transformer-attention', height: 972, step: 4,
     titles: ['Which tokens can share information?', '哪些词元可以交换信息？'],
   },

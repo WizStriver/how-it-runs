@@ -98,6 +98,10 @@
 | [模型遇到实际词元时有多意外？](https://wizstriver.github.io/how-it-runs/#transformer-paper/perplexity) | [用什么相同的概率替换两步，仍能保留当前乘积？](https://wizstriver.github.io/how-it-runs/#transformer-paper/perplexity/mean-factor) | 用两个相等的因子替换不等的正概率，并验证乘积。BLEU 合并不同阶 n 元组精确率时也需要这一运算。 |
 | [丢掉一个信号后，什么还在？](https://wizstriver.github.io/how-it-runs/#transformer-paper/dropout) | [单次要么全保留要么全丢弃，平均怎么还能是 0.9？](https://wizstriver.github.io/how-it-runs/#transformer-paper/dropout/weighted-outcomes) | 把一次随机掩码的结果与所有可能结果按概率加权后的平均值对照，再解释保留的激活量。 |
 
+## 论文之间的衔接
+
+[三篇论文的同句对照](https://wizstriver.github.io/how-it-runs/#transformer-reading-path)把 Nielsen 中的循环记忆、梯度和输出概率接到序列翻译。定长状态与变长概率链、双向原文笔记、从译词损失训练加性打分、Luong 三种全局打分，以及遮罩开关下的双头输出，都有独立的双语实验。阅读路线的回程题按读者选中的源句和译文位置生成。[逐篇问题、验算与原文](lessons/before-transformer.zh-CN.md#读过-nielsen-的三篇论文路线)
+
 ## 验证范围
 
 这些依赖关系对应本仓库实际实现的例子。咖啡坐标、小型语言模型和原书实验均可用小输入在浏览器中逐步核算，论文报告的指标沿用作者各自的数据集和评测条件。[实验设计指南](lesson-design.zh-CN.md)

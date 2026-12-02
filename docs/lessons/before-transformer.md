@@ -41,3 +41,15 @@ The teaching models use fixed, inspectable numbers. The papers below show how re
 - How can a recurrent decoder consult different source positions at each step? [Bahdanau, Cho & Bengio, 2014 preprint](https://arxiv.org/abs/1409.0473)
 
 For more practice with a neuron or a gradient, pick a chapter in the [Nielsen book companion](nielsen.md). Once you can explain the four checks at the end of lesson 7, continue to the [existing Transformer series](transformer.md).
+
+## A three-paper route after Nielsen
+
+[Run the three data flows on one translation](https://wizstriver.github.io/how-it-runs/#transformer-reading-path). The first example pairs two source words, *I agree*, with three target words, *je suis d’accord*. Step through the reference prefix and EOS, then run a numerical experiment for the question that needs a closer look.
+
+| Where to read | Question to bring | What to work out |
+| --- | --- | --- |
+| Sutskever et al., Figure 1 and §2, Eq. 1 | Why can the output be longer than the input? Which probabilities change if the first target word changes? | Sketch the state passed between the two LSTMs. Multiply every conditional probability along one branch, including EOS. Compare reference scoring with generation. [Seq2Seq paper](https://arxiv.org/pdf/1409.3215) · [Conditional chain](https://wizstriver.github.io/how-it-runs/#before-transformer-translation?study=seq2seq-chain) |
+| Bahdanau et al., Figure 1 and §3.1–3.2 | What does the bidirectional encoder store? How can a reference translation teach an alignment scorer? | Work out three source weights, the context and the prediction loss. Change the target word and track one scoring parameter. [Bahdanau paper](https://arxiv.org/pdf/1409.0473) · [Train alignment](https://wizstriver.github.io/how-it-runs/#before-transformer-alignment?study=bahdanau-credit) |
+| Vaswani et al., Figure 1 and §3.2, then §3.1 and §3.3–3.5 | Where do Q, K and V come from? Does changing a future word change an earlier row? | Label the shapes through both heads and their concatenated output. Toggle the mask and compare batched positions with separately computed prefixes. Then use §4 for path length, §5 for training and §6 for evidence. [Transformer paper](https://arxiv.org/abs/1706.03762) · [Two-head mask experiment](https://wizstriver.github.io/how-it-runs/#transformer-paper/attention-mask-probe) |
+
+**Read as needed.** Luong §3.1 lets you test dot, general and concat on the same source states. At Add & Norm, compare the original post-norm sublayer and Harvard’s pre-norm example on one input, then trace the identity shortcut and per-feature scale and shift. [Luong paper](https://aclanthology.org/D15-1166/) · [Global scoring experiment](https://wizstriver.github.io/how-it-runs/#before-transformer-alignment?study=luong-global) · [Normalization order experiment](https://wizstriver.github.io/how-it-runs/#transformer-paper/norm-order) · [Harvard implementation](https://nlp.seas.harvard.edu/annotated-transformer/#encoder-and-decoder-stacks)

@@ -33,6 +33,12 @@ First time studying deep learning? Start with four sentences. Three end in *naps
 
 ![English prerequisite experiment. Four matching sentences follow the cat prompt. Controls let the reader change the noun or add examples ending in runs.](docs/screenshots/en/before-transformer.webp)
 
+### From Nielsen to the original papers
+
+Follow one translation from a fixed-size encoder state to a fresh context at each target word, then compare the encoder and decoder of the original Transformer. Try changing a reference word, a scoring rule or a future token. Each question opens a calculation and brings its result back to the sentence you chose. [Open the three-paper route](https://wizstriver.github.io/how-it-runs/#transformer-reading-path)
+
+![English paper reading path showing the two source annotations and the reference target available at one Bahdanau decoding step.](docs/screenshots/en/transformer-reading-path.webp)
+
 ## Transformer, step by step
 
 When you are ready to follow the model itself, open **Transformer, step by step** in the lesson catalog and start with *How does a sentence enter a model?* Each lesson lets you change one part of the calculation. In the attention lesson, select the first token and predict how many other positions can give it information. Step forward to check your answer. [Course guide and chapter routes](docs/lessons/transformer.md)
