@@ -1,6 +1,6 @@
 # How It Runs
 
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [Try the live experiments](https://wizstriver.github.io/how-it-runs/)
 
 [![CI](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml) · [MIT License](LICENSE)
 

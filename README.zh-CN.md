@@ -1,6 +1,6 @@
 # 原理现场 · How It Runs
 
-[English](README.md) · **简体中文**
+[English](README.md) · **简体中文** · [在线体验](https://wizstriver.github.io/how-it-runs/)
 
 [![持续集成](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml) · [MIT 许可证](LICENSE)
 
