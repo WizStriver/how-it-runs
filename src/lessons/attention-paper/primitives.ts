@@ -17,6 +17,9 @@ const options = (values: readonly string[]) => values.map(plain)
 const inputs = [[2, 1], [1, 2], [1, 1]]
 const keys = [[2, 1], [1, 2]]
 const values = [[8, 2], [0, 6]]
+const columns = [[1, 1], [2, 0]]
+const featureRows = [[2, 6], [6, 2], [5, 5]]
+const tokens = ['cat', 'ran']
 const slotNames: Pair[] = [['First slot', '第一格'], ['Second slot', '第二格']]
 const itemNames: Pair[] = [['Card A', '卡片 A'], ['Card B', '卡片 B']]
 const inputOptions = options(inputs.map(list))
@@ -60,7 +63,16 @@ const dotProduct: PaperNode = {
   intro: ['A query has two numbers. Each card carries a two-number key. Multiply numbers in matching slots, then add. This is the dot product used to score a key.',
     '查询有两格数，每张卡的键也有两格。把位置相同的数相乘，再把乘积相加。这个用于给键打分的运算叫点积。'],
   control: ['Query', '查询'], options: inputOptions,
-  needs: [{ id: 'vector', ask: ['Why does it matter which slot a number occupies?', '为什么必须分清一个数在哪一格？'] }],
+  needs: [{
+    id: 'vector', ask: ['Why does it matter which slot a number occupies?', '为什么必须分清一个数在哪一格？'],
+    choiceFor: choice => choice,
+    apply(choice) {
+      const x = inputs[choice]
+      const key = keys[0]
+      return [`For card A, the first query slot multiplies ${key[0]} and the second multiplies ${key[1]}. That gives ${multiplication(x, key)} = ${dot(x, key)}.`,
+        `对卡片 A，查询的第一格乘 ${key[0]}，第二格乘 ${key[1]}。因此得分是 ${multiplication(x, key)} = ${dot(x, key)}。`]
+    },
+  }],
   run(choice) {
     const query = inputs[choice]
     const scores = scoresFor(query)
@@ -114,7 +126,18 @@ const probability: PaperNode = {
   intro: ['Softmax gives each score a positive amount, then divides each amount by their total. A larger score gets a larger share, even if the original scores are negative.',
     'Softmax 先把每个分数换成正数，再分别除以总数。即使原始分数为负，分数较大的一项仍能分到较大份额。'],
   control: ['Scores for A and B', 'A、B 的分数'], options: scoreOptions,
-  needs: [{ id: 'share', ask: ['Once there are two positive amounts, how do I divide the whole between them?', '有两个正的数量后，怎样把总份额分给它们？'] }],
+  needs: [{
+    id: 'share', ask: ['Once there are two positive amounts, how do I divide the whole between them?', '有两个正的数量后，怎样把总份额分给它们？'],
+    choiceFor: choice => choice,
+    apply(choice) {
+      const scores = scoresFor(inputs[choice])
+      const amounts = scores.map(score => Math.exp(score - Math.max(...scores)))
+      const total = number(amounts[0] + amounts[1])
+      const [a, b] = probabilities(scores, 1).map(number)
+      return [`For scores ${list(scores)}, the positive amounts are about ${list(amounts)}. Divide each by their sum (about ${total}). A gets ${a}, B gets ${b}.`,
+        `分数 ${list(scores)} 换出的正数约为 ${list(amounts)}。两格分别除以总数（约 ${total}），A 分到 ${a}，B 分到 ${b}。`]
+    },
+  }],
   run(choice) {
     const scores = scoresFor(inputs[choice])
     const shifted = scores.map(x => x - Math.max(...scores))
@@ -147,7 +170,16 @@ const mix: PaperNode = {
   intro: ['Scores decide how much to read from each card. The cards also carry values, the actual numbers to be mixed. Here A stores [8, 2] and B stores [0, 6].',
     '分数决定每张卡要读多少，卡上的“值”才是混合的具体内容。这里 A 存 [8, 2]，B 存 [0, 6]。'],
   control: ['Scores for A and B', 'A、B 的分数'], options: scoreOptions,
-  needs: [{ id: 'probability', ask: ['How much weight does each of these two scores receive?', '这两个分数各自能分到多少权重？'] }],
+  needs: [{
+    id: 'probability', ask: ['How much weight does each of these two scores receive?', '这两个分数各自能分到多少权重？'],
+    choiceFor: choice => choice,
+    apply(choice) {
+      const scores = scoresFor(inputs[choice])
+      const [a, b] = probabilities(scores, 1).map(number)
+      return [`With scores ${list(scores)}, card A contributes about ${a} of ${list(values[0])}, and B contributes ${b} of ${list(values[1])}. Add those contributions slot by slot.`,
+        `分数为 ${list(scores)} 时，A 贡献约 ${a} 份 ${list(values[0])}，B 贡献约 ${b} 份 ${list(values[1])}。接下来就能按格相加。`]
+    },
+  }],
   run(choice) {
     const scores = scoresFor(inputs[choice])
     const weights = probabilities(scores, 1)
@@ -175,6 +207,12 @@ const mix: PaperNode = {
 }
 
 
+function lookupFor(choice: number) {
+  const id = choice === 1 ? 1 : 0
+  const table = [choice === 2 ? [2.5, 1] : [2, 1], [1, 2]]
+  return { id, table }
+}
+
 const lookup: PaperNode = {
   id: 'lookup', section: '§3.4',
   title: ['Where do a token’s first numbers come from?', '词元的第一组数从哪里来？'],
@@ -182,11 +220,17 @@ const lookup: PaperNode = {
     '词元是把文字切分后得到的一个单位，可以是一个词或词的一部分。词表给每个词元一个编号，把编号当行号去“嵌入表”里取一行数即可。'],
   control: ['Token and table', '词元与表格'],
   options: [['cat · initial table', 'cat · 初始表'], ['ran · initial table', 'ran · 初始表'], ['cat · after one update', 'cat · 一次更新后']],
-  needs: [{ id: 'vector', ask: ['What do I get when I read a row containing two numbers?', '读出一行两个数，得到的是什么？'] }],
+  needs: [{
+    id: 'vector', ask: ['What do I get when I read a row containing two numbers?', '读出一行两个数，得到的是什么？'],
+    choiceFor: choice => choice === 1 ? 1 : 0,
+    apply(choice) {
+      const { id, table } = lookupFor(choice)
+      return [`For “${tokens[id]}”, row ${id} returns the ordered vector ${list(table[id])}. The first feature is ${table[id][0]}, and the second is ${table[id][1]}.`,
+        `对于“${tokens[id]}”，第 ${id} 行交回有序向量 ${list(table[id])}。第一格特征是 ${table[id][0]}，第二格是 ${table[id][1]}。`]
+    },
+  }],
   run(choice) {
-    const tokens = ['cat', 'ran']
-    const id = choice === 1 ? 1 : 0
-    const table = [choice === 2 ? [2.5, 1] : [2, 1], [1, 2]]
+    const { id, table } = lookupFor(choice)
     return {
       frames: [
         frame(['Find the token ID', '查词元编号'], ['Use the same two-entry vocabulary in every example. An ID is an address, so its numerical size carries no feature strength.',
@@ -216,10 +260,18 @@ const affine: PaperNode = {
   intro: ['Each output slot has a recipe. Multiply the input slots by that recipe’s weights, add the products, then add an offset called a bias.',
     '每个输出格子各有一份配方。按配方里的权重分别乘两格输入，乘积相加，最后再加一个称作“偏置”的常数。'],
   control: ['Input vector', '输入向量'], options: inputOptions,
-  needs: [{ id: 'dot', ask: ['How does one recipe combine the matching input and weight slots into a single score?', '一份配方怎样把对应的输入格和权重格合成一个分数？'] }],
+  needs: [{
+    id: 'dot', ask: ['How does one recipe combine the matching input and weight slots into a single score?', '一份配方怎样把对应的输入格和权重格合成一个分数？'],
+    choiceFor: choice => choice,
+    apply(choice) {
+      const x = inputs[choice]
+      const column = columns[1]
+      return [`Apply the dot-product rule to this layer’s second recipe. Input ${list(x)} and column ${list(column)} give ${multiplication(x, column)} = ${dot(x, column)} before adding the bias.`,
+        `把点积用在本层的第二份配方上。输入 ${list(x)} 和权重列 ${list(column)} 算出 ${multiplication(x, column)} = ${dot(x, column)}，然后才加偏置。`]
+    },
+  }],
   run(choice) {
     const x = inputs[choice]
-    const columns = [[1, 1], [2, 0]]
     const bias = [-1, 1]
     const sums = columns.map(column => dot(x, column))
     const output = sums.map((s, i) => s + bias[i])
@@ -251,9 +303,16 @@ const spread: PaperNode = {
     '层归一化在一个词元内部比较各个特征。先取出一行两个特征值，找到它们的中心，再调整它们偏离中心的尺度。'],
   control: ['Feature row for one token', '一个词元的特征行'],
   options: options(['[2, 6]', '[6, 2]', '[5, 5]']),
-  needs: [{ id: 'vector', ask: ['Which two entries belong to the same feature row?', '同一个特征行里有哪两格数？'] }],
+  needs: [{
+    id: 'vector', ask: ['Which two entries belong to the same feature row?', '同一个特征行里有哪两格数？'],
+    apply(choice) {
+      const [a, b] = featureRows[choice]
+      return [`The features ${a} and ${b} are two slots of this one token. Its own center is (${a} + ${b}) ÷ 2 = ${(a + b) / 2}.`,
+        `${a} 和 ${b} 是同一个词元的两个特征格。这个词元自己的中心为 (${a} + ${b}) ÷ 2 = ${(a + b) / 2}。`]
+    },
+  }],
   run(choice) {
-    const x = [[2, 6], [6, 2], [5, 5]][choice]
+    const x = featureRows[choice]
     const mean = (x[0] + x[1]) / x.length
     const centered = x.map(v => v - mean)
     const variance = centered.reduce((total, v) => total + v * v, 0) / x.length

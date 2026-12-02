@@ -70,3 +70,30 @@ test('every available setting renders bilingual steps and distinct answers', () 
   }
 })
 
+test('taking a prerequisite result back applies the rule to the active parent input', () => {
+  const index = new Map(primitiveNodes.map(node => [node.id, node]))
+  for (const node of primitiveNodes) {
+    for (const edge of node.needs) {
+      const child = index.get(edge.id)!
+      assert.ok(child && edge.apply)
+      for (const choice of node.options.keys()) {
+        const preset = edge.choiceFor?.(choice) ?? 0
+        assert.ok(child.options[preset])
+        assert.ok(edge.apply(choice).every(answer => answer.length > 20 && /\d/.test(answer)))
+      }
+    }
+  }
+  const mix = index.get('mix')!.needs[0]
+  for (const [choice, scores] of ['[5, 4]', '[4, 5]', '[3, 3]'].entries()) {
+    const child = lab(mix.id, mix.choiceFor!(choice))
+    assert.equal(child.frames[0].rows[0].value, scores)
+    const receipt = mix.apply!(choice)
+    for (const text of receipt) {
+      assert.ok(text.includes(scores))
+      for (const w of child.frames.at(-1)!.rows) {
+        assert.ok(text.includes(String(Number(w.magnitude!.toFixed(2)))))
+      }
+    }
+  }
+})
+
