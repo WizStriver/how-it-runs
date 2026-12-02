@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { languageEdges, languageNodes } from './language'
 import { outcomeAt } from './language-sampling'
-import { foundationQuestions } from '../lessons/foundations/questions'
+import { foundationQuestions, foundationQuestionSets } from '../lessons/foundations/questions'
 import { basics } from '../lessons/foundations/first'
 import {
   historyLessons,
@@ -12,7 +12,7 @@ import {
   SEQ2SEQ_TARGET_CANDIDATES,
 } from '../lessons/foundations/history'
 import { outline as foundations, routeFor as foundationRoute } from '../lessons/foundations/catalog'
-import { transformerQuestions } from '../lessons/transformer/questions'
+import { transformerQuestions, transformerQuestionSets } from '../lessons/transformer/questions'
 import { defaultPrompts, forward } from '../lessons/transformer/model'
 import {
   outline as transformer,
@@ -20,6 +20,20 @@ import {
 } from '../lessons/transformer/outline'
 import { stories } from '../lessons/transformer/story'
 import type { LiveQuestion } from './types'
+import type { defineLessonQuestions } from './lesson-questions'
+
+function verifyLocations<C>(
+  set: ReturnType<typeof defineLessonQuestions<C>>,
+  length: number,
+  contextAt: (frame: number) => C,
+) {
+  const frames = Array.from({ length }, (_, i) => set.at(contextAt(i)))
+  for (const edge of set.edges) {
+    const first = frames.findIndex((questions) => questions.some((q) => q.id === edge.id))
+    assert.notEqual(first, -1, edge.id)
+    assert.equal(set.locate(edge.id, length, contextAt), first)
+  }
+}
 
 function verify(origin: string, seen: Set<string>, launched: LiveQuestion[]) {
   assert.ok(launched.length > 0, origin)
@@ -49,8 +63,13 @@ test('all seven foundation experiments expose the advertised questions for both 
       route = foundationRoute(slug)
     for (const k of ['min', 'initial', 'max'] as const) {
       const values = exp.controls.map((control) => control[k])
-      for (const [i] of exp.frames(values, (en) => en).entries())
-        verify(route, seen, foundationQuestions(slug, i, values))
+      const frames = exp.frames(values, (en) => en)
+      verifyLocations(foundationQuestionSets[slug], frames.length, (step) => ({
+        step,
+        params: values,
+        memoryPosition: 2,
+      }))
+      for (const [i] of frames.entries()) verify(route, seen, foundationQuestions(slug, i, values))
     }
     assert.deepEqual([...seen].sort(), languageEdges[route].map((e) => e.id).sort())
   }
@@ -63,25 +82,24 @@ test('eight Transformer lessons rebuild checks for the selected token, head, key
     for (const [index, example] of defaultPrompts.entries()) {
       const tokens = [...example],
         run = forward(tokens, index !== 1)
-      for (const [step] of stories[slug].steps.entries())
-        verify(
-          route,
-          seen,
-          transformerQuestions({
-            topic: slug,
-            run,
-            tokens,
-            step,
-            row: index,
-            head: index % 2,
-            keyIndex: 2 - index,
-            target: index + 1,
-            temperature: [0.25, 1, 2][index],
-            sampling: index !== 0,
-            draw: index * 0.45,
-            rate: index * 0.75,
-          }),
-        )
+      const contextAt = (step: number) => ({
+        topic: slug,
+        run,
+        tokens,
+        step,
+        row: index,
+        head: index % 2,
+        keyIndex: 2 - index,
+        target: index + 1,
+        temperature: [0.25, 1, 2][index],
+        sampling: index !== 0,
+        draw: index * 0.45,
+        rate: index * 0.75,
+      })
+      const frames = stories[slug].steps
+      verifyLocations(transformerQuestionSets[slug], frames.length, contextAt)
+      for (const [step] of frames.entries())
+        verify(route, seen, transformerQuestions(contextAt(step)))
     }
     assert.deepEqual([...seen].sort(), languageEdges[route].map((e) => e.id).sort())
   }

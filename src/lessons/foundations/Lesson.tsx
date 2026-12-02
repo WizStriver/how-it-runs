@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
 import { useLessonState } from '../../knowledge/useLessonState'
-import { foundationQuestions } from './questions'
+import { foundationQuestionSets } from './questions'
 import { useLanguage } from '../../i18n/Language'
 import { Playback, usePlayback } from '../../player/Playback'
 import { ExperimentFigure } from '../nielsen/Figure'
@@ -123,9 +123,10 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
     player.seek(player.index)
     setParams((p) => p.map((old, j) => (j === i ? v : old)))
   }
-  const questionsAt = (step: number) => foundationQuestions(slug, step, params, position)
+  const questions = foundationQuestionSets[slug]
+  const contextAt = (step: number) => ({step, params, memoryPosition: position})
   function locateConcept(id: string) {
-    const match = frames.findIndex((_, index) => questionsAt(index).some(q => q.id === id))
+    const match = questions.locate(id, frames.length, contextAt)
     if (match >= 0) player.seek(match)
   }
   const note = readingNotes[slug]
@@ -252,7 +253,7 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
             </button>
           ))}
         </nav>
-        <KnowledgeLinks origin={lesson.id} questions={questionsAt(player.index)} locate={locateConcept} />
+        <KnowledgeLinks origin={lesson.id} questions={questions.at(contextAt(player.index))} locate={locateConcept} />
         <section className="nn-challenge">
           <h2>{t('Predict, then check', '先预测，再核对')}</h2>
           <p>{t(...experiment.challenge)}</p>

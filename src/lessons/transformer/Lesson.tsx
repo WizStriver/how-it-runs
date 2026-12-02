@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
 import { useLessonState } from '../../knowledge/useLessonState'
-import { transformerQuestions } from './questions'
+import { transformerQuestionSets } from './questions'
 import { useLanguage } from '../../i18n/Language'
 import { Playback, usePlayback } from '../../player/Playback'
 import { Icon } from '../../ui/Icon'
@@ -53,11 +53,12 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
   const step = player.index,
     current = story.steps[step]
   const props = { run, tokens, step, row, head, keyIndex }
-  const questionsAt = (index: number) => transformerQuestions({
+  const questions = transformerQuestionSets[topic]
+  const contextAt = (index: number) => ({
     ...props, topic, step: index, temperature, sampling, draw, target, rate,
   })
   function locateConcept(id: string) {
-    const match = story.steps.findIndex((_, index) => questionsAt(index).some(q => q.id === id))
+    const match = questions.locate(id, story.steps.length, contextAt)
     if (match >= 0) player.seek(match)
   }
   const scenes = {
@@ -373,7 +374,7 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
             <ReadingNote topic={topic} />
           </aside>
         </div>
-        <KnowledgeLinks origin={lesson.id} questions={questionsAt(step)} locate={locateConcept} />
+        <KnowledgeLinks origin={lesson.id} questions={questions.at(contextAt(step))} locate={locateConcept} />
         <section className="tf-checkpoint">
           <div>
             <Icon name="target" />
