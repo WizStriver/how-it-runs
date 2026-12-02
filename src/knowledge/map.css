@@ -107,3 +107,7 @@
   .atlas-query input { font-size: .89rem; }
 }
 
+.atlas-branch li.has-study { border: 1px solid #c5d3c4; border-radius: 5px; background: #fff; }
+.atlas-branch li.has-study .atlas-connection { border: 0; border-bottom-right-radius: 0; border-bottom-left-radius: 0; }
+.atlas-study { display: inline-flex; gap: 5px; align-items: center; margin: 0 12px; padding: 6px 0 9px; color: var(--green); font-size: .77rem; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+@media(max-width:900px) { .atlas-study { min-height: 44px; } }

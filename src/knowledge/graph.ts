@@ -17,6 +17,15 @@ export type Neighbor = { entry: GraphEntry; relation: Relation; questions: Pair[
 export const firstMapEntry = 'lesson/vector-search'
 export const mapHref = (id: string) => '#knowledge-map/' + id
 
+/** Open the question inside its source experiment so its answer can be brought back. */
+export function studyHref(source: GraphEntry, target: GraphEntry, relation: Relation, questionCount: number) {
+  if (relation !== 'prerequisite' || target.kind !== 'concept' || questionCount !== 1) return null
+  const child = target.id.slice('concept/'.length)
+  if (source.kind === 'lesson') return source.href + '?study=' + child
+  if (source.href.startsWith('#transformer-paper/')) return source.href + '/' + child
+  return source.href + '?study=' + source.id.slice('concept/'.length) + '/' + child
+}
+
 /** A URL addresses the same node regardless of the interface language. */
 export function mapSelection(hash: string) {
   if (hash === '#knowledge-map' || hash === '#knowledge-map/') return firstMapEntry

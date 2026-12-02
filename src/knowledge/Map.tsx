@@ -3,7 +3,7 @@ import { useLanguage } from '../i18n/Language'
 import { Icon } from '../ui/Icon'
 import { graphEntries } from './library'
 import {
-  buildGraph, firstMapEntry, makeSearchIndex, mapHref, mapSelection, searchGraph,
+  buildGraph, firstMapEntry, makeSearchIndex, mapHref, mapSelection, searchGraph, studyHref,
   type GraphEntry, type Neighbor,
 } from './graph'
 import './map.css'
@@ -78,7 +78,7 @@ function FindEntry({ activeId, choose }: { activeId: string; choose: () => void 
   </section>
 }
 
-function Branch({ neighbors, incoming }: { neighbors: Neighbor[]; incoming?: boolean }) {
+function Branch({ center, neighbors, incoming }: { center: GraphEntry; neighbors: Neighbor[]; incoming?: boolean }) {
   const { locale, t } = useLanguage()
   const lang = locale === 'en' ? 0 : 1
   const [expanded, setExpanded] = useState(false)
@@ -91,14 +91,20 @@ function Branch({ neighbors, incoming }: { neighbors: Neighbor[]; incoming?: boo
   return <section className={'atlas-branch ' + (incoming ? 'atlas-incoming' : 'atlas-outgoing')} aria-label={heading}>
     <h3><span className="atlas-branch-symbol" aria-hidden="true">{incoming ? '↗' : '↙'}</span>{heading}
       <small>{neighbors.length}</small></h3>
-    <ul>{(expanded ? neighbors : neighbors.slice(0,3)).map(({entry,questions,relation}) =>
-      <li key={entry.id + relation}>
+    <ul>{(expanded ? neighbors : neighbors.slice(0,3)).map(({entry,questions,relation}) => {
+      const from = incoming ? entry : center
+      const to = incoming ? center : entry
+      const study = studyHref(from, to, relation, questions.length)
+      return <li className={study ? 'has-study' : undefined} key={entry.id + relation}>
         <a href={mapHref(entry.id)} className="atlas-connection">
           <small>{entry.group[lang]}{hasTopic && hasDependency && <> · {relation === 'topic' ? t('Topic','主题') : t('Dependency','依赖')}</>}</small>
           <strong>{entry.title[lang]}</strong>
           <span className="atlas-edge-questions">{questions.map(q => <span key={q[0]}>{q[lang]}</span>)}</span>
         </a>
-      </li>)}</ul>
+        {study && <a href={study} className="atlas-study" aria-label={t('Investigate this question: ', '带着这个问题做实验：') + questions[0][lang]}>
+          <Icon name="lab" size={14}/>{t('Investigate this question', '带着这题做实验')} →
+        </a>}
+      </li>})}</ul>
     {neighbors.length > 3 && <button type="button" className="atlas-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
       {expanded ? t('Show fewer connections','收起更多连接') : t(`Show ${neighbors.length-3} more`, `再看 ${neighbors.length-3} 个`)}
       <Icon name="down" size={14} /></button>}
@@ -164,8 +170,8 @@ export default function KnowledgeMap() {
         <a href={entry.href} className="atlas-open">{entry.kind==='lesson' ? t('Open lesson','打开实验') : t('Run this experiment','动手验证')} <Icon name="arrow" size={16}/></a>
         <ShareMapLink entry={entry}/>
       </article>
-      <Branch key={id+'/needs'} neighbors={outgoing}/>
-      <Branch key={id+'/uses'} neighbors={incoming} incoming/>
+      <Branch key={id+'/needs'} center={entry} neighbors={outgoing}/>
+      <Branch key={id+'/uses'} center={entry} neighbors={incoming} incoming/>
     </div> : <section className="atlas-missing">
       <h2 ref={heading} tabIndex={-1}>{t('This map entry could not be found','找不到这个图谱节点')}</h2>
       <a href={mapHref(firstMapEntry)}>{t('Explore vector search','从向量检索开始浏览')} →</a>

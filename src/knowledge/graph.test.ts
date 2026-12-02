@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildGraph, firstMapEntry, makeSearchIndex, mapHref, mapSelection, searchGraph, type GraphEntry } from './graph'
+import { buildGraph, firstMapEntry, makeSearchIndex, mapHref, mapSelection, searchGraph, studyHref, type GraphEntry } from './graph'
 
 const translation: GraphEntry = {
   id: 'lesson/translation', title: ['Translate a word', '翻译一个词'], summary: ['Softmax produces positive shares.', 'Softmax 算出正的份额。'],
@@ -43,3 +43,10 @@ test('map addresses survive reload, and searches work in both languages and acro
   assert.equal(searchGraph(index,'softmax  份额')[0].id,translation.id)
 })
 
+test('each actionable edge launches the experiment with its starting question', () => {
+  assert.equal(studyHref(translation,mix,'prerequisite',1),'#translation?study=weighted-mix')
+  assert.equal(studyHref({...mix,id:'concept/h',href:'#concept/h'},mix,'prerequisite',1),'#concept/h?study=h/weighted-mix')
+  assert.equal(studyHref({...mix,href:'#transformer-paper/h'},mix,'prerequisite',1),'#transformer-paper/h/weighted-mix')
+  assert.equal(studyHref(translation,mix,'prerequisite',2),null)
+  assert.equal(studyHref(paper,translation,'topic',1),null)
+})
