@@ -1,25 +1,25 @@
 import { expect, test } from '@playwright/test'
 
-test('the theme follows the device until the reader chooses one', async ({ page, context }) => {
+test('new readers start in light mode and a manual theme persists across sessions and tabs', async ({ page, context }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/#vector-search')
   const root = page.locator('html')
   const toggle = page.locator('.theme-toggle')
-  await expect(root).toHaveCSS('color-scheme', 'dark')
-  await expect(toggle).toHaveAccessibleName('Switch to light theme')
-  const sun = await toggle.innerHTML()
+  await expect(root).toHaveCSS('color-scheme', 'light')
+  await expect(toggle).toHaveAccessibleName('Switch to dark theme')
+  const moon = await toggle.innerHTML()
   await expect(toggle).toHaveText('')
   await expect(toggle.locator('svg')).toBeVisible()
 
   await page.emulateMedia({ colorScheme: 'light' })
   await expect(toggle).toHaveAccessibleName('Switch to dark theme')
-  expect(await toggle.innerHTML()).not.toBe(sun)
   await page.getByLabel('Next step').click()
   const progress = page.getByLabel('Playback position')
   const step = await progress.inputValue()
   await toggle.press('Enter')
   await expect(root).toHaveCSS('color-scheme', 'dark')
   await expect(page.locator('.topbar')).toHaveCSS('background-color', 'rgb(25, 36, 31)')
+  expect(await toggle.innerHTML()).not.toBe(moon)
   await expect(progress).toHaveValue(step)
   await expect(toggle).toBeFocused()
   await page.getByRole('button', { name: '简体中文', exact: true }).click()
@@ -42,13 +42,14 @@ test('the theme follows the device until the reader chooses one', async ({ page,
   await toggle.press('Space')
   await expect(toggle).toHaveAccessibleName('切换到夜间主题')
   await expect(secondTab.locator('html')).toHaveCSS('color-scheme', 'light')
+  await page.emulateMedia({ colorScheme: 'dark' })
   await page.reload()
   await expect(root).toHaveCSS('color-scheme', 'light')
 })
 
 test('the icon stays reachable on a small touch screen with storage disabled', async ({ browser }) => {
   const context = await browser.newContext({
-    viewport: { width: 320, height: 700 }, hasTouch: true, colorScheme: 'light',
+    viewport: { width: 320, height: 700 }, hasTouch: true, colorScheme: 'dark',
   })
   await context.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage disabled') } })

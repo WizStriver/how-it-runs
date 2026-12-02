@@ -10,7 +10,7 @@ const scenes = [
     titles: ['How does a vector database find similar items?', '向量数据库怎样找到相似内容？'],
   },
   {
-    route: 'knowledge-map/concept/encoder-to-index', file: 'knowledge-map', height: 990, colorScheme: 'dark',
+    route: 'knowledge-map/concept/encoder-to-index', file: 'knowledge-map', height: 990,
     titles: ['Knowledge map', '知识图谱'],
     prepare: page => expect(page.locator('.atlas-focus h2')).toBeVisible(),
   },
@@ -54,11 +54,10 @@ try {
     const expected = scenes.map(pathFor)
     const links = Array.from(readme.matchAll(/^!\[[^\]]*\]\(([^)]+)\)/gm), (match) => match[1])
     assert.deepEqual(links, expected, `Screenshot paths in the ${locale} README`)
-    const context = await browser.newContext({ reducedMotion: 'reduce', deviceScaleFactor: 1 })
+    const context = await browser.newContext({ colorScheme: 'light', reducedMotion: 'reduce', deviceScaleFactor: 1 })
     const page = await context.newPage()
     const cdp = await context.newCDPSession(page)
     for (const [index, scene] of capture.entries()) {
-      await page.emulateMedia({ colorScheme: scene.colorScheme ?? 'light' })
       await page.setViewportSize({ width: 1440, height: scene.height })
       await page.goto(origin + '#' + scene.route)
       if (locale === 'zh-CN' && index === 0) {
@@ -66,6 +65,7 @@ try {
       }
       await expect(page.locator('html')).toHaveAttribute('lang', locale)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(scene.titles[languageIndex])
+      await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
       await scene.prepare?.(page)
       if (scene.step) {
         const progress = page.getByRole('slider', { name: locale === 'en' ? 'Playback position' : '动画进度' })
