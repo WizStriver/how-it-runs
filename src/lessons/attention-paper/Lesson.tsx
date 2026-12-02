@@ -98,6 +98,7 @@ export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
       <header className="paper-header">
         <p>{t('Transformer, step by step','从零理解 Transformer')} <span>/</span> {t('Paper companion','论文研读')}</p>
         <h1>{lesson.title}</h1>
+        {start && <a className="paper-reading-link" href="#transformer-reading-path">{t('Read Seq2Seq and Bahdanau before this paper','从 Seq2Seq 和 Bahdanau 追到这篇论文')} →</a>}
         {start && <p className="paper-lead">{lesson.summary}</p>}
       </header>
       <section className="paper-work" aria-labelledby="paper-question">
@@ -155,6 +156,7 @@ export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
         {['ffn-postnorm', 'norm-order', 'norm-affine', 'norm-shortcut', 'norm'].includes(node.id) && <a href={normalizationSources.paper} target="_blank" rel="noreferrer">{t('Original Add & Norm · §3.1', '原论文 Add & Norm · §3.1')} ↗</a>}
         {['ffn-postnorm', 'norm-order'].includes(node.id) && <a href={normalizationSources.annotated} target="_blank" rel="noreferrer">{t('Harvard · SublayerConnection code', 'Harvard · SublayerConnection 源码')} ↗</a>}
         {['norm-affine', 'norm', 'spread'].includes(node.id) && <a href={normalizationSources.norm} target="_blank" rel="noreferrer">{t('Ba et al. · Layer Normalization', 'Ba 等 · 层归一化论文')} ↗</a>}
+        {node.id === 'norm-shortcut' && <a href="https://arxiv.org/abs/1512.03385" target="_blank" rel="noreferrer">{t('He et al. · Identity shortcuts, §3.1–3.2','何恺明等 · 恒等捷径 §3.1–3.2')} ↗</a>}
         <a href={paperPdf} target="_blank" rel="noreferrer">arXiv v7 ↗</a><a href={proceedings} target="_blank" rel="noreferrer">NeurIPS 2017 ↗</a>
       </footer>
     </article>

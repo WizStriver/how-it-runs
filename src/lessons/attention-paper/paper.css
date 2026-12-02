@@ -94,3 +94,4 @@
   .paper-layout .playback .play, .paper-layout .playback .speed,
   .paper-layout .journey-track button, .paper-layout .journey-switch button { min-height: 44px; }
 }
+.paper-reading-link { display: inline-block; margin: 6px 0 10px; font-size: .9rem; font-weight: 650; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }

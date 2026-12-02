@@ -212,3 +212,4 @@
 .fd-book .nn-matrix th[scope='row'] {
   text-align: end;
 }
+.fd-paper-path a { display: inline-block; margin: 6px 0 10px; font-size: .9rem; font-weight: 650; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
