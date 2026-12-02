@@ -3,6 +3,7 @@ import { experimentNodes } from './experiments'
 import { primitiveNodes } from './primitives'
 import { phase } from './phase'
 import { interpretation } from './interpretation'
+import { describe, journeyQuestions } from './journey-scenes'
 import { traceJourney, sourcePhrases } from './journey-model'
 import type { Pair, PaperNode } from './types'
 
@@ -14,13 +15,11 @@ export const translation: PaperNode = {
   intro: p('The French prefix is already “encre” (ink). Change one word in the English source and trace the next French word through the encoder and decoder.',
     '假设法语译文已经写出了 encre（墨水）。换掉英语原句中的一个词，沿着编码器和解码器，追踪下一个法语词从哪里来。'),
   control: p('English source', '英语原句'), options: [p('red ink','red ink（红墨水）'),p('blue ink','blue ink（蓝墨水）')],
-  needs: [
-    {id: 'architecture', ask: p('How does the next prediction use the word just written?', '下一次预测怎样用到刚写出的词？')},
-    {id: 'lookup', ask: p('How does a word select one row of numbers?', '一个词怎样选中一行数字？')},
-    {id: 'dot', ask: p('How can two rows be compared coordinate by coordinate?', '怎样逐个坐标比较两行数？')},
-    {id: 'mix', ask: p('How does a head turn two input rows into a single answer?', '一个头怎样把输入的两行合成一个回答？')},
-    {id: 'probability', ask: p('How do two raw scores become probabilities?', '两个原始分数怎样变成概率？')},
-  ],
+  needs: journeyQuestions.map((question, fromFrame) => ({
+    ...question, fromFrame,
+    choiceFor: () => question.id === 'architecture' ? 1 : 0,
+    apply: (choice: number) => describe(traceJourney(choice === 1 ? 1 : 0), en => en)[fromFrame].application,
+  })),
   run(choice) {
     const data = traceJourney(choice === 1 ? 1 : 0)
     const percent = (100 * data.chances[data.winner]).toFixed(1) + '%'

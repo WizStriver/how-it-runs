@@ -27,6 +27,6 @@ export type PaperNode = {
   control: Pair
   options: Pair[]
   run: (choice: number) => Run
-  needs: { id: string; ask: Pair; choiceFor?: (parentChoice: number) => number; apply?: (parentChoice: number) => Pair }[]
+  needs: { id: string; ask: Pair; fromFrame?: number; choiceFor?: (parentChoice: number) => number; apply?: (parentChoice: number) => Pair }[]
 }
 

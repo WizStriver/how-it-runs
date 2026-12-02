@@ -36,6 +36,7 @@ export function trailFromPath(hash: string, nodes: NodeIndex): Trail {
     if (parent && !edge) break
     const next = visit(id, edge?.ask)
     if (parent && edge) {
+      parent.frame = edge.fromFrame ?? 0
       next.choice = edge.choiceFor?.(parent.choice) ?? 0
       next.application = edge.apply?.(parent.choice)
     }

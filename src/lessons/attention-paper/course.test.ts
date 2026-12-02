@@ -31,7 +31,8 @@ test('every preset has a bilingual prediction, legible steps and a valid result'
     assert.ok(node.options.length >= 2, node.id)
     for (const [index,option] of node.options.entries()) {
       const run = node.run(index)
-      ;[option, node.title, node.intro, node.control, run.question, run.reason, ...run.answers].forEach(bilingual)
+      const copy = [option, node.title, node.intro, node.control, run.question, run.reason, ...run.answers]
+      copy.forEach(bilingual)
       assert.ok(run.frames.length > 0 && run.answers.length >= 2)
       for (const lang of [0,1]) {
         assert.equal(new Set(run.answers.map(a => a[lang])).size, run.answers.length, node.id + ' duplicate choices')
@@ -61,7 +62,8 @@ test('every preset has a bilingual prediction, legible steps and a valid result'
         const target = nodes.get(edge.id)!
         const choice = edge.choiceFor?.(index) ?? 0
         assert.ok(target.options[choice], node.id + ' → ' + edge.id)
-        if (edge.apply) bilingual(edge.apply(index))
+        assert.ok(edge.apply, node.id + ' → ' + edge.id + ' missing return explanation')
+        bilingual(edge.apply(index))
       }
     }
   }

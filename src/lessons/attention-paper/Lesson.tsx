@@ -5,6 +5,7 @@ import { Icon } from '../../ui/Icon'
 import type { LessonInfo } from '../registry'
 import { chapters, nodes, paperPdf, proceedings } from './course'
 import Journey from './Journey'
+import { ExperimentFigure } from './ExperimentFigure'
 import { descend, opening, pathFor, takeEvidenceBack, trailFromPath, visit, type Trail, type Visit } from './notebook'
 import type { Frame, Pair } from './types'
 import './paper.css'
@@ -19,11 +20,12 @@ function readTrail(): Trail {
   return fromUrl
 }
 
-function Trace({ frame, lang }: { frame: Frame; lang: 0 | 1 }) {
+function Trace({ frame, lang, visit }: { frame: Frame; lang: 0 | 1; visit: Visit }) {
   const map = frame.heatmap
   return <div className="paper-trace-content">
     <h3>{frame.title[lang]}</h3>
     <p>{frame.detail[lang]}</p>
+    <ExperimentFigure id={visit.id} choice={visit.choice} step={visit.frame}/>
     {frame.dials && <div className="paper-dials">{frame.dials.map(dial =>
       <figure key={dial.label[0]}><div className="paper-dial" aria-hidden="true">
         <i style={{ transform: 'rotate(' + -dial.radians + 'rad)' }} /></div>
@@ -80,7 +82,7 @@ export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
     })
   }
   function explore(id: string, ask: Pair, application?: Pair) {
-    const edge = node.needs.find(need => need.id === id)
+    const edge = node.needs.find(need => need.id === id && need.ask[0] === ask[0])
     if (edge) go(descend(live.current, id, ask, application ?? edge.apply?.(current.choice), edge.choiceFor?.(current.choice)))
   }
   useEffect(() => {
@@ -138,7 +140,7 @@ export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
           </label>
           <div className="paper-trace">
             <div className="paper-film">{run.frames.map((frame,i) => <button key={i} aria-current={current.frame === i ? 'step' : undefined} aria-label={frame.title[l]} title={frame.title[l]} onClick={() => player.seek(i)}>{i+1}</button>)}</div>
-            <Trace frame={run.frames[current.frame] ?? run.frames[0]} lang={l}/>
+            <Trace frame={run.frames[current.frame] ?? run.frames[0]} lang={l} visit={current}/>
             <Playback player={player}/>
           </div>
         </>}
