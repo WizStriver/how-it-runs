@@ -6,6 +6,13 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import { useLanguage } from '../../i18n/Language'
 import { usePlayback } from '../../player/Playback'
 import { Icon } from '../../ui/Icon'
+import {
+  courseName,
+  paperReadings,
+  transformerSections,
+  transformerSeriesCount,
+} from '../transformer/outline'
+import { TransformerSeriesSelect } from '../transformer/SeriesNav'
 import type { LessonInfo } from '../registry'
 import { chapters, nodes as localNodes, paperPdf, proceedings } from './course'
 import { descend, opening, pathFor, takeEvidenceBack, trailFromPath, visit, type NodeIndex, type Trail, type Visit } from './notebook'
@@ -83,7 +90,10 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
   }
   return <main className="paper-layout">
     <aside className="paper-side">
-      <a href="#transformer-architectures" className="paper-series">← {t('Transformer, step by step','从零理解 Transformer')}</a>
+      <div className="paper-series-nav">
+        <a href="#transformer-tokens" className="paper-series"><Icon name="book" size={14}/>{courseName[locale]}</a>
+        <TransformerSeriesSelect currentValue="paper" className="paper-series-select" />
+      </div>
       <nav aria-label={t('Paper reading path','论文学习路线')}>
         {chapters.map((part,i) => <a key={part.id} href={pathFor([visit(part.id)])}
           aria-current={trail[0].id === part.id ? 'step' : undefined}
@@ -94,9 +104,17 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
     </aside>
     <article className="paper-main">
       <header className="paper-header">
-        <p>{t('Transformer, step by step','从零理解 Transformer')} <span>/</span> {t('Paper companion','论文研读')}</p>
+        <p className="tf-crumb">
+          <Icon name="book" size={16}/>
+          {courseName[locale]}
+          <i/> {transformerSections.paper.name[locale]} ·{' '}
+          {t(
+            `Part ${transformerSeriesCount} of ${transformerSeriesCount}`,
+            `第 ${transformerSeriesCount} 篇，共 ${transformerSeriesCount} 篇`,
+          )}
+        </p>
         <h1>{lesson.title}</h1>
-        {start && <a className="paper-reading-link" href="#transformer-reading-path">{t('Read Seq2Seq and Bahdanau before this paper','从 Seq2Seq 和 Bahdanau 追到这篇论文')} →</a>}
+        {start && <a className="paper-reading-link" href={'#' + paperReadings[0].id}>{t('Read Seq2Seq and Bahdanau before this paper','从 Seq2Seq 和 Bahdanau 追到这篇论文')} →</a>}
         {start && <p className="paper-lead">{lesson.summary}</p>}
       </header>
       <section className="paper-work" aria-labelledby="paper-question">

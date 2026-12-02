@@ -19,9 +19,17 @@ test('the catalog opens a complete bilingual series with reversible steps and wo
   await expect(series.locator('a[href="#transformer-reading-path"]')).toBeVisible()
   await expect(series.locator('a[href="#transformer-paper"]')).toBeVisible()
   await page.locator('[data-series="transformer"] a').first().click()
+  await expect(page.locator('.tf-outline .tf-nav-section')).toHaveText([
+    'Core lessons',
+    'Paper readings',
+  ])
+  await expect(page.locator('.tf-outline a')).toHaveCount(outline.length + 2)
   await page.getByLabel('Example sentence').selectOption('the dog ran')
   for (const [i, chapter] of outline.entries()) {
     await expect(page).toHaveURL(new RegExp('#' + routeFor(chapter.slug) + '$'))
+    await expect(page.locator('.tf-crumb')).toContainText(
+      `Core lessons · Part ${i + 1} of ${outline.length + 2}`,
+    )
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       chapter.title.en,
     )
@@ -45,12 +53,22 @@ test('the catalog opens a complete bilingual series with reversible steps and wo
       chapter.title['zh-CN'],
     )
     await expect(page.getByLabel('动画进度')).toHaveValue(before)
+    await expect(page.locator('.tf-outline .tf-nav-section')).toHaveText([
+      '核心课程',
+      '论文研读',
+    ])
+    await expect(page.locator('.tf-crumb')).toContainText(
+      `核心课程 · 第 ${i + 1} 篇，共 ${outline.length + 2} 篇`,
+    )
     await page.locator('.tf-checkpoint summary').click()
     await expect(page.locator('.tf-checkpoint details p')).toBeVisible()
     await page.getByRole('button', { name: 'English', exact: true }).click()
     if (i < outline.length - 1)
       await page.getByRole('link', { name: /Next lesson/ }).click()
   }
+  await expect(
+    page.locator('.tf-chapter-links a:last-child'),
+  ).toHaveAttribute('href', '#transformer-reading-path')
   await page.goBack()
   await expect(page).toHaveURL(/#transformer-learning$/)
   expect(errors).toEqual([])
@@ -140,4 +158,20 @@ test('mobile series selector, playback and architecture paths work with reduced 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   )
+  const mobileSelect = page.getByRole('combobox', {
+    name: 'Choose a series chapter',
+  })
+  await expect(mobileSelect.locator('option')).toHaveCount(outline.length + 2)
+  await mobileSelect.selectOption('reading-path')
+  await expect(page).toHaveURL(/#transformer-reading-path$/)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  )
+  await page
+    .getByRole('combobox', { name: 'Choose a series chapter' })
+    .selectOption('paper')
+  await expect(page).toHaveURL(/#transformer-paper$/)
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320)
 })

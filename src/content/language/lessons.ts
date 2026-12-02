@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 import type { RegisteredLesson } from '../../lessons/definition'
 import { outline as foundations, courseName as foundationsName, routeFor as foundationRoute } from '../../lessons/foundations/catalog'
-import { outline, routeFor, transformerSeries } from '../../lessons/transformer/outline'
+import { outline, routeFor, transformerSections, transformerSeries } from '../../lessons/transformer/outline'
 import type { Locale } from '../../i18n/locale'
 
 const TransformerView = lazy(() => import('../../lessons/transformer/Lesson'))
@@ -46,6 +46,7 @@ export const lessons: RegisteredLesson[] = [
     return {
       id: routeFor(chapter.slug),
       series: transformerSeries,
+      section: transformerSections.core,
       copy: { en: description('en'), 'zh-CN': description('zh-CN') },
       View: TransformerView,
     }

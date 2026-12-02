@@ -6,6 +6,7 @@ const BookView = lazy(() => import('../../lessons/nielsen/Lesson'))
 
 const nielsenSeries = {
   id: 'nielsen', name: bookName,
+  collapsibleSections: true,
   description: {
     en: 'Read Michael Nielsen’s book with experiments on training, gradients and convolution.',
     'zh-CN': '配合 Michael Nielsen 原书，用实验理解训练、梯度和卷积。',
@@ -26,10 +27,13 @@ export const lessons: RegisteredLesson[] = [
         summary: unit.intro[i],
       }
     }
+    const en = copy(0)
+    const zh = copy(1)
     return {
       id: bookRoute(unit.slug),
       series: nielsenSeries,
-      copy: { en: copy(0), 'zh-CN': copy(1) },
+      section: { id: 'chapter-' + unit.chapter, name: { en: en.topic, 'zh-CN': zh.topic } },
+      copy: { en, 'zh-CN': zh },
       View: BookView,
     }
   }),

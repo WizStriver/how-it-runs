@@ -36,7 +36,7 @@
   border: 1px solid var(--control-line);
   border-radius: 6px;
 }
-.catalog-tools, .catalog-series summary small, .catalog-copy small, .catalog-copy > span {
+.catalog-tools, .catalog-topic-heading small, .catalog-section-heading small, .catalog-copy small, .catalog-copy > span {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.45;
@@ -46,21 +46,51 @@
 .catalog-results {
   min-height: 0;
   overflow-y: auto;
+  scroll-padding-block: 48px 5px;
   overscroll-behavior: contain;
   padding: 0 16px 10px;
 }
-.catalog-series + .catalog-series, .catalog-series:first-of-type { border-top: 1px solid var(--line); }
-.catalog-series summary {
+.catalog-series + .catalog-series { border-top: 1px solid var(--line); }
+.catalog-topic-heading {
   display: grid;
   grid-template-columns: 16px 1fr auto;
   gap: 4px 8px;
   align-items: center;
   list-style: none;
   padding: 13px 6px;
-  cursor: pointer;
+  margin: 0;
+  font-size: 1rem;
 }
+.catalog-series summary { cursor: pointer; list-style: none; }
 .catalog-series summary::-webkit-details-marker { display: none; }
-.catalog-series[open] > summary > svg { transform: rotate(90deg); }
+.catalog-series details[open] > summary > svg, .catalog-series[open] > summary > svg { transform: rotate(90deg); }
+.catalog-topic-heading .catalog-series-name { grid-column: 2; }
+.catalog-topic-heading small, .catalog-section-heading small { white-space: nowrap; font-weight: 400; }
+.catalog-lessons { margin: 0 0 8px 20px; }
+.catalog-section { margin: 0 0 5px 20px; }
+.catalog-section .catalog-lessons { margin-left: 12px; }
+.catalog-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  margin: 0;
+  padding: 6px 8px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border-radius: 4px;
+  font-size: .88rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.catalog-section-heading > span { flex: 1; }
+.catalog-section-heading svg { flex-shrink: 0; }
+.catalog-section[open] > summary, h4.catalog-section-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
 .catalog-series-name { font-weight: 700; color: var(--green); }
 .catalog-series-description {
   grid-column: 2 / -1;
@@ -76,6 +106,7 @@
   padding: 9px 8px;
   border-radius: 5px;
 }
+.catalog-lessons .catalog-item { align-items: baseline; }
 .catalog-item:hover, .catalog-series summary:hover { background: var(--surface-hover); }
 .catalog-item:focus-visible, .catalog-series summary:focus-visible { outline-offset: -3px; }
 .catalog-copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
@@ -95,5 +126,8 @@
   .catalog { width: calc(100% - 20px); max-height: calc(100dvh - 24px); }
   .catalog-head { padding: 8px 14px; }
   .catalog-results { padding: 0 8px 8px; }
-  .catalog-series summary { padding: 10px 7px; }
+  .catalog-topic-heading { padding: 10px 7px; }
+  .catalog-lessons, .catalog-section { margin-left: 12px; }
+  .catalog-section .catalog-lessons { margin-left: 6px; }
+  .catalog-section-heading { min-height: 44px; }
 }

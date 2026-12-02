@@ -3,6 +3,15 @@ import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
 import { useLessonState } from '../../knowledge/useLessonState'
 import { Playback, usePlayback } from '../../player/Playback'
 import { Icon } from '../../ui/Icon'
+import {
+  courseName,
+  outline,
+  paperReadings,
+  routeFor,
+  transformerSections,
+  transformerSeriesCount,
+} from '../transformer/outline'
+import { TransformerMobileOutline, TransformerOutline } from '../transformer/SeriesNav'
 import type { LessonInfo } from '../registry'
 import {
   papers,
@@ -51,16 +60,30 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
     setStop(i)
   }
   const reference = [...target, 'EOS']
+  const lastCore = outline[outline.length - 1]
   return (
-    <main className="reading-path">
-      <header className="reading-intro">
-        <p>
+    <div className="tf-layout">
+      <TransformerOutline currentId={readingId} />
+      <main className="reading-path">
+        <TransformerMobileOutline currentValue="reading-path" />
+        <div className="tf-crumb">
           <Icon name="book" size={16} />
-          {t('Before the Transformer', '读 Transformer 之前')}
+          {courseName[locale]}
+          <i /> {transformerSections.paper.name[locale]} ·{' '}
+          {t(
+            `Part ${outline.length + 1} of ${transformerSeriesCount}`,
+            `第 ${outline.length + 1} 篇，共 ${transformerSeriesCount} 篇`,
+          )}
+        </div>
+        <header className="reading-intro">
+          <h1>{lesson.title}</h1>
+          <p>{lesson.summary}</p>
+        </header>
+        <p className="reading-prereq">
+          <a href="#before-transformer-examples">
+            {t('New to sequence models? Start with word counts', '第一次接触序列模型？从词频开始补基础')} →
+          </a>
         </p>
-        <h1>{lesson.title}</h1>
-        <p>{lesson.summary}</p>
-      </header>
       <nav className="reading-stops" aria-label={t('Choose a paper', '选择论文')}>
         {stops.map((s, i) => (
           <button
@@ -296,8 +319,8 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
         </section>
       )}
       <footer className="reading-foot">
-        <a href="#before-transformer-examples">
-          ← {t('Start with word counts', '从词频开始补基础')}
+        <a href={'#' + routeFor(lastCore.slug)}>
+          ← {t('Previous lesson', '上一篇')} · {lastCore.short[locale]}
         </a>
         {stop < 2 ? (
           <button
@@ -310,9 +333,12 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
             {t('Continue to', '继续读')} {stops[stop + 1].label} →
           </button>
         ) : (
-          <a href="#transformer-paper">{t('Open the paper companion', '打开原论文研读')} →</a>
+          <a href={'#' + paperReadings[1].id}>
+            {t('Next lesson', '下一篇')} · {paperReadings[1].short[locale]} →
+          </a>
         )}
       </footer>
-    </main>
+      </main>
+    </div>
   )
 }

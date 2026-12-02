@@ -13,6 +13,8 @@
 
 `lessons.ts` 导出数值型 `order` 和名为 `lessons` 的 `RegisteredLesson[]`。课程视图通过 `lazy(() => import(...))` 加载。相同顺序的包按目录名排序。只提供知识点的包仅需一个入口文件。移动知识点时，保留 ID 和公开路由即可保留链接。已有学习记录还依赖预设编号和帧号，调整课程内容时应保留其含义。[向量内容包](../src/content/vector/pack.ts) · [课程清单](../src/content/vector/lessons.ts) · [知识点模型](../src/knowledge/model.ts)
 
+单篇实验使用双语 `topic` 作为目录标题，读者可以直接打开文章。多篇实验归入同一主题时，共用 `series.id` 和双语名称。系列内需要再分组时，填写含稳定 ID 与双语名称的 `section`。书籍目录可以设置 `series.collapsibleSections` 让读者按章展开。目录自动统计篇数，组内沿用注册顺序。[Nielsen 课程清单](../src/content/nielsen/lessons.ts)
+
 ## 把课程接到另一个学科
 
 假设线性查找已检查三个元素中的一个或两个。分数实验 `share` 位于另一个主题，扫描课程可以直接复用它。

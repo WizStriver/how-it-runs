@@ -13,6 +13,8 @@
 
 `lessons.ts` exports a numeric `order` and a `RegisteredLesson[]` named `lessons`. Keep the lesson view behind `lazy(() => import(...))`. Ties between packs sort by directory name. A pack with only concepts needs one entry file. Moving an existing node between packs preserves links and history when its ID and public route stay the same. Preserve the meaning of existing input choices and frame numbers used by saved visits. [Vector pack](../src/content/vector/pack.ts) · [Lesson manifest](../src/content/vector/lessons.ts) · [Concept model](../src/knowledge/model.ts)
 
+A lesson without a `series` uses its bilingual topic as its catalog heading and stays directly accessible. To collect lessons under one topic, give them the same `series.id` and bilingual name. Use an optional `section` with a stable ID and bilingual name to group lessons within a series. Set `series.collapsibleSections` for chapter navigation, as in the [Nielsen manifest](../src/content/nielsen/lessons.ts). The catalog derives counts and preserves registration order within each section.
+
 ## Connect a lesson to another subject
 
 Suppose a linear scan has examined one or two of three items. The existing `share` experiment belongs to another subject. This declaration uses it from the scan.
