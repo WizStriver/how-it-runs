@@ -10,7 +10,7 @@ const scenes = [
     titles: ['How does a vector database find similar items?', '向量数据库怎样找到相似内容？'],
   },
   {
-    route: 'knowledge-map/concept/encoder-to-index', file: 'knowledge-map', height: 990,
+    route: 'knowledge-map/concept/encoder-to-index', file: 'knowledge-map', height: 990, colorScheme: 'dark',
     titles: ['Knowledge map', '知识图谱'],
     prepare: page => expect(page.locator('.atlas-focus h2')).toBeVisible(),
   },
@@ -58,6 +58,7 @@ try {
     const page = await context.newPage()
     const cdp = await context.newCDPSession(page)
     for (const [index, scene] of capture.entries()) {
+      await page.emulateMedia({ colorScheme: scene.colorScheme ?? 'light' })
       await page.setViewportSize({ width: 1440, height: scene.height })
       await page.goto(origin + '#' + scene.route)
       if (locale === 'zh-CN' && index === 0) {
