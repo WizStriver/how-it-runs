@@ -1,3 +1,5 @@
+/* @Author: XieBaoBin */
+
 .reading-path {
   max-width: 1160px;
   margin: 0 auto;
@@ -38,13 +40,18 @@
   text-align: start;
   padding: 11px 16px;
   gap: 2px;
-  background: white;
+  background: var(--paper, white);
+  color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+.reading-stops button:hover {
+  background: var(--surface-hover, #eaf0e6);
+}
 .reading-stops button[aria-pressed='true'] {
-  background: #e9f4de;
-  border-color: #79986c;
+  background: var(--selected, #e9f4de);
+  color: var(--selected-ink, var(--ink));
+  border-color: var(--green, #79986c);
 }
 .reading-stops small {
   grid-column: 1 / -1;
@@ -67,7 +74,7 @@
 .reading-notes,
 .reading-extra {
   min-width: 0;
-  background: white;
+  background: var(--paper, white);
   border: 1px solid var(--line);
   border-radius: 10px;
 }
@@ -94,8 +101,9 @@
 .reading-caption select {
   max-width: 100%;
   padding: 6px;
-  border: 1px solid var(--line);
-  background: #f6f9f4;
+  border: 1px solid var(--control-line, var(--line));
+  background: var(--surface-soft, #f6f9f4);
+  color: var(--ink);
   border-radius: 5px;
   font-size: 13px;
 }
@@ -104,6 +112,9 @@
   color: #eef7ec;
   padding: 16px clamp(14px, 2vw, 24px);
   margin: 0;
+}
+[data-theme='dark'] .reading-diagram {
+  border-block: 1px solid var(--line);
 }
 .reading-diagram figcaption {
   display: flex;
@@ -200,7 +211,7 @@
 .reading-source span {
   text-decoration: underline;
   text-underline-offset: 3px;
-  text-decoration-color: #a6bba5;
+  text-decoration-color: var(--control-line, #a6bba5);
 }
 .reading-source small {
   display: block;
@@ -235,7 +246,7 @@
 .reading-sections a {
   display: block;
   height: 100%;
-  border-left: 2px solid #90aa83;
+  border-left: 2px solid var(--green, #90aa83);
   padding-left: 9px;
   font-size: 14px;
   font-weight: 600;
