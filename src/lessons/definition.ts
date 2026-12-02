@@ -9,8 +9,14 @@ export interface LessonInfo {
   title: string
   summary: string
 }
+export interface CatalogSection {
+  id: string
+  name: Bilingual
+}
+
 export interface RegisteredLesson {
-  series?: { id: string; name: Bilingual; description?: Bilingual }
+  series?: CatalogSection & { description?: Bilingual; collapsibleSections?: boolean }
+  section?: CatalogSection
   id: string
   copy: Record<Locale, Omit<LessonInfo, 'id'>>
   View: LazyExoticComponent<ComponentType<{ lesson: LessonInfo }>>
