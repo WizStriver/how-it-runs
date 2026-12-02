@@ -16,15 +16,15 @@ import '../nielsen/book.css'
 import './foundations.css'
 
 const experiments: Record<string, Experiment> = { ...basics, ...historyLessons }
+type Cursor = { position: number; setPosition: (position: number) => void }
 function InspectSequence({
   figure,
-  trail,
-}: {
+  trail, position, setPosition,
+}: Cursor & {
   figure: Extract<Frame['figure'], { kind: 'lines' }>
   trail: NonNullable<Frame['trail']>
 }) {
   const { t } = useLanguage()
-  const [position, setPosition] = useLessonState('memory-position', 0)
   const selected = Math.min(position, trail.length - 1)
   return (
     <>
@@ -52,7 +52,7 @@ function InspectSequence({
   )
 }
 
-function Scene({ frame }: { frame: Frame }) {
+function Scene({ frame, position, setPosition }: { frame: Frame } & Cursor) {
   const { t } = useLanguage()
   const { figure, sampleView } = frame
   if (
@@ -60,7 +60,7 @@ function Scene({ frame }: { frame: Frame }) {
     frame.trail?.length === figure.x.length &&
     frame.trail.length > 0
   ) {
-    return <InspectSequence figure={figure} trail={frame.trail} />
+    return <InspectSequence figure={figure} trail={frame.trail} position={position} setPosition={setPosition} />
   }
   return (
     <>
@@ -111,6 +111,7 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
   const [params, setParams] = useLessonState('parameters', () =>
     experiment.controls.map((k) => k.initial),
   )
+  const [position, setPosition] = useLessonState('memory-position', 0)
   const frames = useMemo(
     () => experiment.frames(params, t),
     [experiment, params, t],
@@ -122,7 +123,7 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
     player.seek(player.index)
     setParams((p) => p.map((old, j) => (j === i ? v : old)))
   }
-  const questionsAt = (step: number) => foundationQuestions(slug, step, params)
+  const questionsAt = (step: number) => foundationQuestions(slug, step, params, position)
   function locateConcept(id: string) {
     const match = frames.findIndex((_, index) => questionsAt(index).some(q => q.id === id))
     if (match >= 0) player.seek(match)
@@ -186,7 +187,7 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
               <strong>{frame.title}</strong>
             </div>
             <div className="nn-plot" key={player.index}>
-              <Scene frame={frame} />
+              <Scene frame={frame} position={position} setPosition={setPosition} />
             </div>
             <Playback player={player} />
           </section>

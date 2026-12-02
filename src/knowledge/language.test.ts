@@ -124,3 +124,19 @@ test('each new language probe has a prediction, multiple experiments and an appl
     assert.ok(results.size >= 2, node.id)
   }
 })
+
+test('a recurrent detour answers for the exact word selected in the trace', () => {
+  const first = foundationQuestions('recurrent', 1, [0, 0.6, 0.2], 1)[0]
+  const last = foundationQuestions('recurrent', 1, [0, 0.6, 0.2], 3)[0]
+  assert.equal(first.id, 'lang-squash')
+  assert.match(first.check.question[0], /dog/)
+  assert.match(last.check.question[0], /cat/)
+  assert.equal(
+    first.check.answers[first.check.correct][0],
+    String(Number(Math.tanh(-1).toFixed(3))),
+  )
+  assert.notEqual(
+    first.check.answers[first.check.correct][0],
+    last.check.answers[last.check.correct][0],
+  )
+})

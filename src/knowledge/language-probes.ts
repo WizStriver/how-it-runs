@@ -488,4 +488,113 @@ const shift: PaperNode = {
   },
 }
 
-export const languageNodes: PaperNode[] = [conditional, gate, carry, feedback, sample, loss, shift]
+const squash: PaperNode = {
+  id: 'lang-squash',
+  section: 'tanh(z)',
+  title: p('Why can a memory near its limit barely move?', '记忆接近边界时，为什么很难再推动它？'),
+  intro: p(
+    'Compare the same +0.1 nudge at three starting points. The recurrent reader uses tanh to store signed signals between −1 and 1.',
+    '在三个不同起点都施加 +0.1 的微扰。循环读者用 tanh 存储 −1 到 1 之间带正负号的信号。',
+  ),
+  control: p('Sum before storing the memory', '存入记忆前的总和'),
+  options: [-2, 0, 2].map(literal),
+  needs: [
+    {
+      id: 'book-sigmoid',
+      ask: p(
+        'How can a smooth gate compress numbers into a limited range?',
+        '怎样用平滑开关把数字压缩到有限范围内？',
+      ),
+      choiceFor: (i) => i,
+      apply(i) {
+        const z = [-2, 0, 2][i],
+          gate = 1 / (1 + Math.exp(-2 * z))
+        return p(
+          'At 2z = ' +
+            2 * z +
+            ', sigmoid gives ' +
+            digits(gate) +
+            '. Stretch its 0-to-1 range to −1…1: 2 × ' +
+            digits(gate) +
+            ' − 1 ≈ ' +
+            digits(Math.tanh(z)) +
+            '.',
+          '在 2z = ' +
+            2 * z +
+            ' 处，sigmoid 为 ' +
+            digits(gate) +
+            '。把 0 到 1 拉伸到 −1 至 1：2 × ' +
+            digits(gate) +
+            ' − 1 约为 ' +
+            digits(Math.tanh(z)) +
+            '。',
+        )
+      },
+    },
+  ],
+  run(i) {
+    const z = [-2, 0, 2][i],
+      value = Math.tanh(z),
+      after = Math.tanh(z + 0.1)
+    return {
+      frames: [
+        frame(
+          p('Store the signed signal', '存入带符号的信号'),
+          p(
+            'Compute the curved response as 2 × sigmoid(2z) − 1. A zero input gives zero; a large positive input approaches 1 and a large negative input approaches −1.',
+            '用 2 × sigmoid(2z) − 1 算出曲线上的值。输入为零，输出为零；很大的正输入接近 1，很大的负输入接近 −1。',
+          ),
+          row(p('Sum z', '总和 z'), String(z)),
+          row(p('Stored memory', '存下的记忆'), digits(value)),
+        ),
+        frame(
+          p('Apply the same nudge', '施加同样的微扰'),
+          p(
+            'Read the old and new values. The curve is steep near zero and flat near either limit. Its local slope is 1 minus the square of the stored value.',
+            '对照微扰前后的值。曲线在零附近较陡，在两侧边界附近较平。局部斜率等于 1 减去已存记忆的平方。',
+          ),
+          row(p('New memory', '新记忆'), digits(after)),
+          row(p('Actual change', '实际变化'), digits(after - value)),
+          row(p('Local slope', '局部斜率'), digits(1 - value ** 2), 1 - value ** 2),
+        ),
+      ],
+      question: p(
+        'What memory did the original input store, before adding 0.1?',
+        '在施加 0.1 微扰之前，原输入存入了多少？',
+      ),
+      answers: [-2, 0, 2].map((n) => literal(digits(Math.tanh(n)))),
+      correct: i,
+      reason: p(
+        'Input ' +
+          z +
+          ' stores ' +
+          digits(value) +
+          '. After a +0.1 nudge the memory becomes ' +
+          digits(after) +
+          ', so its change is ' +
+          digits(after - value) +
+          '.',
+        '输入 ' +
+          z +
+          ' 时存入 ' +
+          digits(value) +
+          '。再加 0.1 后变为 ' +
+          digits(after) +
+          '，改变量为 ' +
+          digits(after - value) +
+          '。',
+      ),
+    }
+  },
+}
+
+export const languageNodes: PaperNode[] = [
+  conditional,
+  gate,
+  carry,
+  feedback,
+  sample,
+  loss,
+  shift,
+  squash,
+]

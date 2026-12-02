@@ -55,6 +55,11 @@ export const languageEdges: LessonEdges = {
   ],
   'before-transformer-recurrent': [
     edge(
+      'lang-squash',
+      'How does this reader squeeze an unbounded sum into one memory coordinate?',
+      '这个读者怎样把一个没有上下界的和压进一个记忆坐标？',
+    ),
+    edge(
       'lang-carry',
       'How can changing word order change the last memory?',
       '改变词序为什么能改变最终记忆？',

@@ -10,7 +10,12 @@ import {
 } from './history'
 import { routeFor } from './catalog'
 
-export function foundationQuestions(slug: string, step: number, params: number[]): LiveQuestion[] {
+export function foundationQuestions(
+  slug: string,
+  step: number,
+  params: number[],
+  memoryPosition = 0,
+): LiveQuestion[] {
   const origin = routeFor(slug)
   const [a, b, c] = params
   if (slug === 'examples') {
@@ -376,6 +381,40 @@ export function foundationQuestions(slug: string, step: number, params: number[]
   if (slug === 'recurrent') {
     const words = RECURRENT_SENTENCES[a],
       trace = runRecurrent(words, b, c)
+    if (step === 1) {
+      const index = Math.max(1, Math.min(words.length, memoryPosition))
+      const input = trace.sums[index - 1][0],
+        stored = trace.states[index][0]
+      return [
+        question(
+          origin,
+          'lang-squash',
+          text(
+            'After reading “' +
+              words[index - 1] +
+              '” at step ' +
+              index +
+              ', what enters the first memory slot?',
+            '第 ' + index + ' 步读到 ' + words[index - 1] + ' 后，第一个记忆坐标存入多少？',
+          ),
+          same(fmt(stored)),
+          [same(fmt(input)), same('1'), same('−1')],
+          text(
+            'The incoming word and prior memory give ' +
+              fmt(input) +
+              ' before the gate. Applying tanh stores ' +
+              fmt(stored) +
+              ' for the next step.',
+            '当前词与上一步记忆给出门前总和 ' +
+              fmt(input) +
+              '，经 tanh 存下 ' +
+              fmt(stored) +
+              '，传给下一步。',
+          ),
+          input < -0.5 ? 0 : input > 0.5 ? 2 : 1,
+        ),
+      ]
+    }
     if (step < 3) {
       const last = trace.states.at(-1)!
       return [

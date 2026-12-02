@@ -50,6 +50,7 @@ export const RECURRENT_SENTENCES: readonly (readonly string[])[] = [
 export interface RecurrentTrace {
   tokens: readonly string[]
   states: Vec2[]
+  sums: Vec2[]
   bagSum: Vec2
   sensitivityPath: number[]
   analyticGradX1: number
@@ -69,6 +70,7 @@ export function runRecurrent(
 
   const forward = (firstWordDelta: number) => {
     const states: Vec2[] = [[0, 0]]
+    const sums: Vec2[] = []
     const derivs: Vec2[] = []
     for (let t = 0; t < tokens.length; t += 1) {
       const word = tokens[t]
@@ -78,12 +80,13 @@ export function runRecurrent(
       const prev = states[t]
       const z0 = x0 + wh00 * prev[0] + wh01 * prev[1]
       const z1 = x1 + wh10 * prev[0] + wh11 * prev[1]
+      sums.push([z0, z1])
       const h0 = Math.tanh(z0)
       const h1 = Math.tanh(z1)
       states.push([h0, h1])
       derivs.push([1 - h0 * h0, 1 - h1 * h1])
     }
-    return { states, derivs }
+    return { states, derivs, sums }
   }
 
   const baseRun = forward(0)
@@ -113,6 +116,7 @@ export function runRecurrent(
   return {
     tokens,
     states: baseRun.states,
+    sums: baseRun.sums,
     bagSum,
     sensitivityPath,
     analyticGradX1,
