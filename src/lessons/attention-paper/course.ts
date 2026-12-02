@@ -2,6 +2,7 @@ import { architectureNodes } from './architecture'
 import { experimentNodes } from './experiments'
 import { primitiveNodes } from './primitives'
 import { blueprint } from './blueprint'
+import { measurementNodes } from './measurement'
 import { phase } from './phase'
 import { interpretation } from './interpretation'
 import { describe, journeyQuestions } from './journey-scenes'
@@ -45,7 +46,7 @@ export const chapters = [
   { id: 'evidence', name: p('Read the experiments', '读懂实验结果') },
   { id: 'interpretation', name: p('Interpret an attention map', '解读注意力图') },
 ]
-export const allNodes = [translation, ...architectureNodes, ...experimentNodes, interpretation, blueprint, phase, ...primitiveNodes]
+export const allNodes = [translation, ...architectureNodes, ...experimentNodes, interpretation, blueprint, phase, ...measurementNodes, ...primitiveNodes]
 export const nodes = new Map(allNodes.map(node => [node.id, node]))
 export const paperPdf = 'https://arxiv.org/pdf/1706.03762'
 export const proceedings = 'https://proceedings.neurips.cc/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf'

@@ -247,7 +247,9 @@ const dropout: PaperNode = {
   id:'dropout', section:'§5.4',
   title:pair('What survives a dropped signal?', '丢掉一个信号后，什么还在？'),
   intro:pair('Trace one coordinate before normalization. A direct residual input carries 2; the learned branch contributes 0.9 before dropout.', '跟踪归一化前的一个坐标。残差直连的输入为 2，旁边的子层在随机丢弃之前输出 0.9。'),
-  options:[pair('Drop this coordinate', '本次丢弃此坐标'),pair('Keep this coordinate', '本次保留此坐标')],control:pair('Training mask at this coordinate', '此坐标的训练掩码'),needs:[],
+  options:[pair('Drop this coordinate', '本次丢弃此坐标'),pair('Keep this coordinate', '本次保留此坐标')],control:pair('Training mask at this coordinate', '此坐标的训练掩码'),needs:[need('weighted-outcomes','How can the average stay at 0.9 while this pass keeps or drops the whole value?', '单次要么全保留要么全丢弃，平均怎么还能是 0.9？',
+    i=>pair('This draw contributes '+i+'. Over many draws the branch contributes 0.9 × 1 + 0.1 × 0 = 0.9 on average before adding the direct path.',
+      '本次支路贡献 '+i+'，而多次抽取的期望是 0.9 × 1 + 0.1 × 0 = 0.9，然后再加直连输入。'))],
   run(i) {
     const branch = i*.9/(1-.1)
     return {
@@ -337,7 +339,14 @@ const bleu: PaperNode = {
   id:'bleu',section:'§6.1 · Table 2',
   title:pair('Which words and word sequences count toward BLEU?', 'BLEU 会给哪些词与词序计分？'),
   intro:pair('Use one reference: “the black bird flies home”. Count matching sequences of one to four consecutive words before applying the penalty for brevity.', '参考译文为 “the black bird flies home”。先数连续 1 至 4 个词的匹配，再考虑候选译文过短的惩罚。'),
-  control:pair('Candidate translation', '候选译文'),options:[pair('the black bird flies flies','the black bird flies flies'),pair('the black bird flies','the black bird flies'),pair('the black bird flies home','the black bird flies home')],needs:[],
+  control:pair('Candidate translation', '候选译文'),options:[pair('the black bird flies flies','the black bird flies flies'),pair('the black bird flies','the black bird flies'),pair('the black bird flies home','the black bird flies home')],needs:[need('mean-factor','How are four different precisions combined into one typical factor?', '四种精确率怎样合成一个代表它们的因子？',
+    i=>{const reference='the black bird flies home'.split(' ')
+      const candidate=[reference.slice(0,4).concat('flies'),reference.slice(0,4),reference][i]
+      const {precisions,score,bp}=corpusBleu([{candidate,reference}])
+      const mean=(score/(100*bp)).toFixed(3)
+      const factors=precisions.map(p=>p.toFixed(2)).join(' × ')
+      return pair('The four precisions multiply as '+factors+'. Taking the fourth root gives '+mean+' before the brevity penalty.',
+        '四个精确率相乘为 '+factors+'，开四次方得到 '+mean+'，之后才乘长度惩罚。')})],
   run(i) {
     const reference='the black bird flies home'.split(' ')
     const candidate = [reference.slice(0,4).concat('flies'),reference.slice(0,4),reference][i]
@@ -397,7 +406,9 @@ const parsing: PaperNode = {
   id:'parsing',section:'arXiv v7 · §6.3 · Table 4',
   title:pair('Can the same decoder produce a phrase tree?', '同一个解码思路能输出短语树吗？'),
   intro:pair('A bracketed parse marks which neighboring words form a phrase and what kind it is. Decode brackets as a sequence, then check the labeled spans they enclose.', '括号树标明相邻的哪些词构成短语，以及短语属于哪一类。解码器可以逐个生成括号和词，再对其中带标签的区间评分。'),
-  control:pair('Predicted label for words 3–4', '第 3–4 词的预测短语标签'),options:[pair('NP · noun phrase','NP · 名词短语'),pair('VP · verb phrase','VP · 动词短语')],needs:[],
+  control:pair('Predicted label for words 3–4', '第 3–4 词的预测短语标签'),options:[pair('NP · noun phrase','NP · 名词短语'),pair('VP · verb phrase','VP · 动词短语')],needs:[need('overlap-counts','Which brackets count as hits when we score the predicted tree?', '给这棵预测树打分时，哪些括号算命中？',
+    i=>pair('Both lists contain 2 spans. '+(i+1)+' labeled spans match exactly, so precision and recall both equal '+(i+1)+'/2 for this prediction.',
+      '两张清单各有 2 个区间，标签和边界都匹配的有 '+(i+1)+' 个。因此精确率和召回率这次恰好都是 '+(i+1)+'/2。'))],
   run(i) {
     const label = i===0 ? 'NP' : 'VP'
     const gold = ['NP:1-2','VP:3-4']
@@ -465,7 +476,9 @@ const perplexity: PaperNode = {
   intro: pair('Read the probabilities the model gave to two tokens that actually appeared. A smaller probability on the observed token makes it more surprising.',
     '读出模型给两个实际出现的词元所分配的概率。实际词元得到的概率越小，它对模型来说越意外。'),
   control: pair('Two reference probabilities', '两个实际词元的概率'),
-  options: [number('0.50 · 0.50'),number('0.75 · 0.25')], needs: [],
+  options: [number('0.50 · 0.50'),number('0.75 · 0.25')], needs: [need('mean-factor','Which equal probability preserves the two observed chances?', '用什么相同的概率替换两步，仍能保留当前乘积？',
+    i=>{const g=Math.sqrt(i ? .75*.25 : .5*.5);return pair('The equal chance is '+g.toFixed(3)+' per token. Its reciprocal gives perplexity '+(1/g).toFixed(2)+'.',
+      '每个词元取相同概率 '+g.toFixed(3)+' 可保留乘积。再取倒数，困惑度是 '+(1/g).toFixed(2)+'。')},i=>i)],
   run(i) {
     const [p,q] = i === 0 ? [.5,.5] : [.75,.25]
     const typical = Math.sqrt(p*q), ppl = 1/typical
