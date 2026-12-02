@@ -886,6 +886,18 @@ const causalAttentionNode: PaperNode = {
   },
   needs: [
     {
+      id: 'attention-mask-probe',
+      ask: p('If only the future word changes, can the earlier row’s answer change?', '只换未来的词，前面一行的回答也会改变吗？'),
+      choiceFor: i => i === 0 ? 0 : 2,
+      apply(i) {
+        const r = computeCausalAttention(i === 0)
+        return p(
+          'In your “the cat sat” example, “cat” gives the later word ' + fmt(r.weights[2]*100,1) + '% weight. ' + (i === 0 ? 'Changing only that word leaves the earlier mixture fixed.' : 'The open connection lets its changed key or value alter the mixture.'),
+          '回到当前的 the cat sat，cat 分给未来词的权重是 ' + fmt(r.weights[2]*100,1) + '%。' + (i === 0 ? '只换未来词，前面的混合值保持不变。' : '连线开放，换词带来的键或值变化都可能改变混合结果。'),
+        )
+      },
+    },
+    {
       id: 'self-attention',
       ask: p('How does unmasked self-attention compute scores and blend values?', '不加掩码的自注意力怎样打分与混合？'),
       choiceFor: () => 1,
@@ -1237,6 +1249,17 @@ const multiHeadNode: PaperNode = {
     }
   },
   needs: [
+    {
+      id: 'attention-mask-probe',
+      ask: p('How do two separate head values become a single output row?', '两个头分别算完以后，怎样得到同一行的输出？'),
+      apply(i) {
+        const r = computeMultiHead(i)
+        return p(
+          'In your original head setting, the concatenation is ' + formatVec(r.concat,3) + '. Multiplying that row by the output projection gives ' + formatVec(r.projected,3) + '.',
+          '在你所选的头设置中，拼接行是 ' + formatVec(r.concat,3) + '。这行乘上输出投影后得到 ' + formatVec(r.projected,3) + '。',
+        )
+      },
+    },
     {
       id: 'self-attention',
       ask: p('How does one attention head compute its Value blend from Q, K, V?', '单个注意力头怎样从 Q、K、V 算出一个加权输出？'),

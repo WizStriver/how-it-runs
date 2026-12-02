@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { blueprint } from './blueprint'
 import { phase } from './phase'
+import { attentionProbeNode } from '../../knowledge/attention-probe'
 import { normNodes } from './normalization'
 import { primitiveNodes } from './primitives'
 import type { PaperNode } from './types'
@@ -40,7 +41,7 @@ const EXPECTED_IDS = [
 ] as const
 
 const allAvailableNodes = new Map<string, PaperNode>(
-  [...architectureNodes, ...primitiveNodes, phase, blueprint, ...normNodes].map((n) => [n.id, n]),
+  [...architectureNodes, ...primitiveNodes, phase, blueprint, ...normNodes, attentionProbeNode].map((n) => [n.id, n]),
 )
 
 function independentSoftmax(logits: readonly number[]): number[] {
