@@ -625,8 +625,8 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('Encode the source into one fixed-size note c', '把整句原话压成一份固定长度的笔记 c'),
           body: t(
-            `In the 2014 sequence-to-sequence baseline (Sutskever et al.), an encoder compressed any input sentence into one high-dimensional fixed-size vector. To let you inspect every coordinate by eye, this 2D toy simulates that translator interface as a 3-step word-copying task over "${tr.source.join(' ')}", passing only its final 2-number note c = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}].`,
-            `2014 年朴素序列到序列基线（Sutskever 等）会把整句压成一个高维定长向量。为方便肉眼读出每个坐标，这个 2 维玩具用“复制词序、观察前 3 步”的小任务模拟翻译器接口：读完 “${tr.source.join(' ')}” 后，无论原句 2 词还是 4 词，只把最终 2 维笔记 c = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}] 交给解码器。`,
+            `Sutskever et al. encode the source into a fixed-size state. Here the encoder reads all ${tr.source.length} words in “${tr.source.join(' ')}” and hands off c = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}]. The word-copying demonstration follows the first ${tr.steps.length} decoder positions so you can compare reference and generated prefixes.`,
+            `Sutskever 等人的编码器把整句压成一份定长状态。本例读完 “${tr.source.join(' ')}” 的全部 ${tr.source.length} 个词，交接 c = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}]。复制词语的小实验展示前 ${tr.steps.length} 个解码位置，方便对照参考前缀和自主生成的前缀。`,
           ),
           formula: t(
             `c = h_${T} = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}]   (fixed 2D regardless of T = ${T})`,

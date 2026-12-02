@@ -250,13 +250,13 @@ const bahdanauCreditNode: PaperNode = {
     return {
       frames: [
         {
-          title: p('1 · Prior state s_{t−1} meets untrained g = 0', '1 · 前步状态 s_{t−1} 遇上未训练的 g = 0'),
+          title: p('1 · Prior state sₜ₋₁ meets untrained g = 0', '1 · 前步状态 sₜ₋₁ 遇上未训练的 g = 0'),
           detail: p(
             `Project the prior state ${fmtVec(r.sPrev, 1)} and each source note separately. Add the projections and bias, apply tanh, then sum the three features: uᵢ = Σ tanh(Ws + Uhᵢ + b). Each score is g × uᵢ. At g = 0, all scores are zero, so each note gets one third and c = [0.1, 0.1].`,
             `前步状态 ${fmtVec(r.sPrev, 1)} 与各原文笔记分别做线性变换，相加并加上偏置，取 tanh 后把三个特征求和：uᵢ = Σ tanh(Ws + Uhᵢ + b)。各位置打分为 g × uᵢ。g 为零时各位置同分，权重各占三分之一，上下文为 [0.1, 0.1]。`,
           ),
           rows: [
-            { label: p('Prior state s_{t−1}', '前步解码状态 s_{t−1}'), value: fmtVec(r.sPrev, 1) },
+            { label: p('Prior state sₜ₋₁', '前步解码状态 sₜ₋₁'), value: fmtVec(r.sPrev, 1) },
             { label: p('Additive feature sum uᵢ', '各源位置的加性特征和 uᵢ'), value: fmtVec(r.features, 2) },
             { label: p(`P("${labelWord}") & loss`, `目标 "${labelWord}" 概率与损失`), value: `${fmt(r.before.targetProb * 100, 1)}% → L = ${fmt(r.before.loss, 3)}`, magnitude: clamp01(r.before.loss / 2) },
           ],
@@ -276,7 +276,7 @@ const bahdanauCreditNode: PaperNode = {
         {
           title: p('3 · One update concentrates weights and drops loss', '3 · 一步更新后权重自动集中、译词损失下降'),
           detail: p(
-            `Because s_{t−1} and target "${labelWord}" combine through dL/dcₜ, shifting g to ${fmt(r.va1, 2)} lifts "${topWord}" share from 33.3% to ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}% and drops loss ${fmt(r.before.loss, 3)} → ${fmt(r.after.loss, 3)}.`,
+            `Because sₜ₋₁ and target "${labelWord}" combine through dL/dcₜ, shifting g to ${fmt(r.va1, 2)} lifts "${topWord}" share from 33.3% to ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}% and drops loss ${fmt(r.before.loss, 3)} → ${fmt(r.after.loss, 3)}.`,
             `目标词的损失决定这次参数更新：g 移至 ${fmt(r.va1, 2)}（${dirZh}）后，"${topWord}" 权重从 33.3% 升到 ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}%，目标损失由 ${fmt(r.before.loss, 3)} 降至 ${fmt(r.after.loss, 3)}。`,
           ),
           heatmap: creditHeatmap,
@@ -360,8 +360,8 @@ const luongGlobalNode: PaperNode = {
   title: p('What changes if the same words get a different scoring rule?', '给同一组词换一种打分公式，读到的内容怎样变？'),
   section: 'Luong, Pham & Manning 2015 · §3.1, Fig. 2 · global scoring',
   intro: p(
-    'Unlike Bahdanau (prior state s_{t−1} before the RNN step), Luong et al. (EMNLP 2015) first compute the CURRENT decoder hidden state hₜ, attend across all source states h̄ₛ to replace a fixed last-state bottleneck, and test dot vs general (Wₐ) vs concat on the exact same inputs—the direct bridge to Transformer’s decoupled Q, K, and V.',
-    '区别于 Bahdanau（先用前步状态 s_{t−1} 注意力再更新状态），Luong 等（EMNLP 2015）先更新得到当前译文隐状态 hₜ，再拿 hₜ 读遍全部源隐状态 h̄ₛ 取代固定句尾笔记。用同一组输入对比 dot、general（Wₐ）与 concat，便看清后来 Transformer 如何把它们拆解为 Q、K、V。',
+    'Unlike Bahdanau (prior state sₜ₋₁ before the RNN step), Luong et al. (EMNLP 2015) first compute the CURRENT decoder hidden state hₜ, attend across all source states h̄ₛ to replace a fixed last-state bottleneck, and test dot vs general (Wₐ) vs concat on the exact same inputs—the direct bridge to Transformer’s decoupled Q, K, and V.',
+    '区别于 Bahdanau（先用前步状态 sₜ₋₁ 注意力再更新状态），Luong 等（EMNLP 2015）先更新得到当前译文隐状态 hₜ，再拿 hₜ 读遍全部源隐状态 h̄ₛ 取代固定句尾笔记。用同一组输入对比 dot、general（Wₐ）与 concat，便看清后来 Transformer 如何把它们拆解为 Q、K、V。',
   ),
   control: p('Luong score function (fixed hₜ & h̄ₛ)', 'Luong 全局打分公式（同组输入 hₜ 与 h̄ₛ）'),
   options: [
@@ -395,10 +395,10 @@ const luongGlobalNode: PaperNode = {
     return {
       frames: [
         {
-          title: p('1 · Timing shift: current hₜ vs Bahdanau s_{t−1}', '1 · 时机变化：先算当前 hₜ（对比 Bahdanau 的 s_{t−1}）'),
+          title: p('1 · Timing shift: current hₜ vs Bahdanau sₜ₋₁', '1 · 时机变化：先算当前 hₜ（对比 Bahdanau 的 sₜ₋₁）'),
           detail: p(
-            `Bahdanau queries with prior s_{t−1} before advancing; Luong advances the stacked decoder first to current hₜ = ${fmtVec(r.ht, 1)}, then scores all source states h̄ₛ in parallel via ${r.mode}.`,
-            `Bahdanau 先用上一步 s_{t−1} 拉取上下文再更新隐状态；Luong 先走完当前解码步得到 hₜ = ${fmtVec(r.ht, 1)}，再用 ${r.mode} 对全句源隐状态 h̄ₛ = [le, chat, noir] 一次打分。`,
+            `Bahdanau queries with prior sₜ₋₁ before advancing; Luong advances the stacked decoder first to current hₜ = ${fmtVec(r.ht, 1)}, then scores all source states h̄ₛ in parallel via ${r.mode}.`,
+            `Bahdanau 先用上一步 sₜ₋₁ 拉取上下文再更新隐状态；Luong 先走完当前解码步得到 hₜ = ${fmtVec(r.ht, 1)}，再用 ${r.mode} 对全句源隐状态 h̄ₛ = [le, chat, noir] 一次打分。`,
           ),
           rows: ALIGNMENT_SOURCE_TOKENS.map((tok, i) => ({
             label: p(`score(${r.mode}, "${tok}")`, `${r.mode} 得分 ("${tok}")`),

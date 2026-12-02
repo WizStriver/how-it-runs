@@ -194,7 +194,13 @@ select {
     gap: 5px;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 390px) {
+  .top-inner nav {
+    gap: 4px;
+  }
+  .top-inner .repo {
+    padding-left: 5px;
+  }
   .top-inner {
     padding-inline: 9px;
   }
