@@ -7,7 +7,7 @@ import { bookUnits } from './units'
 import { Reading } from './Reading'
 import { ExperimentFigure } from './Figure'
 import { DigitOutputCompare, DigitProbe } from './DigitProbe'
-import { trainDigits } from './digits'
+import { evaluateDigits, trainDigitsModel } from './digits'
 import './book.css'
 
 export default function Lesson({ lesson }: { lesson: LessonInfo }) {
@@ -28,12 +28,16 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
   const [sweepStep, setSweepStep] = useState<number | null>(null)
   const runningSweep =
     sweepStep === player.index && !player.playing && !player.suspended
+  const digitModel = useMemo(
+    () => (unit.slug === 'digits' ? trainDigitsModel(parameters[1]) : null),
+    [parameters[1], unit.slug],
+  )
   const digitRun = useMemo(
     () =>
-      unit.slug === 'digits'
-        ? trainDigits(parameters[1], parameters[0], parameters[2])
+      digitModel
+        ? evaluateDigits(digitModel, parameters[0], parameters[2])
         : null,
-    [parameters, unit.slug],
+    [digitModel, parameters[0], parameters[2]],
   )
   function setInput(i: number, value: number) {
     setSweepStep(null)

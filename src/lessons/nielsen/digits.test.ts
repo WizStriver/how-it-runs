@@ -3,17 +3,28 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ch1 } from './ch1.ts'
-import { classes, trainDigits } from './digits.ts'
+import {
+  classes,
+  evaluateDigits,
+  trainDigits,
+  trainDigitsModel,
+} from './digits.ts'
 
 test('trainDigits preserves clean output baseline and immutable training-loss history across all single-pixel flips', () => {
+  const sharedModel = trainDigitsModel(80)
+  assert.equal(trainDigitsModel(80), sharedModel, 'same epochs reuses trained weights without retraining')
+
   for (const label of [0, 1, 2]) {
+    const model = trainDigitsModel(80)
     const clean = trainDigits(80, label, 0)
     assert.deepEqual(clean.pixels, clean.cleanPixels)
     assert.deepEqual(clean.output, clean.cleanOutput)
     assert.deepEqual(clean.hidden, clean.cleanHidden)
 
     for (let flip = 1; flip <= 15; flip += 1) {
+      const evaluated = evaluateDigits(model, label, flip)
       const flipped = trainDigits(80, label, flip)
+      assert.deepEqual(evaluated, flipped)
       assert.deepEqual(flipped.cleanPixels, clean.cleanPixels)
       assert.deepEqual(
         flipped.cleanOutput,

@@ -9,7 +9,19 @@ export function pixelsFor(label: number, flip: number) {
   return images[label].map((v, i) => (i + 1 === flip ? 1 - v : v))
 }
 
-export function trainDigits(epochs: number, label: number, flip: number) {
+export interface TrainedDigitModel {
+  epochs: number
+  history: readonly number[]
+  predict: (x: readonly number[]) => { hidden: number[]; output: number[] }
+}
+
+let cachedEpochCount = -1
+let cachedDigitModel: TrainedDigitModel | null = null
+
+export function trainDigitsModel(epochs: number): TrainedDigitModel {
+  if (cachedEpochCount === epochs && cachedDigitModel) {
+    return cachedDigitModel
+  }
   const hiddenCount = 6
   let seed = 179
   function weight() {
@@ -22,12 +34,16 @@ export function trainDigits(epochs: number, label: number, flip: number) {
     v = matrix(3, hiddenCount)
   const b = Array(hiddenCount).fill(0) as number[],
     c = [0, 0, 0]
-  function layer(input: number[], weights: number[][], biases: number[]) {
+  function layer(
+    input: readonly number[],
+    weights: number[][],
+    biases: number[],
+  ) {
     return weights.map((row, j) =>
       sigmoid(row.reduce((s, k, i) => s + k * input[i], biases[j])),
     )
   }
-  function predict(x: number[]) {
+  function predict(x: readonly number[]) {
     const hidden = layer(x, w, b)
     return { hidden, output: layer(hidden, v, c) }
   }
@@ -61,17 +77,58 @@ export function trainDigits(epochs: number, label: number, flip: number) {
     }
     history.push(loss())
   }
+  const model: TrainedDigitModel = { epochs, history, predict }
+  cachedEpochCount = epochs
+  cachedDigitModel = model
+  return model
+}
+
+export interface DigitEvaluation {
+  pixels: number[]
+  cleanPixels: number[]
+  history: number[]
+  hidden: number[]
+  output: number[]
+  cleanHidden: number[]
+  cleanOutput: number[]
+}
+
+let cachedEvalKey = ''
+let cachedEvalResult: DigitEvaluation | null = null
+
+export function evaluateDigits(
+  model: TrainedDigitModel,
+  label: number,
+  flip: number,
+): DigitEvaluation {
+  const key = `${model.epochs}:${label}:${flip}`
+  if (
+    cachedEvalResult &&
+    cachedDigitModel === model &&
+    cachedEvalKey === key
+  ) {
+    return cachedEvalResult
+  }
   const cleanPixels = images[label].slice()
-  const clean = predict(cleanPixels)
+  const clean = model.predict(cleanPixels)
   const pixels = pixelsFor(label, flip)
-  const probe = predict(pixels)
-  return {
+  const probe = model.predict(pixels)
+  const result: DigitEvaluation = {
     pixels,
     cleanPixels,
-    history,
+    history: model.history.slice(),
     hidden: probe.hidden,
     output: probe.output,
     cleanHidden: clean.hidden,
     cleanOutput: clean.output,
   }
+  if (cachedDigitModel === model) {
+    cachedEvalKey = key
+    cachedEvalResult = result
+  }
+  return result
+}
+
+export function trainDigits(epochs: number, label: number, flip: number) {
+  return evaluateDigits(trainDigitsModel(epochs), label, flip)
 }
