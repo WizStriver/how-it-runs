@@ -66,6 +66,7 @@ A lesson turns its inputs into a sequence of algorithm states. Its view draws th
 
 A good lesson starts with a decision a reader can see. If you want to explain binary search, for example, show the comparison that rules out half the array. If an existing animation is misleading, the input and the first confusing frame make a useful bug report.
 
+- [Choose a visual approach for a new lesson](docs/lesson-design.md)
 - [Add a lesson or submit your first pull request](CONTRIBUTING.md)
 - [Propose a lesson](https://github.com/WizStriver/how-it-runs/issues/new?template=lesson.yml) · [Report a problem](https://github.com/WizStriver/how-it-runs/issues/new?template=bug.yml)
 

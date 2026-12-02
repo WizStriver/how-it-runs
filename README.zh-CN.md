@@ -66,6 +66,7 @@ npm run dev
 
 一篇好实验可以从一个看得见的决策开始。例如，讲二分查找时，可以先画清楚哪一次比较排除了一半数组。如果现有动画容易产生误解，请告诉我们使用的输入，以及最先让你困惑的那一帧。
 
+- [为一篇新实验选择可视化方式](docs/lesson-design.zh-CN.md)
 - [添加一篇实验或提交首个拉取请求](CONTRIBUTING.zh-CN.md)
 - [提议新实验](https://github.com/WizStriver/how-it-runs/issues/new?template=lesson.yml) · [反馈问题](https://github.com/WizStriver/how-it-runs/issues/new?template=bug.yml)
 

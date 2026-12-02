@@ -27,7 +27,9 @@ Open the local address printed by Vite. The first visit opens in English. Select
 
 ## Add a lesson
 
-A lesson owns its input, algorithm, steps, and visual representation. The shared player owns the clock and the current step index. Derive the diagram, explanation, and numbers from the same step so that rewinding restores the entire scene.
+What should the reader be able to predict? Choose a small input and the operation that makes the answer visible. The design guide shows when a single view is enough, how to combine views and how to check the result, with 20 original works to explore. [Designing a visual lesson](docs/lesson-design.md)
+
+A lesson owns its input, algorithm, steps, and visual representation. For a step-based lesson, the shared player controls playback speed and the current step index. The lesson supplies any simulated timestamps. Derive the diagram, explanation, and numbers from the same step so that rewinding restores the entire scene.
 
 The following two edits make a minimal lesson you can run locally. It is a worked example for contributors.
 

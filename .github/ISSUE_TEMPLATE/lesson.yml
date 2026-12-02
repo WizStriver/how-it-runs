@@ -13,7 +13,7 @@ body:
     id: experiment
     attributes:
       label: "A small, runnable example / 一个可运行的小例子"
-      description: "Give an input, a decision worth pausing at, and a change that would alter the result. / 写下输入、值得暂停观察的一步，以及会改变结果的参数。"
+      description: "Give a small input and a decision worth pausing at. What can the reader change, and where can they see the consequence? / 给出一个小输入，以及值得暂停的一步。读者能改什么，又能在哪里看到后果？"
     validations:
       required: true
   - type: textarea
