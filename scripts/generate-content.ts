@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { RegisteredLesson } from '../src/lessons/definition'
 import { compileContent, type ContentPack, type PackMetadata } from '../src/knowledge/content'
-
 import { makeMapShards } from './map-shards'
 
 const project = fileURLToPath(new URL('..', import.meta.url))
@@ -25,11 +25,25 @@ export async function discoverContent(root: string) {
   return units.sort((a, b) => a.order - b.order || a.key.localeCompare(b.key, 'en'))
 }
 
-function writeChanged(path: string, content: string) {
+async function writeChanged(path: string, content: string) {
   if (existsSync(path) && readFileSync(path, 'utf8') === content) return
   const temp = path + '.' + process.pid + '.tmp'
   writeFileSync(temp, content)
-  renameSync(temp, path)
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        renameSync(temp, path)
+        return
+      } catch (error) {
+        // Windows can briefly deny replacement while Vite or a scanner holds the old file.
+        const code = (error as NodeJS.ErrnoException).code ?? ''
+        if (!['EPERM', 'EBUSY', 'EACCES'].includes(code) || attempt === 8) throw error
+        await wait(Math.min(20 * 2 ** attempt, 250))
+      }
+    }
+  } finally {
+    rmSync(temp, { force: true })
+  }
 }
 
 export async function generate(root: string, out: string) {
@@ -41,18 +55,18 @@ export async function generate(root: string, out: string) {
   const registry = `\nimport type { RegisteredLesson } from '../../lessons/definition'\nexport const lessons: RegisteredLesson[] = [${manifests.map((_, i) => '...list' + i).join(', ')}]\n`
   const imports = units.map(({key}) => `  '${key}': () => import('../../content/${key}/pack').then(module => module.nodes),`).join('\n')
   mkdirSync(out, { recursive: true })
-  writeChanged(join(out, 'lessons.ts'), banner + lessonSource + registry)
-  writeChanged(join(out, 'loaders.ts'), banner + 'export const owners = ' + JSON.stringify(owners) + '\nexport const loaders = {\n' + imports + '\n}\n')
-  writeChanged(join(out, 'graph.json'), JSON.stringify(entries) + '\n')
+  await writeChanged(join(out, 'lessons.ts'), banner + lessonSource + registry)
+  await writeChanged(join(out, 'loaders.ts'), banner + 'export const owners = ' + JSON.stringify(owners) + '\nexport const loaders = {\n' + imports + '\n}\n')
+  await writeChanged(join(out, 'graph.json'), JSON.stringify(entries) + '\n')
   const shardDir = join(out, 'neighborhoods')
   mkdirSync(shardDir, { recursive: true })
   const shardImports: string[] = []
   for (const [prefix, data] of [...makeMapShards(graph)].sort(([a], [b]) => a.localeCompare(b))) {
     const file = 'map-' + (prefix || 'root') + '.json'
-    writeChanged(join(shardDir, file), JSON.stringify(data) + '\n')
+    await writeChanged(join(shardDir, file), JSON.stringify(data) + '\n')
     shardImports.push(`  '${prefix}': () => import('./neighborhoods/${file}'),`)
   }
-  writeChanged(join(out, 'map-shards.ts'), banner + 'export const shardLoaders = {\n' + shardImports.join('\n') + '\n}\n')
+  await writeChanged(join(out, 'map-shards.ts'), banner + 'export const shardLoaders = {\n' + shardImports.join('\n') + '\n}\n')
   return { packs: units.length, lessons: manifests.reduce((sum, m) => sum + m.lessons.length, 0), concepts: Object.keys(owners).length }
 }
 

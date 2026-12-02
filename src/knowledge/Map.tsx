@@ -609,7 +609,6 @@ export default function KnowledgeMap({ entries }: { entries?: readonly GraphEntr
   const lang = locale === 'en' ? 0 : 1
   const [id, setId] = useState(() => mapSelection(location.hash))
   const [asyncState, setAsyncState] = useState<NodeState>(() => ({ kind: 'loading', id }))
-  const [retryNonce, setRetryNonce] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const loadSeqRef = useRef(0)
   const pendingFocusRef = useRef(false)
@@ -655,7 +654,7 @@ export default function KnowledgeMap({ entries }: { entries?: readonly GraphEntr
     return () => {
       cancelled = true
     }
-  }, [syncData, id, retryNonce])
+  }, [syncData, id])
 
   // Never render the previous node while a newly selected node is still loading.
   const activeState: NodeState =
@@ -729,25 +728,12 @@ export default function KnowledgeMap({ entries }: { entries?: readonly GraphEntr
           <p>
             {t(
               'The map shard failed to load. Check your connection and try again.',
-              '图谱分片加载失败。检查网络后可以重试或刷新页面。',
+              '图谱分片加载失败。请检查网络后重试。',
             )}
           </p>
-          <div className="atlas-error-actions">
-            <button
-              type="button"
-              className="atlas-open"
-              onClick={() => {
-                pendingFocusRef.current = true
-                setAsyncState({ kind: 'loading', id })
-                setRetryNonce((n) => n + 1)
-              }}
-            >
-              {t('Try loading again', '重试加载')}
-            </button>
-            <button type="button" className="atlas-more" onClick={() => window.location.reload()}>
-              {t('Reload page', '重新载入页面')}
-            </button>
-          </div>
+          <button type="button" className="atlas-open" onClick={() => window.location.reload()}>
+            {t('Try loading again', '重试加载')}
+          </button>
         </section>
       ) : activeState.kind === 'ready' ? (
         <div
