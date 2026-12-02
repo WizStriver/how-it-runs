@@ -271,7 +271,7 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
           origin={lesson.id}
           questions={bookQuestions(lesson.id, parameters, frames, player.index)}
           locate={id => {
-            const step = bookQuestionFrame(lesson.id, id)
+            const step = bookQuestionFrame(lesson.id, id, parameters, frames)
             if (step >= 0) player.seek(step)
           }}
         />

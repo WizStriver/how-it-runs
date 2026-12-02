@@ -22,6 +22,7 @@ test('every book lesson offers reachable bilingual questions on the inputs and f
     for (const params of presets) {
       const english = unit.frames(params, (en) => en),
         chinese = unit.frames(params, (_, zh) => zh)
+      const firstFrame = new Map<string, number>()
       english.forEach((_, i) => {
         const qs = bookQuestions(id, params, english, i),
           localized = bookQuestions(id, params, chinese, i)
@@ -30,6 +31,7 @@ test('every book lesson offers reachable bilingual questions on the inputs and f
         for (const q of qs) {
           assert.ok(concepts.has(q.id), id + ' missing ' + q.id)
           seen.add(q.id)
+          if (!firstFrame.has(q.id)) firstFrame.set(q.id, i)
           assert.ok(edges.some((e) => e.id === q.id && e.ask[0] === q.ask[0]))
           assert.ok(q.check.answers[q.check.correct])
           for (const lang of [0, 1]) {
@@ -46,14 +48,11 @@ test('every book lesson offers reachable bilingual questions on the inputs and f
           }
           assert.match(q.check.reason[1], /\p{Script=Han}/u, id)
           assert.doesNotMatch(q.check.reason[0], /\p{Script=Han}/u, id)
-          const sourceIndex = bookQuestionFrame(id, q.id)
-          assert.ok(
-            sourceIndex >= 0 &&
-              bookQuestions(id, params, english, sourceIndex).some((v) => v.id === q.id),
-            id,
-          )
+          const sourceIndex = bookQuestionFrame(id, q.id, params, english)
+          assert.equal(sourceIndex, firstFrame.get(q.id), id + ' chooses its first visible frame')
         }
       })
+      assert.equal(bookQuestionFrame(id, 'unknown-concept', params, english), -1)
     }
     assert.equal(seen.size, edges.length, id + ' contains an unreachable question')
   }
