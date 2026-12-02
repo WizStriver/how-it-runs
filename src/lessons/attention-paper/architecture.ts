@@ -519,6 +519,18 @@ const architectureNode: PaperNode = {
   },
   needs: [
     {
+      id: 'blueprint',
+      ask: p('What shape would this route carry in the published model?', '换成论文中的真实模型，这条路径上传的矩阵是什么尺寸？'),
+      choiceFor: i => i === 0 ? 0 : 1,
+      apply(i) {
+        return [
+          p('The example encoder has 3 source positions. In the base model each of its six layers returns 3 × 512; eight heads supply 64 values each.', '这里编码器有 3 个源位置。基础模型的六层都输出 3 × 512，每行来自 8 个头各 64 个值。'),
+          p('With 2 target positions in the base decoder the self-attention map is 2 × 2. Cross-attention reads 3 source rows through a 2 × 3 map and preserves the 2 × 512 output shape.', '基础版解码器有 2 个目标位置时，自注意力图为 2 × 2，交叉注意力用 2 × 3 的图读取原句 3 行，输出保持为 2 × 512。'),
+          p('On the joint base-model route, the encoder sends 3 × 512 memory entries and the decoder returns 2 × 512 hidden entries. The vocabulary projection then scores words at each target position.', '基础版的完整路径中，编码器传来 3 × 512 的记忆，解码器输出 2 × 512 的隐藏表示，然后由词表投影在每个目标位置给候选词打分。'),
+        ][i]
+      },
+    },
+    {
       id: 'positional-encoding',
       ask: p('How does §3.5 encode position order when tokens enter a stack without loops?', '在无循环的结构入口，§3.5 怎样加入位置信号区分词序？'),
       choiceFor: (c) => (clampChoice(c, 3) === 0 ? 2 : clampChoice(c, 3)),

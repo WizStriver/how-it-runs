@@ -83,3 +83,13 @@ test('return carries the solved child setting while preserving the parent input 
   assert.equal(trailFromPath('#transformer-paper/mix/unrelated',nodes).at(-1)?.id,'mix')
 })
 
+
+test('published dimensions remain distinct from the small teaching examples', () => {
+  const blueprint = nodes.get('blueprint')!
+  for (const [i,shape] of ['3 × 512','2 × 512','2 × 1024'].entries()) {
+    const run = blueprint.run(i)
+    assert.equal(run.answers[run.correct][0],shape)
+    assert.equal(run.frames.at(-1)!.rows.at(-1)!.value,shape)
+    assert.equal(run.frames[1].rows.some(r => r.value === '2 × 3'), i !== 0)
+  }
+})
