@@ -125,13 +125,13 @@ export const encoderNode: PaperNode = {
   needs: [
     {
       id: 'lookup', fromFrame: 0,
-      ask: p('How do the three counts for “rich” pick one row with two numbers?',
+      ask: p('How do the three counts for “rich” select its two coordinates?',
         '训练样本 rich 的三个计数，怎样选出表里的两个数？'),
       apply() {
         const q = encodeText(training.query, initialTable)
         return p(
-          'Back in the original vocabulary [rich, cocoa, berry], “rich” has counts ' + list(q.counts) + '. Only the rich row contributes. The initial table gives it ' + list(q.vector) + '.',
-          '回到原来的词表 [rich, cocoa, berry]，rich 的计数是 ' + list(q.counts) + '。只有 rich 那一行参与计算，从初始表中读出 ' + list(q.vector) + '。',
+          'Back in the original vocabulary [rich, cocoa, berry], “rich” has counts ' + list(q.counts) + '. Only the coordinate pair for rich contributes. The initial table gives it ' + list(q.vector) + '.',
+          '回到原来的词表 [rich, cocoa, berry]，rich 的计数是 ' + list(q.counts) + '。只有 rich 对应的那对坐标参与计算，从初始表中读出 ' + list(q.vector) + '。',
         )
       },
     },

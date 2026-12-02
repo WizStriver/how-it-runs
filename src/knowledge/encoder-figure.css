@@ -285,7 +285,7 @@
 .encoder-count figcaption { margin-top: 12px; line-height: 1.55; }
 @container (max-width: 400px) {
   .encoder-count table { table-layout: auto; }
-  .encoder-count td { font-size: .74rem; }
+  .encoder-count td { font-size: .74rem; white-space: nowrap; }
   .encoder-count th, .encoder-count td { padding-inline: 3px; }
   .encoder-count select, .encoder-count button { min-height: 44px; }
 }
