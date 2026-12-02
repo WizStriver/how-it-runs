@@ -20,6 +20,7 @@ import {
   computeVecSameEncoder,
   computeVecVocab,
   liveVectorQuestions,
+  vectorQuestionFrame,
   vectorEdges,
   vectorNodes,
 } from './vector'
@@ -191,15 +192,16 @@ test('vectorEdges and liveVectorQuestions cover all 8 bridges cleanly without CJ
         const seenIds = new Set<string>()
         // Opening encode frame prioritizes encoder-to-index and locate resolves to frame 0
         assert.equal(liveVectorQuestions(run, run.frames[0])[0].id, 'encoder-to-index')
-        assert.equal(
-          run.frames.findIndex((f) => liveVectorQuestions(run, f).some((q) => q.id === 'encoder-to-index')),
-          0,
-        )
-        for (const frame of run.frames) {
+        assert.equal(vectorQuestionFrame(run, 'encoder-to-index'), 0)
+        assert.equal(vectorQuestionFrame(run, 'unknown-concept'), -1)
+        const firstFrame = new Map<string, number>()
+        for (const [frameIndex, frame] of run.frames.entries()) {
           const qs = liveVectorQuestions(run, frame)
           assert.ok(qs.length >= 1 && qs.length <= 3, `frame ${frame.phase} qs.length=${qs.length}`)
           for (const q of qs) {
             seenIds.add(q.id)
+            if (!firstFrame.has(q.id)) firstFrame.set(q.id, frameIndex)
+            assert.equal(vectorQuestionFrame(run, q.id), firstFrame.get(q.id))
             const expectedBridge = bridgeMap.get(q.id)!
             assert.ok(expectedBridge, `Unknown bridge ${q.id}`)
             assert.deepEqual(q.ask, expectedBridge.ask)
@@ -225,6 +227,13 @@ test('vectorEdges and liveVectorQuestions cover all 8 bridges cleanly without CJ
       }
     }
   }
+
+  const orderedRun = buildExperiment(queriesFor('en')[1], 6, 'en')
+  const phaseOrder = (phase: 'exact' | 'graph' | 'compare') =>
+    liveVectorQuestions(orderedRun, orderedRun.frames.find(f => f.phase === phase)!).map(q => q.id)
+  assert.deepEqual(phaseOrder('exact'), ['vec-exact-vs-graph', 'vec-distance'])
+  assert.deepEqual(phaseOrder('graph'), ['vec-exact-vs-graph', 'vec-ann-recall'])
+  assert.deepEqual(phaseOrder('compare'), ['vec-ann-recall', 'vec-exact-vs-graph'])
 
   // Condition reactivity check on live parent checks across budgets and queries
   const lowRun = buildExperiment(queriesFor('en')[0], 5, 'en')

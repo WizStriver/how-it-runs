@@ -5,7 +5,7 @@ import { notes } from './notes'
 import { useCallback, useMemo, useState } from 'react'
 import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
 import { useLessonState } from '../../knowledge/useLessonState'
-import { liveVectorQuestions } from '../../knowledge/vector'
+import { liveVectorQuestions, vectorQuestionFrame } from '../../knowledge/vector'
 import { Playback, usePlayback } from '../../player/Playback'
 import { Icon } from '../../ui/Icon'
 import { chapters, countTerms, fmt, pair } from './scene'
@@ -191,9 +191,7 @@ export function Workbench({
   const seek = player.seek
   const locateQuestion = useCallback(
     (id: string) => {
-      const idx = run.frames.findIndex((frame) =>
-        liveVectorQuestions(run, frame).some((q) => q.id === id),
-      )
+      const idx = vectorQuestionFrame(run, id)
       if (idx !== -1) seek(idx)
     },
     [run, seek],

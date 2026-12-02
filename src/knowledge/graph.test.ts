@@ -15,7 +15,9 @@ import {
   searchGraph,
   searchGraphPage,
   studyHref,
+  type GraphEdge,
   type GraphEntry,
+  type RelatedEdge,
   type RelatedKind,
 } from './graph'
 
@@ -299,8 +301,8 @@ test('synthetic 10,000-node / 40,000+-edge benchmark validates O(V+E) build, zer
   for (let i = 0; i < totalNodes; i += 1) {
     const isLesson = i >= 9_500
     const id = nodeId(i)
-    const needs: GraphEntry['needs'] = []
-    const related: NonNullable<GraphEntry['related']> = []
+    const needs: GraphEdge[] = []
+    const related: RelatedEdge[] = []
 
     if (i > 0) {
       // Connect acyclic strictly to smaller indices (no cycles possible in needs)

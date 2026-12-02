@@ -1,5 +1,6 @@
 // @Author: XieBaoBin
 
+import { defineLessonQuestions } from './lesson-questions'
 import type { Frame, Heatmap } from '../lessons/attention-paper/types'
 import {
   coffeeRecords,
@@ -16,8 +17,6 @@ import {
 } from '../lessons/vector/lessonData'
 import type { Experiment, Point, Ranked, Sample, Scene } from '../lessons/vector/scene'
 import type {
-  Bridge,
-  LessonEdges,
   LiveQuestion,
   Pair,
   PaperNode,
@@ -1088,188 +1087,119 @@ export const vectorNodes: PaperNode[] = [
 ]
 
 // ---------------------------------------------------------------------------
-// Static lesson bridges & live context-aware parent ReturnChecks
+// Questions that return to the coffee run currently on screen.
 // ---------------------------------------------------------------------------
 
-const B_ENCODER_TO_INDEX: Bridge = {
-  id: 'encoder-to-index',
-  ask: p(
-    'Where do the vectors stored inside a vector database come from?',
-    '向量数据库里存的向量是怎么来的？',
-  ),
-}
-const B_VOCAB: Bridge = {
-  id: 'vec-vocab',
-  ask: p(
-    'How does vocabulary lookup average words—and miss unseen or negative ones?',
-    '词表查表怎样平均词坐标，又为何会漏掉词表外的词与否定词？',
-  ),
-}
-const B_DOC_POOLING: Bridge = {
-  id: 'vec-doc-pooling',
-  ask: p(
-    'Why is knowing word vectors not enough for real multi-token document vectors?',
-    '为什么光知道单个词向量，还不够得到真实的整句/文档向量？',
-  ),
-}
-const B_EMBED_LEARN: Bridge = {
-  id: 'vec-embed-learn',
-  ask: p(
-    'How do training pairs shape embedding vectors instead of human-named axes?',
-    '真实模型没有人类命名的坐标轴时，正负训练对怎样拉出向量位置？',
-  ),
-}
-const B_SAME_ENCODER: Bridge = {
-  id: 'vec-same-encoder',
-  ask: p(
-    'Why must query and database enter a compatible vector space with a matching metric?',
-    '为什么查询和入库文档必须进入彼此兼容的向量空间，并使用匹配的相似度度量？',
-  ),
-}
-const B_DISTANCE: Bridge = {
-  id: 'vec-distance',
-  ask: p(
-    'When do Euclidean distance, cosine similarity, and dot product disagree?',
-    '欧氏距离、余弦相似度和点积什么时候会排出完全不同的第 1 名？',
-  ),
-}
-const B_EXACT_VS_GRAPH: Bridge = {
-  id: 'vec-exact-vs-graph',
-  ask: p(
-    'How does an exact scan guarantee Top-3 while a graph walk skips nodes?',
-    '精确扫描如何保住真前三，图游走又是怎么通过跳节点省下计算的？',
-  ),
-}
-const B_ANN_RECALL: Bridge = {
-  id: 'vec-ann-recall',
-  ask: p(
-    'How does the search budget trade distance checks for Recall@3?',
-    '搜索预算怎样用更少的距离计算去换 Recall@3，何时还会漏掉真近邻？',
-  ),
+function encoderOriginCheck(run: Experiment): ReturnCheck {
+  const top = rankCoffeeByEuclidean(run.queryPoint)[0]
+  const matchedEn = run.terms.map((t) => flavorLabelFromPoint(t.point, 'en', 'term')).join(', ')
+  const matchedZh = run.terms.map((t) => flavorLabelFromPoint(t.point, 'zh', t.word)).join('、')
+  const qPt = fmtPoint(run.queryPoint)
+  const totalDocs = run.docs.length
+  return {
+    question: p(
+      `Your active coffee run puts [${matchedEn}] at ${qPt} (closest: ${recordName(top.id, 'en')}). How do this lab’s vectors differ from a trainable retrieval index?`,
+      `你当前把 [${matchedZh}] 算到了坐标 ${qPt}（最近「${recordName(top.id, 'zh')}」）。这里用到的向量和可训练向量检索系统是怎么分工的？`,
+    ),
+    answers: [
+      p(
+        `This lab uses a hand-set flavor table for ${qPt} and ${totalDocs} coffees; a trained system first learns parameters, freezes the encoder to index inference vectors, then encodes query ${qPt} to rank`,
+        `本实验用手工风味词表固定算出 ${qPt} 与 ${totalDocs} 条咖啡；真实系统先训练好参数并冻结编码器，把全部文档编码入库，再用兼容编码器把查询算成向量后排序`,
+      ),
+      p(
+        `Running this query at ${qPt} trains a brand-new neural encoder over all ${totalDocs} beans during search`,
+        `每当查询落到 ${qPt} 并发起检索时，数据库会自动对这 ${totalDocs} 条记录在线重新训练神经网络`,
+      ),
+      p(
+        `The index only stores raw coffee text and never computes vectors before search time`,
+        `向量索引里其实只保存咖啡原文字符串，等查询到达时才现算所有文档的坐标`,
+      ),
+    ],
+    correct: 0,
+    reason: p(
+      `Here [${matchedEn}] → ${qPt} (${recordName(top.id, 'en')} closest at dist ${fmt(top.distance)}) comes from a hand-set lookup table so every number stays traceable; in production retrieval, vectors come from a frozen trained encoder applied offline to all ${totalDocs} records and at query time.`,
+      `本课为了每一步可算可追溯，用手工词表把 [${matchedZh}] 变成 ${qPt}（最近为「${recordName(top.id, 'zh')}」，距离 ${fmt(top.distance)}）；而在可训练检索链路中，向量来自“先训练并冻结编码器 → 给 ${totalDocs} 条记录编码建库 → 对查询编码排序”。`,
+    ),
+  }
 }
 
-export const vectorEdges: LessonEdges = {
-  'vector-search': [
-    B_ENCODER_TO_INDEX,
-    B_VOCAB,
-    B_DOC_POOLING,
-    B_EMBED_LEARN,
-    B_SAME_ENCODER,
-    B_DISTANCE,
-    B_EXACT_VS_GRAPH,
-    B_ANN_RECALL,
-  ],
+function vocabularyCheck(run: Experiment): ReturnCheck {
+  const top = rankCoffeeByEuclidean(run.queryPoint)[0]
+  const firstTerms = run.terms.map((t) => flavorLabelFromPoint(t.point, 'en', 'term'))
+  const zhTerms = run.terms.map((t) => flavorLabelFromPoint(t.point, 'zh', t.word))
+  const qPt = run.queryPoint
+  const wrongA: Point = [Number((qPt[0] + 1).toFixed(2)), qPt[1]]
+  const swapped = qPt[0] === qPt[1]
+  const wrongB: Point = [
+    Number((swapped ? qPt[0] + 2 : qPt[1]).toFixed(2)),
+    Number((swapped ? Math.max(0, qPt[1] - 1) : qPt[0]).toFixed(2)),
+  ]
+  return {
+    question: p(
+      `From your current query's ${run.terms.length} matched term(s) ([${firstTerms.join(', ')}]), which averaged query coordinate enters the space?`,
+      `对你当前输入命中的 ${run.terms.length} 个风味词（[${zhTerms.join('、')}]）求均值后，进入向量空间的是哪一点？`,
+    ),
+    answers: [
+      p(`${fmtPoint(qPt)} (closest to ${recordName(top.id, 'en')})`, `${fmtPoint(qPt)}（最近的是「${recordName(top.id, 'zh')}」）`),
+      p(`${fmtPoint(wrongA)} (shifted off mean)`, `${fmtPoint(wrongA)}（偏离均值坐标）`),
+      p(`${fmtPoint(wrongB)} (${swapped ? 'alt shift' : 'axes swapped'})`, `${fmtPoint(wrongB)}（${swapped ? '偏移坐标' : '果香与烘焙轴对调'}）`),
+    ],
+    correct: 0,
+    reason: p(
+      `Averaging the ${run.terms.length} matched flavor coordinates gives ${fmtPoint(qPt)}, nearest to ${recordName(top.id, 'en')} (dist ${fmt(top.distance)}).`,
+      `将命中的 ${run.terms.length} 个风味坐标按维平均得 ${fmtPoint(qPt)}，离「${recordName(top.id, 'zh')}」最近（距离 ${fmt(top.distance)}）。`,
+    ),
+  }
 }
 
-function liveEncodeCheck(run: Experiment, id: string): ReturnCheck {
+function compatibleSpaceCheck(run: Experiment): ReturnCheck {
   const ranked = rankCoffeeByEuclidean(run.queryPoint)
   const top = ranked[0]
   const runners = [ranked[0], ranked[Math.min(3, ranked.length - 1)], ranked[ranked.length - 1]]
   const uniqueNames = new Set(runners.map((x) => x.id))
   const choices = uniqueNames.size === 3 ? runners : [ranked[0], ranked[1], ranked[ranked.length - 1]]
-
-  if (id === 'encoder-to-index') {
-    const matchedEn = run.terms.map((t) => flavorLabelFromPoint(t.point, 'en', 'term')).join(', ')
-    const matchedZh = run.terms.map((t) => flavorLabelFromPoint(t.point, 'zh', t.word)).join('、')
-    const qPt = fmtPoint(run.queryPoint)
-    const totalDocs = run.docs.length
-    return {
-      question: p(
-        `Your active coffee run puts [${matchedEn}] at ${qPt} (closest: ${recordName(top.id, 'en')}). How do this lab’s vectors differ from a trainable retrieval index?`,
-        `你当前把 [${matchedZh}] 算到了坐标 ${qPt}（最近「${recordName(top.id, 'zh')}」）。这里用到的向量和可训练向量检索系统是怎么分工的？`,
-      ),
-      answers: [
-        p(
-          `This lab uses a hand-set flavor table for ${qPt} and ${totalDocs} coffees; a trained system first learns parameters, freezes the encoder to index inference vectors, then encodes query ${qPt} to rank`,
-          `本实验用手工风味词表固定算出 ${qPt} 与 ${totalDocs} 条咖啡；真实系统先训练好参数并冻结编码器，把全部文档编码入库，再用兼容编码器把查询算成向量后排序`,
-        ),
-        p(
-          `Running this query at ${qPt} trains a brand-new neural encoder over all ${totalDocs} beans during search`,
-          `每当查询落到 ${qPt} 并发起检索时，数据库会自动对这 ${totalDocs} 条记录在线重新训练神经网络`,
-        ),
-        p(
-          `The index only stores raw coffee text and never computes vectors before search time`,
-          `向量索引里其实只保存咖啡原文字符串，等查询到达时才现算所有文档的坐标`,
-        ),
-      ],
-      correct: 0,
-      reason: p(
-        `Here [${matchedEn}] → ${qPt} (${recordName(top.id, 'en')} closest at dist ${fmt(top.distance)}) comes from a hand-set lookup table so every number stays traceable; in production retrieval, vectors come from a frozen trained encoder applied offline to all ${totalDocs} records and at query time.`,
-        `本课为了每一步可算可追溯，用手工词表把 [${matchedZh}] 变成 ${qPt}（最近为「${recordName(top.id, 'zh')}」，距离 ${fmt(top.distance)}）；而在可训练检索链路中，向量来自“先训练并冻结编码器 → 给 ${totalDocs} 条记录编码建库 → 对查询编码排序”。`,
-      ),
-    }
+  const altQuery: Point = [run.queryPoint[1], run.queryPoint[0]]
+  const mismatchTop = rankCoffeeByEuclidean(altQuery)[0]
+  const distinctBean = mismatchTop.id === top.id ? ranked[ranked.length - 1] : mismatchTop
+  return {
+    question: p(
+      `In your active run at ${fmtPoint(run.queryPoint)}, which coffee ranks #1 when query & collection sit in compatible spaces with matching metric?`,
+      `当查询 ${fmtPoint(run.queryPoint)} 与资料库处于相互对齐的兼容空间（同一手工词表即为其中特例）时，哪款咖啡豆排第 1 名？`,
+    ),
+    answers: choices.map((c) =>
+      p(`${recordName(c.id, 'en')} (${c.id})`, `${recordName(c.id, 'zh')}（${c.id}）`),
+    ),
+    correct: 0,
+    reason: p(
+      `In a compatible space with Euclidean distance, ${recordName(top.id, 'en')} ranks #1 at dist ${fmt(top.distance)}; unaligned dual towers swapping coordinates to ${fmtPoint(altQuery)} would misrank ${recordName(distinctBean.id, 'en')} first.`,
+      `在空间与度量彼此兼容时（本站直接共用同一张手工词表），真实第 1 名是「${recordName(top.id, 'zh')}」（距离 ${fmt(top.distance)}）；若双塔未对齐把坐标错位成 ${fmtPoint(altQuery)}，就会误排到「${recordName(distinctBean.id, 'zh')}」。`,
+    ),
   }
+}
 
-  if (id === 'vec-vocab') {
-    const firstTerms = run.terms.map((t) => flavorLabelFromPoint(t.point, 'en', 'term'))
-    const zhTerms = run.terms.map((t) => flavorLabelFromPoint(t.point, 'zh', t.word))
-    const qPt = run.queryPoint
-    const wrongA: Point = [Number((qPt[0] + 1).toFixed(2)), qPt[1]]
-    const swapped = qPt[0] === qPt[1]
-    const wrongB: Point = [
-      Number((swapped ? qPt[0] + 2 : qPt[1]).toFixed(2)),
-      Number((swapped ? Math.max(0, qPt[1] - 1) : qPt[0]).toFixed(2)),
-    ]
-    return {
-      question: p(
-        `From your current query's ${run.terms.length} matched term(s) ([${firstTerms.join(', ')}]), which averaged query coordinate enters the space?`,
-        `对你当前输入命中的 ${run.terms.length} 个风味词（[${zhTerms.join('、')}]）求均值后，进入向量空间的是哪一点？`,
-      ),
-      answers: [
-        p(`${fmtPoint(qPt)} (closest to ${recordName(top.id, 'en')})`, `${fmtPoint(qPt)}（最近的是「${recordName(top.id, 'zh')}」）`),
-        p(`${fmtPoint(wrongA)} (shifted off mean)`, `${fmtPoint(wrongA)}（偏离均值坐标）`),
-        p(`${fmtPoint(wrongB)} (${swapped ? 'alt shift' : 'axes swapped'})`, `${fmtPoint(wrongB)}（${swapped ? '偏移坐标' : '果香与烘焙轴对调'}）`),
-      ],
-      correct: 0,
-      reason: p(
-        `Averaging the ${run.terms.length} matched flavor coordinates gives ${fmtPoint(qPt)}, nearest to ${recordName(top.id, 'en')} (dist ${fmt(top.distance)}).`,
-        `将命中的 ${run.terms.length} 个风味坐标按维平均得 ${fmtPoint(qPt)}，离「${recordName(top.id, 'zh')}」最近（距离 ${fmt(top.distance)}）。`,
-      ),
-    }
+function poolingCheck(run: Experiment): ReturnCheck {
+  const unmaskedBug: Point = [run.queryPoint[0] * 0.5, run.queryPoint[1] * 0.5]
+  const bugTop = rankCoffeeByEuclidean(unmaskedBug)[0]
+  return {
+    question: p(
+      `For your active query vector ${fmtPoint(run.queryPoint)} (divisor = ${run.terms.length}), what happens if [PAD] slots double the divisor without masking?`,
+      `对于当前查询均值 ${fmtPoint(run.queryPoint)}（有效词除数 = ${run.terms.length}），如果忘记屏蔽 [PAD] 使除数翻倍，向量会怎样？`,
+    ),
+    answers: [
+      p(`Shrinks to ${fmtPoint(unmaskedBug)} (nearest bean flips to ${recordName(bugTop.id, 'en')})`, `模长缩半变成 ${fmtPoint(unmaskedBug)}（最近咖啡漂移至「${recordName(bugTop.id, 'zh')}」）`),
+      p(`Stays unchanged at ${fmtPoint(run.queryPoint)}`, `坐标完全不变，仍留在 ${fmtPoint(run.queryPoint)}`),
+      p(`Doubles both coordinates to ${fmtPoint([run.queryPoint[0] * 2, run.queryPoint[1] * 2])}`, `两维数值各自翻倍变成 ${fmtPoint([run.queryPoint[0] * 2, run.queryPoint[1] * 2])}`),
+    ],
+    correct: 0,
+    reason: p(
+      `Without a padding mask, zero [PAD] tokens dilute ${fmtPoint(run.queryPoint)} down to ${fmtPoint(unmaskedBug)}—shifting nearest coffee away toward ${recordName(bugTop.id, 'en')}.`,
+      `未加填充掩码时，零向量的 [PAD] 会把 ${fmtPoint(run.queryPoint)} 稀释到 ${fmtPoint(unmaskedBug)}，导致最近豆偏向「${recordName(bugTop.id, 'zh')}」。`,
+    ),
   }
+}
 
-  if (id === 'vec-same-encoder') {
-    const altQuery: Point = [run.queryPoint[1], run.queryPoint[0]]
-    const mismatchTop = rankCoffeeByEuclidean(altQuery)[0]
-    const distinctBean = mismatchTop.id === top.id ? ranked[ranked.length - 1] : mismatchTop
-    return {
-      question: p(
-        `In your active run at ${fmtPoint(run.queryPoint)}, which coffee ranks #1 when query & collection sit in compatible spaces with matching metric?`,
-        `当查询 ${fmtPoint(run.queryPoint)} 与资料库处于相互对齐的兼容空间（同一手工词表即为其中特例）时，哪款咖啡豆排第 1 名？`,
-      ),
-      answers: choices.map((c) =>
-        p(`${recordName(c.id, 'en')} (${c.id})`, `${recordName(c.id, 'zh')}（${c.id}）`),
-      ),
-      correct: 0,
-      reason: p(
-        `In a compatible space with Euclidean distance, ${recordName(top.id, 'en')} ranks #1 at dist ${fmt(top.distance)}; unaligned dual towers swapping coordinates to ${fmtPoint(altQuery)} would misrank ${recordName(distinctBean.id, 'en')} first.`,
-        `在空间与度量彼此兼容时（本站直接共用同一张手工词表），真实第 1 名是「${recordName(top.id, 'zh')}」（距离 ${fmt(top.distance)}）；若双塔未对齐把坐标错位成 ${fmtPoint(altQuery)}，就会误排到「${recordName(distinctBean.id, 'zh')}」。`,
-      ),
-    }
-  }
-
-  if (id === 'vec-doc-pooling') {
-    const unmaskedBug: Point = [run.queryPoint[0] * 0.5, run.queryPoint[1] * 0.5]
-    const bugTop = rankCoffeeByEuclidean(unmaskedBug)[0]
-    return {
-      question: p(
-        `For your active query vector ${fmtPoint(run.queryPoint)} (divisor = ${run.terms.length}), what happens if [PAD] slots double the divisor without masking?`,
-        `对于当前查询均值 ${fmtPoint(run.queryPoint)}（有效词除数 = ${run.terms.length}），如果忘记屏蔽 [PAD] 使除数翻倍，向量会怎样？`,
-      ),
-      answers: [
-        p(`Shrinks to ${fmtPoint(unmaskedBug)} (nearest bean flips to ${recordName(bugTop.id, 'en')})`, `模长缩半变成 ${fmtPoint(unmaskedBug)}（最近咖啡漂移至「${recordName(bugTop.id, 'zh')}」）`),
-        p(`Stays unchanged at ${fmtPoint(run.queryPoint)}`, `坐标完全不变，仍留在 ${fmtPoint(run.queryPoint)}`),
-        p(`Doubles both coordinates to ${fmtPoint([run.queryPoint[0] * 2, run.queryPoint[1] * 2])}`, `两维数值各自翻倍变成 ${fmtPoint([run.queryPoint[0] * 2, run.queryPoint[1] * 2])}`),
-      ],
-      correct: 0,
-      reason: p(
-        `Without a padding mask, zero [PAD] tokens dilute ${fmtPoint(run.queryPoint)} down to ${fmtPoint(unmaskedBug)}—shifting nearest coffee away toward ${recordName(bugTop.id, 'en')}.`,
-        `未加填充掩码时，零向量的 [PAD] 会把 ${fmtPoint(run.queryPoint)} 稀释到 ${fmtPoint(unmaskedBug)}，导致最近豆偏向「${recordName(bugTop.id, 'zh')}」。`,
-      ),
-    }
-  }
-
-  // vec-embed-learn
+function trainingCheck(run: Experiment): ReturnCheck {
+  const top = rankCoffeeByEuclidean(run.queryPoint)[0]
   const matchedLabelsEn = run.terms.map((t) => flavorLabelFromPoint(t.point, 'en', 'term')).join(', ')
   const matchedLabelsZh = run.terms.map((t) => flavorLabelFromPoint(t.point, 'zh', t.word)).join('、')
   return {
@@ -1290,72 +1220,70 @@ function liveEncodeCheck(run: Experiment, id: string): ReturnCheck {
   }
 }
 
-function liveDistanceCheck(run: Experiment, frame: Scene, id: string): ReturnCheck {
+function metricCheck(run: Experiment, frame: Scene): ReturnCheck {
   const activeId = frame.active ?? run.exact[0].id
   const activeDoc = run.docs.find((d) => d.id === activeId) ?? run.docs[0]
   const activeDist = dist(run.queryPoint, activeDoc.point)
   const sorted = rankCoffeeByEuclidean(run.queryPoint)
-
-  if (id === 'vec-distance') {
-    const byDot = [...COFFEE_VECTORS]
-      .map((c) => ({ ...c, dot: dot2(run.queryPoint, c.point) }))
-      .sort((a, b) => b.dot - a.dot || a.id.localeCompare(b.id))
-    const dotWinner = byDot[0]
-    const euclidWinner = sorted[0]
-    const ansSet: typeof sorted = [euclidWinner]
-    if (!ansSet.some((b) => b.id === dotWinner.id)) {
-      ansSet.push({ ...dotWinner, distance: dist(run.queryPoint, dotWinner.point) })
-    }
-    for (const c of [sorted[sorted.length - 1], sorted[1], ...sorted]) {
-      if (ansSet.length >= 3) break
-      if (!ansSet.some((b) => b.id === c.id)) ansSet.push(c)
-    }
-    return {
-      question: p(
-        `Comparing your query ${fmtPoint(run.queryPoint)} against ${recordName(activeDoc.id, 'en')} (dist ${fmt(activeDist)}), which record ranks #1 under Euclidean distance across all ${run.docs.length} beans?`,
-        `对照查询 ${fmtPoint(run.queryPoint)} 与当前比较的「${recordName(activeDoc.id, 'zh')}」（距 ${fmt(activeDist)}），按全库欧氏距离谁排第 1？`,
-      ),
-      answers: ansSet.map((b) =>
-        p(`${recordName(b.id, 'en')} (dist ${fmt(dist(run.queryPoint, b.point))})`, `${recordName(b.id, 'zh')}（距 ${fmt(dist(run.queryPoint, b.point))}）`),
-      ),
-      correct: 0,
-      reason: p(
-        `Euclidean distance scores ${recordName(euclidWinner.id, 'en')} lowest at ${fmt(euclidWinner.distance)} (even when unnormalized dot product might favor ${recordName(dotWinner.id, 'en')}).`,
-        `欧氏距离把「${recordName(euclidWinner.id, 'zh')}」排第 1（距离仅 ${fmt(euclidWinner.distance)}），而当前示例点积最大值在「${recordName(dotWinner.id, 'zh')}」。`,
-      ),
-    }
+  const byDot = [...COFFEE_VECTORS]
+    .map((c) => ({ ...c, dot: dot2(run.queryPoint, c.point) }))
+    .sort((a, b) => b.dot - a.dot || a.id.localeCompare(b.id))
+  const dotWinner = byDot[0]
+  const euclidWinner = sorted[0]
+  const ansSet: typeof sorted = [euclidWinner]
+  if (!ansSet.some((b) => b.id === dotWinner.id)) {
+    ansSet.push({ ...dotWinner, distance: dist(run.queryPoint, dotWinner.point) })
   }
-
-  return liveEncodeCheck(run, 'vec-same-encoder')
+  for (const c of [sorted[sorted.length - 1], sorted[1], ...sorted]) {
+    if (ansSet.length >= 3) break
+    if (!ansSet.some((b) => b.id === c.id)) ansSet.push(c)
+  }
+  return {
+    question: p(
+      `Comparing your query ${fmtPoint(run.queryPoint)} against ${recordName(activeDoc.id, 'en')} (dist ${fmt(activeDist)}), which record ranks #1 under Euclidean distance across all ${run.docs.length} beans?`,
+      `对照查询 ${fmtPoint(run.queryPoint)} 与当前比较的「${recordName(activeDoc.id, 'zh')}」（距 ${fmt(activeDist)}），按全库欧氏距离谁排第 1？`,
+    ),
+    answers: ansSet.map((b) =>
+      p(`${recordName(b.id, 'en')} (dist ${fmt(dist(run.queryPoint, b.point))})`, `${recordName(b.id, 'zh')}（距 ${fmt(dist(run.queryPoint, b.point))}）`),
+    ),
+    correct: 0,
+    reason: p(
+      `Euclidean distance scores ${recordName(euclidWinner.id, 'en')} lowest at ${fmt(euclidWinner.distance)} (even when unnormalized dot product might favor ${recordName(dotWinner.id, 'en')}).`,
+      `欧氏距离把「${recordName(euclidWinner.id, 'zh')}」排第 1（距离仅 ${fmt(euclidWinner.distance)}），而当前示例点积最大值在「${recordName(dotWinner.id, 'zh')}」。`,
+    ),
+  }
 }
 
-function liveSearchCheck(run: Experiment, frame: Scene, id: string): ReturnCheck {
+function countMatches(run: Experiment) {
+  return run.approx.filter(candidate => run.exact.some(hit => hit.id === candidate.id)).length
+}
+
+function recallCheck(run: Experiment): ReturnCheck {
   const exactTop = run.exact
-  const approxTop = run.approx
-  const matches = approxTop.filter((a) => exactTop.some((e) => e.id === a.id)).length
+  const matches = countMatches(run)
   const compareMissed = run.frames.at(-1)?.missed ?? []
   const recallPct = fmt((matches / 3) * 100, 1)
-
-  if (id === 'vec-ann-recall') {
-    const distinctCounts = [0, 1, 2, 3].filter((n) => n !== matches)
-    const opts = [matches, distinctCounts[0], distinctCounts[1]]
-    return {
-      question: p(
-        `At your current budget = ${run.visits} / ${run.docs.length} comparisons, how many true Top-3 beans does the graph return?`,
-        `在你当前设置的预算（${run.visits} / ${run.docs.length} 次比较）下，图检索命中了几个真实前三名？`,
-      ),
-      answers: opts.map((m) =>
-        p(`${m} / 3 (Recall@3 = ${fmt((m / 3) * 100, 1)}%)`, `命中 ${m} / 3（召回率 Recall@3 = ${fmt((m / 3) * 100, 1)}%）`),
-      ),
-      correct: 0,
-      reason: p(
-        `Budget ${run.visits} hits ${matches} / 3 of Exact Top-3 [${exactTop.map((e) => recordName(e.id, 'en')).join(', ')}] (${recallPct}% Recall@3; ${compareMissed.length ? 'missed ' + compareMissed.map((m) => recordName(m, 'en')).join(', ') : '0 missed'}).`,
-        `预算 ${run.visits} 共计算 ${run.visits} 次，命中真实前三 [${exactTop.map((e) => recordName(e.id, 'zh')).join('、')}] 中的 ${matches} 条（Recall@3=${recallPct}%；${compareMissed.length ? '漏掉 ' + compareMissed.map((m) => recordName(m, 'zh')).join('、') : '无漏召回'}）。`,
-      ),
-    }
+  const distinctCounts = [0, 1, 2, 3].filter((n) => n !== matches)
+  const opts = [matches, distinctCounts[0], distinctCounts[1]]
+  return {
+    question: p(
+      `At your current budget = ${run.visits} / ${run.docs.length} comparisons, how many true Top-3 beans does the graph return?`,
+      `在你当前设置的预算（${run.visits} / ${run.docs.length} 次比较）下，图检索命中了几个真实前三名？`,
+    ),
+    answers: opts.map((m) =>
+      p(`${m} / 3 (Recall@3 = ${fmt((m / 3) * 100, 1)}%)`, `命中 ${m} / 3（召回率 Recall@3 = ${fmt((m / 3) * 100, 1)}%）`),
+    ),
+    correct: 0,
+    reason: p(
+      `Budget ${run.visits} hits ${matches} / 3 of Exact Top-3 [${exactTop.map((e) => recordName(e.id, 'en')).join(', ')}] (${recallPct}% Recall@3; ${compareMissed.length ? 'missed ' + compareMissed.map((m) => recordName(m, 'en')).join(', ') : '0 missed'}).`,
+      `预算 ${run.visits} 共计算 ${run.visits} 次，命中真实前三 [${exactTop.map((e) => recordName(e.id, 'zh')).join('、')}] 中的 ${matches} 条（Recall@3=${recallPct}%；${compareMissed.length ? '漏掉 ' + compareMissed.map((m) => recordName(m, 'zh')).join('、') : '无漏召回'}）。`,
+    ),
   }
+}
 
-  // vec-exact-vs-graph
+function searchCostCheck(run: Experiment, frame: Scene): ReturnCheck {
+  const exactTop = run.exact
+  const matches = countMatches(run)
   const saved = run.docs.length - run.visits
   const activeRankText =
     frame.best.length > 0
@@ -1382,42 +1310,130 @@ function liveSearchCheck(run: Experiment, frame: Scene, id: string): ReturnCheck
   }
 }
 
+type VectorFrame = { run: Experiment; frame: Scene }
+
+function searchPreset(run: Experiment): number {
+  const queryIndex = Math.max(
+    presetQueries.en.indexOf(run.query),
+    presetQueries['zh-CN'].indexOf(run.query),
+  )
+  return Math.max(0, queryIndex)
+}
+
+function recallPreset({ run, frame }: VectorFrame): number {
+  const lowBudget = frame.phase === 'graph' ? 6 : minBudget + 2
+  if (run.visits <= lowBudget) return 0
+  return run.visits >= maxBudget ? 2 : 1
+}
+
+const vectorExperiment = defineLessonQuestions<VectorFrame>([
+  {
+    id: 'encoder-to-index',
+    ask: p(
+      'Where do the vectors stored inside a vector database come from?',
+      '向量数据库里存的向量是怎么来的？',
+    ),
+    when: ({ frame }) => frame.phase === 'encode',
+    resolve: ({ run }) => ({
+      choice: 0,
+      check: encoderOriginCheck(run),
+    }),
+  },
+  {
+    id: 'vec-vocab',
+    ask: p(
+      'How does vocabulary lookup average words—and miss unseen or negative ones?',
+      '词表查表怎样平均词坐标，又为何会漏掉词表外的词与否定词？',
+    ),
+    when: ({ frame }) => frame.phase === 'encode' && !frame.mean,
+    resolve: ({ run }) => ({
+      choice: 0,
+      check: vocabularyCheck(run),
+    }),
+  },
+  {
+    id: 'vec-doc-pooling',
+    ask: p(
+      'Why is knowing word vectors not enough for real multi-token document vectors?',
+      '为什么光知道单个词向量，还不够得到真实的整句/文档向量？',
+    ),
+    when: ({ frame }) => frame.phase === 'encode' && !!frame.mean,
+    resolve: ({ run }) => ({
+      choice: 0,
+      check: poolingCheck(run),
+    }),
+  },
+  {
+    id: 'vec-embed-learn',
+    ask: p(
+      'How do training pairs shape embedding vectors instead of human-named axes?',
+      '真实模型没有人类命名的坐标轴时，正负训练对怎样拉出向量位置？',
+    ),
+    when: ({ frame }) => frame.phase === 'encode' && !frame.mean,
+    resolve: ({ run }) => ({
+      choice: 0,
+      check: trainingCheck(run),
+    }),
+  },
+  {
+    id: 'vec-same-encoder',
+    ask: p(
+      'Why must query and database enter a compatible vector space with a matching metric?',
+      '为什么查询和入库文档必须进入彼此兼容的向量空间，并使用匹配的相似度度量？',
+    ),
+    when: ({ frame }) => (frame.phase === 'encode' && !!frame.mean) || frame.phase === 'distance',
+    order: ({ frame }) => frame.phase === 'distance' ? 1 : 0,
+    resolve: ({ run }) => ({
+      choice: 0,
+      check: compatibleSpaceCheck(run),
+    }),
+  },
+  {
+    id: 'vec-distance',
+    ask: p(
+      'When do Euclidean distance, cosine similarity, and dot product disagree?',
+      '欧氏距离、余弦相似度和点积什么时候会排出完全不同的第 1 名？',
+    ),
+    when: ({ frame }) => frame.phase === 'distance' || frame.phase === 'exact',
+    order: ({ frame }) => frame.phase === 'exact' ? 1 : 0,
+    resolve: ({ run, frame }) => ({
+      choice: 0,
+      check: metricCheck(run, frame),
+    }),
+  },
+  {
+    id: 'vec-exact-vs-graph',
+    ask: p(
+      'How does an exact scan guarantee Top-3 while a graph walk skips nodes?',
+      '精确扫描如何保住真前三，图游走又是怎么通过跳节点省下计算的？',
+    ),
+    when: ({ frame }) => frame.phase === 'exact' || frame.phase === 'graph' || frame.phase === 'compare',
+    resolve: ({ run, frame }) => ({
+      choice: searchPreset(run),
+      check: searchCostCheck(run, frame),
+    }),
+  },
+  {
+    id: 'vec-ann-recall',
+    ask: p(
+      'How does the search budget trade distance checks for Recall@3?',
+      '搜索预算怎样用更少的距离计算去换 Recall@3，何时还会漏掉真近邻？',
+    ),
+    when: ({ frame }) => frame.phase === 'graph' || frame.phase === 'compare',
+    order: ({ frame }) => frame.phase === 'compare' ? -1 : 0,
+    resolve: context => ({
+      choice: recallPreset(context),
+      check: recallCheck(context.run),
+    }),
+  },
+])
+
+export const vectorEdges = { 'vector-search': vectorExperiment.edges }
+
 export function liveVectorQuestions(run: Experiment, frame: Scene): LiveQuestion[] {
-  const select = (bridge: Bridge, choice?: number): LiveQuestion => {
-    const check =
-      frame.phase === 'encode'
-        ? liveEncodeCheck(run, bridge.id)
-        : frame.phase === 'distance'
-          ? liveDistanceCheck(run, frame, bridge.id)
-          : frame.phase === 'exact' && bridge.id === 'vec-distance'
-            ? liveDistanceCheck(run, frame, bridge.id)
-            : liveSearchCheck(run, frame, bridge.id)
-    return { ...bridge, choice, check }
-  }
+  return vectorExperiment.at({ run, frame })
+}
 
-  const presetIndex = presetQueries['zh-CN'].includes(run.query)
-    ? presetQueries['zh-CN'].indexOf(run.query)
-    : presetQueries.en.includes(run.query)
-      ? presetQueries.en.indexOf(run.query)
-      : 0
-
-  if (frame.phase === 'encode') {
-    if (!frame.mean) {
-      return [select(B_ENCODER_TO_INDEX, 0), select(B_VOCAB, 0), select(B_EMBED_LEARN, 0)]
-    }
-    return [select(B_ENCODER_TO_INDEX, 0), select(B_DOC_POOLING, 0), select(B_SAME_ENCODER, 0)]
-  }
-  if (frame.phase === 'distance') {
-    return [select(B_DISTANCE, 0), select(B_SAME_ENCODER, 0)]
-  }
-  if (frame.phase === 'exact') {
-    return [select(B_EXACT_VS_GRAPH, presetIndex), select(B_DISTANCE, 0)]
-  }
-  if (frame.phase === 'graph') {
-    const recallPreset = run.visits <= 6 ? 0 : run.visits >= maxBudget ? 2 : 1
-    return [select(B_EXACT_VS_GRAPH, presetIndex), select(B_ANN_RECALL, recallPreset)]
-  }
-  const recallPreset =
-    run.visits <= minBudget + 2 ? 0 : run.visits >= maxBudget ? 2 : 1
-  return [select(B_ANN_RECALL, recallPreset), select(B_EXACT_VS_GRAPH, presetIndex)]
+export function vectorQuestionFrame(run: Experiment, id: string): number {
+  return vectorExperiment.locate(id, run.frames.length, index => ({ run, frame: run.frames[index] }))
 }
