@@ -40,6 +40,12 @@ test('identical rich count [1, 0, 0] looks up different coordinates and runs tra
   const randRun = traceInitialization(1)
   const reusedRun = traceInitialization(2)
   assert.notDeepEqual(handRun.lookup.vector, randRun.lookup.vector)
+  // A reader can substitute the displayed scores and recover the displayed loss.
+  const rows = encoderInitializationNode.run(1).frames[1].rows
+  const scores = rows.map((row) => Number(row.value.split(' = ').at(-1)))
+  assert.ok(Math.abs(scores[2] - Math.max(0, 0.5 - scores[0] + scores[1])) < 1e-10)
+  const axes = encoderInitializationNode.run(1).frames[0].rows[1]
+  assert.ok(axes.value.includes('[-0.68, 0.53]') && axes.valueZh?.includes('[-0.68, 0.53]'))
   assert.ok(randRun.trace.before.loss > 0)
   assert.equal(randRun.trace.after.loss, 0)
   assert.equal(randRun.trace.ranked[0].text, 'cocoa')

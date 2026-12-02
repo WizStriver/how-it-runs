@@ -3,11 +3,10 @@
 import { useId } from 'react'
 import { useLanguage } from '../i18n/Language'
 import { encoderVocabulary, type Point } from './encoder'
-import { traceInitialization } from './encoderInitialization'
+import { formatInitializationNumber, traceInitialization } from './encoderInitialization'
 import './encoderInitialization.css'
 
-const fmt = (n: number) => String(Number(n.toFixed(3)))
-const vec = (v: Point) => '[' + v.map(fmt).join(', ') + ']'
+const vec = (v: Point) => '[' + v.map(formatInitializationNumber).join(', ') + ']'
 
 // Map [-1, 1] x [-1, 1] centered coordinates cleanly into SVG viewBox 256 x 196.
 const px = (x: number) => 128 + x * 92
@@ -205,7 +204,7 @@ export function EncoderInitializationFigure({
                   )}
                   <text
                     x={pin.point[0] > 0.65 ? -8 : 8}
-                    y="-5"
+                    y={pin.old && pin.mark === 'rich' ? 13 : -5}
                     textAnchor={pin.point[0] > 0.65 ? 'end' : 'start'}
                   >
                     {pin.mark}
@@ -224,8 +223,8 @@ export function EncoderInitializationFigure({
         <span>
           {t('Hinge loss', '铰链损失')}:{' '}
           <b>
-            {fmt(trace.before.loss)}
-            {showingUpdated ? ` → ${fmt(trace.after.loss)}` : ''}
+            {formatInitializationNumber(trace.before.loss)}
+            {showingUpdated ? ` → ${formatInitializationNumber(trace.after.loss)}` : ''}
           </b>
         </span>
       </div>
