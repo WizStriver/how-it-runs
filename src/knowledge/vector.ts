@@ -1084,6 +1084,13 @@ export const vectorNodes: PaperNode[] = [
 // Static lesson bridges & live context-aware parent ReturnChecks
 // ---------------------------------------------------------------------------
 
+const B_ENCODER_TO_INDEX: Bridge = {
+  id: 'encoder-to-index',
+  ask: p(
+    'Where do the vectors stored inside a vector database come from?',
+    '向量数据库里存的向量是怎么来的？',
+  ),
+}
 const B_VOCAB: Bridge = {
   id: 'vec-vocab',
   ask: p(
@@ -1136,6 +1143,7 @@ const B_ANN_RECALL: Bridge = {
 
 export const vectorEdges: LessonEdges = {
   'vector-search': [
+    B_ENCODER_TO_INDEX,
     B_VOCAB,
     B_DOC_POOLING,
     B_EMBED_LEARN,
@@ -1152,6 +1160,38 @@ function liveEncodeCheck(run: Experiment, id: string): ReturnCheck {
   const runners = [ranked[0], ranked[Math.min(3, ranked.length - 1)], ranked[ranked.length - 1]]
   const uniqueNames = new Set(runners.map((x) => x.id))
   const choices = uniqueNames.size === 3 ? runners : [ranked[0], ranked[1], ranked[ranked.length - 1]]
+
+  if (id === 'encoder-to-index') {
+    const matchedEn = run.terms.map((t) => flavorLabelFromPoint(t.point, 'en', 'term')).join(', ')
+    const matchedZh = run.terms.map((t) => flavorLabelFromPoint(t.point, 'zh', t.word)).join('、')
+    const qPt = fmtPoint(run.queryPoint)
+    const totalDocs = run.docs.length
+    return {
+      question: p(
+        `Your active coffee run puts [${matchedEn}] at ${qPt} (closest: ${recordName(top.id, 'en')}). How do this lab’s vectors differ from a trainable retrieval index?`,
+        `你当前把 [${matchedZh}] 算到了坐标 ${qPt}（最近「${recordName(top.id, 'zh')}」）。这里用到的向量和可训练向量检索系统是怎么分工的？`,
+      ),
+      answers: [
+        p(
+          `This lab uses a hand-set flavor table for ${qPt} and ${totalDocs} coffees; a trained system first learns parameters, freezes the encoder to index inference vectors, then encodes query ${qPt} to rank`,
+          `本实验用手工风味词表固定算出 ${qPt} 与 ${totalDocs} 条咖啡；真实系统先训练好参数并冻结编码器，把全部文档编码入库，再用兼容编码器把查询算成向量后排序`,
+        ),
+        p(
+          `Running this query at ${qPt} trains a brand-new neural encoder over all ${totalDocs} beans during search`,
+          `每当查询落到 ${qPt} 并发起检索时，数据库会自动对这 ${totalDocs} 条记录在线重新训练神经网络`,
+        ),
+        p(
+          `The index only stores raw coffee text and never computes vectors before search time`,
+          `向量索引里其实只保存咖啡原文字符串，等查询到达时才现算所有文档的坐标`,
+        ),
+      ],
+      correct: 0,
+      reason: p(
+        `Here [${matchedEn}] → ${qPt} (${recordName(top.id, 'en')} closest at dist ${fmt(top.distance)}) comes from a hand-set lookup table so every number stays traceable; in production retrieval, vectors come from a frozen trained encoder applied offline to all ${totalDocs} records and at query time.`,
+        `本课为了每一步可算可追溯，用手工词表把 [${matchedZh}] 变成 ${qPt}（最近为「${recordName(top.id, 'zh')}」，距离 ${fmt(top.distance)}）；而在可训练检索链路中，向量来自“先训练并冻结编码器 → 给 ${totalDocs} 条记录编码建库 → 对查询编码排序”。`,
+      ),
+    }
+  }
 
   if (id === 'vec-vocab') {
     const firstTerms = run.terms.map((t) => flavorLabelFromPoint(t.point, 'en', 'term'))
@@ -1356,9 +1396,9 @@ export function liveVectorQuestions(run: Experiment, frame: Scene): LiveQuestion
 
   if (frame.phase === 'encode') {
     if (!frame.mean) {
-      return [select(B_VOCAB, 0), select(B_EMBED_LEARN, 0)]
+      return [select(B_ENCODER_TO_INDEX, 0), select(B_VOCAB, 0), select(B_EMBED_LEARN, 0)]
     }
-    return [select(B_DOC_POOLING, 0), select(B_SAME_ENCODER, 0), select(B_VOCAB, 0)]
+    return [select(B_ENCODER_TO_INDEX, 0), select(B_DOC_POOLING, 0), select(B_SAME_ENCODER, 0)]
   }
   if (frame.phase === 'distance') {
     return [select(B_DISTANCE, 0), select(B_SAME_ENCODER, 0)]

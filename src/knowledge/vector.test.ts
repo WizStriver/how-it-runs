@@ -37,6 +37,8 @@ const EXPECTED_VEC_IDS = [
   'vec-ann-recall',
 ] as const
 
+const EXPECTED_EDGE_IDS = ['encoder-to-index', ...EXPECTED_VEC_IDS] as const
+
 const availableNodes = new Map<string, PaperNode>(
   [...allNodes, ...measurementNodes, ...vectorNodes].map((n) => [n.id, n]),
 )
@@ -171,11 +173,13 @@ test('all 7 vec-* nodes satisfy schema, reactivity, heatmaps, bilingual hygiene,
   assert.ok(overlapEdge.apply!(2)[0].includes('3 hits'))
 })
 
-test('vectorEdges and liveVectorQuestions cover all 7 bridges cleanly without CJK leakage in EN', () => {
+test('vectorEdges and liveVectorQuestions cover all 8 bridges cleanly without CJK leakage in EN', () => {
   const bridges = vectorEdges['vector-search']
-  assert.ok(Array.isArray(bridges) && bridges.length === EXPECTED_VEC_IDS.length, 'expected 7 bridges')
+  assert.ok(Array.isArray(bridges) && bridges.length === EXPECTED_EDGE_IDS.length, 'expected 8 bridges')
+  assert.equal(bridges[0].id, 'encoder-to-index')
+  assert.equal(bridges[0].ask[1], '向量数据库里存的向量是怎么来的？')
   const bridgeMap = new Map(bridges.map((b) => [b.id, b]))
-  for (const id of EXPECTED_VEC_IDS) {
+  for (const id of EXPECTED_EDGE_IDS) {
     assert.ok(bridgeMap.has(id), `Missing vectorEdges bridge ${id}`)
   }
 
@@ -185,6 +189,12 @@ test('vectorEdges and liveVectorQuestions cover all 7 bridges cleanly without CJ
       for (const budget of [5, defaultBudget, 12]) {
         const run = buildExperiment(query, budget, locale)
         const seenIds = new Set<string>()
+        // Opening encode frame prioritizes encoder-to-index and locate resolves to frame 0
+        assert.equal(liveVectorQuestions(run, run.frames[0])[0].id, 'encoder-to-index')
+        assert.equal(
+          run.frames.findIndex((f) => liveVectorQuestions(run, f).some((q) => q.id === 'encoder-to-index')),
+          0,
+        )
         for (const frame of run.frames) {
           const qs = liveVectorQuestions(run, frame)
           assert.ok(qs.length >= 1 && qs.length <= 3, `frame ${frame.phase} qs.length=${qs.length}`)
@@ -193,8 +203,8 @@ test('vectorEdges and liveVectorQuestions cover all 7 bridges cleanly without CJ
             const expectedBridge = bridgeMap.get(q.id)!
             assert.ok(expectedBridge, `Unknown bridge ${q.id}`)
             assert.deepEqual(q.ask, expectedBridge.ask)
-            const child = availableNodes.get(q.id)!
-            if (q.choice !== undefined) {
+            const child = availableNodes.get(q.id)
+            if (child && q.choice !== undefined) {
               assert.ok(q.choice >= 0 && q.choice < child.options.length, `bad choice ${q.choice} for ${q.id}`)
             }
             const { check } = q
@@ -209,7 +219,7 @@ test('vectorEdges and liveVectorQuestions cover all 7 bridges cleanly without CJ
         }
         assert.deepEqual(
           [...seenIds].sort(),
-          [...EXPECTED_VEC_IDS].sort(),
+          [...EXPECTED_EDGE_IDS].sort(),
           `Single run (${locale}, "${query}", b=${budget}) missed static vectorEdges`,
         )
       }
