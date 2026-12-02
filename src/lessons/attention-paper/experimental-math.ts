@@ -1,3 +1,11 @@
+export const scheduleSteps = [2000, 4000, 16000] as const
+
+export function pathFrontier(choice: number, frameIndex: number) {
+  const hops = [0, 1, choice === 0 ? 7 : 1][frameIndex]
+  const reachable = choice === 0 ? hops + 1 : hops === 0 ? 1 : 8
+  return { hops, reachable }
+}
+
 export function learningRate(step: number, width = 512, warmup = 4000) {
   return width ** -0.5 * Math.min(step ** -0.5, step * warmup ** -1.5)
 }

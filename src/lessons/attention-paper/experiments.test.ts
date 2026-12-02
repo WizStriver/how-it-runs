@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { experimentNodes } from './experiments'
-import { adamSteps, beamTrace, corpusBleu, learningRate, spanScore } from './experimental-math'
+import { adamSteps, beamTrace, corpusBleu, learningRate, pathFrontier, spanScore } from './experimental-math'
+
+test('the graph frontier advances along the chain or broadcasts in one hop', () => {
+  assert.deepEqual([0, 1, 2].map(i => pathFrontier(0, i)), [
+    {hops: 0, reachable: 1}, {hops: 1, reachable: 2}, {hops: 7, reachable: 8},
+  ])
+  assert.deepEqual([0, 1, 2].map(i => pathFrontier(1, i)), [
+    {hops: 0, reachable: 1}, {hops: 1, reachable: 8}, {hops: 1, reachable: 8},
+  ])
+})
 
 test('warmup increases linearly and inverse-square-root decay halves at four times the peak step', () => {
   assert.ok(Math.abs(learningRate(2000) * 2 - learningRate(4000)) < 1e-15)

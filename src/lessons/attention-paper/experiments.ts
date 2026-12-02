@@ -1,5 +1,5 @@
 import type { Frame, Pair, PaperNode, Reading } from './types'
-import { adamSteps, beamTrace, corpusBleu, learningRate, spanScore } from './experimental-math'
+import { adamSteps, beamTrace, corpusBleu, learningRate, pathFrontier, scheduleSteps, spanScore } from './experimental-math'
 
 const pair = (en: string, zh: string): Pair => [en, zh]
 const number = (n: number | string): Pair => [String(n), String(n)]
@@ -59,10 +59,10 @@ const pathCount: PaperNode = {
   control: pair('Delivery rule', '传递规则'),
   options: [pair('One neighbor per step', '每步只给下一个人'), pair('Everyone hears directly', '一步可直达所有人')], needs: [],
   run(i) {
-    const hops = i === 0 ? 7 : 1
+    const hops = pathFrontier(i, 2).hops
     return {
-      frames: [0, 1, hops].map((step, index) => {
-        const last = i === 0 ? step + 1 : step === 0 ? 1 : 8
+      frames: [0, 1, 2].map(index => {
+        const {hops: step, reachable: last} = pathFrontier(i, index)
         return frame([pair('Place the message', '放下消息'), pair('Send once', '传递一次'), pair('Read at the destination', '在终点读取')][index],
           i === 0 ? pair('Each hop advances the frontier by one seat. Count arrows, starting at zero on seat 1.', '每次传递，最远到达的位置前进一格。数箭头，从第 1 个座位的零步开始。') :
             pair('The rule permits a direct edge from seat 1 to seat 8. Other recipients can receive in the same round.', '规则允许第 1 个座位直接传给第 8 个座位，其他人也可在同一轮收到。'),
@@ -174,9 +174,9 @@ const schedule: PaperNode = {
   id: 'schedule', section: '§5.3 · Eq. 3',
   title: pair('Which limit sets the learning rate?', '究竟是哪一项决定学习率？'),
   intro: pair('The learning rate sets the size of the optimizer’s move. Track two competing limits as training progresses.', '学习率决定优化器迈多大一步。随训练进行，跟踪两个相互制约的上限。'),
-  options: [number(2000), number(4000), number(16000)], control: pair('Training step', '训练步数'), needs: [],
+  options: scheduleSteps.map(number), control: pair('Training step', '训练步数'), needs: [],
   run(i) {
-    const step = [2000,4000,16000][i], warm = step*4000**-1.5/Math.sqrt(512), decay = 1/Math.sqrt(step*512)
+    const step = scheduleSteps[i], warm = step*4000**-1.5/Math.sqrt(512), decay = 1/Math.sqrt(step*512)
     const rate = learningRate(step)
     return {
       frames: [
