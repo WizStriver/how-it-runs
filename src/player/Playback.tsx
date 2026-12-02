@@ -4,8 +4,10 @@ import { useLanguage } from '../i18n/Language'
 import { PlaybackSuspended } from './PlaybackSuspended'
 import './playback.css'
 
-export function usePlayback(length: number, initial: number = 0) {
-  const [index, setIndex] = useState(initial)
+export function usePlayback(length: number, initial = 0, position?: { index: number; seek: (index: number) => void }) {
+  const [localIndex, setLocalIndex] = useState(initial)
+  const index = position?.index ?? localIndex
+  const setIndex = position?.seek ?? setLocalIndex
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(1)
   const suspended = useContext(PlaybackSuspended)
@@ -17,7 +19,7 @@ export function usePlayback(length: number, initial: number = 0) {
     }
     const timer = window.setTimeout(() => setIndex(index + 1), 2400 / speed)
     return () => window.clearTimeout(timer)
-  }, [playing, index, speed, length, suspended])
+  }, [playing, index, speed, length, suspended, setIndex])
   function seek(next: number, nextLength = length) {
     setPlaying(false)
     setIndex(Math.min(nextLength - 1, Math.max(0, next)))
