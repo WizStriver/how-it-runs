@@ -1160,7 +1160,7 @@ function compatibleSpaceCheck(run: Experiment): ReturnCheck {
   const choices = uniqueNames.size === 3 ? runners : [ranked[0], ranked[1], ranked[ranked.length - 1]]
   const altQuery: Point = [run.queryPoint[1], run.queryPoint[0]]
   const mismatchTop = rankCoffeeByEuclidean(altQuery)[0]
-  const distinctBean = mismatchTop.id === top.id ? ranked[ranked.length - 1] : mismatchTop
+  const sameWinner = mismatchTop.id === top.id
   return {
     question: p(
       `In your active run at ${fmtPoint(run.queryPoint)}, which coffee ranks #1 when query & collection sit in compatible spaces with matching metric?`,
@@ -1171,8 +1171,12 @@ function compatibleSpaceCheck(run: Experiment): ReturnCheck {
     ),
     correct: 0,
     reason: p(
-      `In a compatible space with Euclidean distance, ${recordName(top.id, 'en')} ranks #1 at dist ${fmt(top.distance)}; unaligned dual towers swapping coordinates to ${fmtPoint(altQuery)} would misrank ${recordName(distinctBean.id, 'en')} first.`,
-      `在空间与度量彼此兼容时（本站直接共用同一张手工词表），真实第 1 名是「${recordName(top.id, 'zh')}」（距离 ${fmt(top.distance)}）；若双塔未对齐把坐标错位成 ${fmtPoint(altQuery)}，就会误排到「${recordName(distinctBean.id, 'zh')}」。`,
+      sameWinner
+        ? `At ${fmtPoint(run.queryPoint)}, ${recordName(top.id, 'en')} is nearest (distance ${fmt(top.distance)}). Swapping the axes gives ${fmtPoint(altQuery)}, where the same coffee still ranks first.`
+        : `In a compatible space with Euclidean distance, ${recordName(top.id, 'en')} ranks #1 at dist ${fmt(top.distance)}; unaligned dual towers swapping coordinates to ${fmtPoint(altQuery)} would misrank ${recordName(mismatchTop.id, 'en')} first.`,
+      sameWinner
+        ? `${fmtPoint(run.queryPoint)} 的最近邻是「${recordName(top.id, 'zh')}」（距离 ${fmt(top.distance)}）。交换坐标轴得到 ${fmtPoint(altQuery)}，第一名仍是同一款咖啡。`
+        : `在空间与度量彼此兼容时（本站直接共用同一张手工词表），真实第 1 名是「${recordName(top.id, 'zh')}」（距离 ${fmt(top.distance)}）；若双塔未对齐把坐标错位成 ${fmtPoint(altQuery)}，就会误排到「${recordName(mismatchTop.id, 'zh')}」。`,
     ),
   }
 }
@@ -1180,20 +1184,28 @@ function compatibleSpaceCheck(run: Experiment): ReturnCheck {
 function poolingCheck(run: Experiment): ReturnCheck {
   const unmaskedBug: Point = [run.queryPoint[0] * 0.5, run.queryPoint[1] * 0.5]
   const bugTop = rankCoffeeByEuclidean(unmaskedBug)[0]
+  const sameWinner = bugTop.id === run.exact[0].id
   return {
     question: p(
       `For your active query vector ${fmtPoint(run.queryPoint)} (divisor = ${run.terms.length}), what happens if [PAD] slots double the divisor without masking?`,
       `对于当前查询均值 ${fmtPoint(run.queryPoint)}（有效词除数 = ${run.terms.length}），如果忘记屏蔽 [PAD] 使除数翻倍，向量会怎样？`,
     ),
     answers: [
-      p(`Shrinks to ${fmtPoint(unmaskedBug)} (nearest bean flips to ${recordName(bugTop.id, 'en')})`, `模长缩半变成 ${fmtPoint(unmaskedBug)}（最近咖啡漂移至「${recordName(bugTop.id, 'zh')}」）`),
+      p(
+        `Shrinks to ${fmtPoint(unmaskedBug)} (nearest bean ${sameWinner ? 'remains' : 'changes to'} ${recordName(bugTop.id, 'en')})`,
+        `模长缩半变成 ${fmtPoint(unmaskedBug)}（最近咖啡${sameWinner ? '仍是' : '变为'}「${recordName(bugTop.id, 'zh')}」）`,
+      ),
       p(`Stays unchanged at ${fmtPoint(run.queryPoint)}`, `坐标完全不变，仍留在 ${fmtPoint(run.queryPoint)}`),
       p(`Doubles both coordinates to ${fmtPoint([run.queryPoint[0] * 2, run.queryPoint[1] * 2])}`, `两维数值各自翻倍变成 ${fmtPoint([run.queryPoint[0] * 2, run.queryPoint[1] * 2])}`),
     ],
     correct: 0,
     reason: p(
-      `Without a padding mask, zero [PAD] tokens dilute ${fmtPoint(run.queryPoint)} down to ${fmtPoint(unmaskedBug)}—shifting nearest coffee away toward ${recordName(bugTop.id, 'en')}.`,
-      `未加填充掩码时，零向量的 [PAD] 会把 ${fmtPoint(run.queryPoint)} 稀释到 ${fmtPoint(unmaskedBug)}，导致最近豆偏向「${recordName(bugTop.id, 'zh')}」。`,
+      sameWinner
+        ? `Zero [PAD] slots in the divisor halve the coordinates from ${fmtPoint(run.queryPoint)} to ${fmtPoint(unmaskedBug)}. The closest coffee remains ${recordName(bugTop.id, 'en')}.`
+        : `Without a padding mask, zero [PAD] tokens dilute ${fmtPoint(run.queryPoint)} down to ${fmtPoint(unmaskedBug)}—shifting nearest coffee away toward ${recordName(bugTop.id, 'en')}.`,
+      sameWinner
+        ? `把零向量 [PAD] 也算入除数，坐标从 ${fmtPoint(run.queryPoint)} 缩半为 ${fmtPoint(unmaskedBug)}。最近的咖啡仍是「${recordName(bugTop.id, 'zh')}」。`
+        : `未加填充掩码时，零向量的 [PAD] 会把 ${fmtPoint(run.queryPoint)} 稀释到 ${fmtPoint(unmaskedBug)}，导致最近豆偏向「${recordName(bugTop.id, 'zh')}」。`,
     ),
   }
 }

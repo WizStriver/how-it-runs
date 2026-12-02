@@ -334,3 +334,31 @@ test('independent math verification of all 7 vec-* compute helpers and pooling h
   assert.equal(r12.matches, 3)
   assert.equal(r12.recall, 1)
 })
+
+test('swapped axes and padding report the winner at the transformed query even when it stays first', () => {
+  for (const [query, winnerChanges] of [['creamy', false], ['citrus', true]] as const) {
+    const run = buildExperiment(query, defaultBudget, 'en')
+    const mean = run.frames.find(frame => frame.phase === 'encode' && frame.mean)!
+    const questions = liveVectorQuestions(run, mean)
+    const space = questions.find(q => q.id === 'vec-same-encoder')!.check
+    const pooling = questions.find(q => q.id === 'vec-doc-pooling')!.check
+    // Reference ranking uses the plotted document points directly.
+    const closest = ([x, y]: number[]) => [...run.docs].sort((a, b) =>
+      Math.hypot(a.point[0] - x, a.point[1] - y) - Math.hypot(b.point[0] - x, b.point[1] - y),
+    )[0]
+    const [x, y] = run.queryPoint
+    const swapped = closest([y, x]), padded = closest([x / 2, y / 2])
+    assert.equal(swapped.id !== run.exact[0].id, winnerChanges)
+    assert.equal(padded.id !== run.exact[0].id, winnerChanges)
+    assert.ok(space.reason[0].includes(swapped.name))
+    assert.ok(pooling.answers[pooling.correct][0].includes(padded.name))
+    assert.ok(pooling.reason[0].includes(padded.name))
+    if (!winnerChanges) {
+      assert.match(space.reason[0], /same coffee still ranks first/)
+      assert.match(space.reason[1], /第一名仍是同一款咖啡/)
+      assert.match(pooling.reason[0], /remains/)
+      assert.match(pooling.reason[1], /最近的咖啡仍是/)
+    }
+  }
+})
+
