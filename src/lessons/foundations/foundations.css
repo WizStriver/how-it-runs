@@ -1,7 +1,13 @@
+/* @Author: XieBaoBin */
+
 .fd-book {
-  --nn-teal: #255b67;
-  --nn-rule: #cdd9d6;
-  --nn-paper: #fafcf8;
+  --nn-teal: light-dark(#255b67, #7ad3e0);
+  --nn-rule: var(--line, #cdd9d6);
+  --nn-paper: light-dark(#fafcf8, #17221d);
+  --fd-grid: light-dark(#476a6110, rgba(168, 214, 194, 0.08));
+  --fd-warm: light-dark(#893b23, #f3a688);
+  --fd-trail-edge: light-dark(#70a698, #63b5a4);
+  --fd-choice-active-ink: light-dark(#fff, #0e2024);
 }
 .fd-side h2 {
   word-break: keep-all;
@@ -23,8 +29,12 @@
   font: 12px var(--mono);
   color: var(--nn-teal);
 }
+.fd-side a:hover {
+  background: var(--surface-hover, #e5eee5);
+}
 .fd-side a[aria-current] {
-  background: #dcece8;
+  background: var(--selected, #dcece8);
+  color: var(--selected-ink, var(--ink));
 }
 .fd-book .nn-stage-cap {
   align-items: baseline;
@@ -43,8 +53,8 @@
 }
 .fd-book .nn-plot {
   background-image:
-    linear-gradient(#476a6110 1px, transparent 1px),
-    linear-gradient(90deg, #476a6110 1px, transparent 1px);
+    linear-gradient(var(--fd-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--fd-grid) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 .fd-corpus {
@@ -72,7 +82,7 @@
 }
 .fd-corpus li {
   padding: 8px 10px;
-  background: white;
+  background: var(--paper, white);
   border: 1px solid var(--nn-rule);
   border-radius: 4px;
   font-size: 14px;
@@ -80,10 +90,10 @@
 .fd-corpus li span {
   font: 11px var(--mono);
   margin-right: 8px;
-  color: #526961;
+  color: var(--muted, #526961);
 }
 .fd-corpus li b {
-  color: #893b23;
+  color: var(--fd-warm);
 }
 .fd-trail {
   display: flex;
@@ -97,12 +107,13 @@
 .fd-trail button {
   flex: 1 1 85px;
   padding: 8px 10px;
-  border-top: 2px solid #70a698;
-  background: #edf4ee;
+  border-top: 2px solid var(--fd-trail-edge);
+  background: var(--surface-soft, #edf4ee);
 }
 .fd-trail li:last-child,
 .fd-trail button[aria-pressed='true'] {
-  background: #dcece8;
+  background: var(--selected, #dcece8);
+  color: var(--selected-ink, var(--ink));
 }
 .fd-trail small,
 .fd-trail b {
@@ -162,14 +173,18 @@
   text-align: start;
   color: var(--nn-teal);
   padding: 7px 10px;
-  background: #fff;
-  border: 1px solid #a4bcb2;
+  background: var(--paper, #fff);
+  border: 1px solid var(--control-line, #a4bcb2);
   border-radius: 4px;
   font-size: 14px;
 }
+.fd-choices button:hover {
+  background: var(--surface-hover, #eaf0e6);
+}
 .fd-choices button[aria-pressed='true'] {
-  color: white;
+  color: var(--fd-choice-active-ink);
   background: var(--nn-teal);
+  border-color: var(--nn-teal);
 }
 .fd-check a {
   text-decoration: underline;
