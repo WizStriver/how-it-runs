@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from 'react'
 import { useLanguage } from '../i18n/Language'
-import { catalogGroups, lessons, type RegisteredLesson } from '../lessons/registry'
+import { catalogTopics, lessons, type RegisteredLesson } from '../lessons/registry'
 import { Icon } from './Icon'
 import './catalog.css'
 
@@ -16,8 +16,55 @@ function matchesLesson(lesson: RegisteredLesson, words: string[]) {
     copy.title, copy.topic, copy.category, copy.summary,
   ])
   if (lesson.series) terms.push(...Object.values(lesson.series.name))
+  if (lesson.section) terms.push(...Object.values(lesson.section.name))
   const text = terms.join(' ').toLowerCase()
   return words.every((word) => text.includes(word))
+}
+
+function CatalogTopic({ topic, current, lessonLink }: {
+  topic: typeof catalogTopics[number]
+  current?: RegisteredLesson
+  lessonLink: (lesson: RegisteredLesson, index: number) => ReactElement
+}) {
+  const { locale, t } = useLanguage()
+  const count = (n: number) => t(n === 1 ? '1 lesson' : `${n} lessons`, `${n} 篇`)
+
+  const heading = <>
+    <span className="catalog-series-name">{topic.name[locale]}</span>
+    <small>{count(topic.count)}</small>
+    {topic.description && <span className="catalog-series-description">{topic.description[locale]}</span>}
+  </>
+  const entries = topic.sections.map(({ section, lessons }, sectionIndex) => {
+    const links = <div className="catalog-lessons" key="lessons">{lessons.map(lessonLink)}</div>
+    if (!section) return links
+    const label = <>
+      <span>{section.name[locale]}</span>
+      <small>{count(lessons.length)}</small>
+    </>
+    if (topic.collapsibleSections) {
+      const open = current?.series?.id === topic.id && current.section
+        ? current.section.id === section.id
+        : sectionIndex === 0
+      return <details key={section.id} className="catalog-section" open={open}>
+        <summary className="catalog-section-heading"><Icon name="chevron" size={13} />{label}</summary>
+        {links}
+      </details>
+    }
+    return <section key={section.id} className="catalog-section">
+      <h4 className="catalog-section-heading">{label}</h4>
+      {links}
+    </section>
+  })
+  if (topic.count === 1) {
+    return <section data-series={topic.id} className="catalog-series">
+      <h3 className="catalog-topic-heading">{heading}</h3>
+      {entries}
+    </section>
+  }
+  return <details data-series={topic.id} className="catalog-series">
+    <summary className="catalog-topic-heading"><Icon name="chevron" size={16} />{heading}</summary>
+    {entries}
+  </details>
 }
 
 export function LessonCatalog({ dialogRef, open, current, onClose }: Props) {
@@ -33,8 +80,11 @@ export function LessonCatalog({ dialogRef, open, current, onClose }: Props) {
   useLayoutEffect(() => {
     if (!open || !resultsRef.current) return
     const currentLink = resultsRef.current.querySelector<HTMLElement>('[aria-current="page"]')
-    const group = currentLink?.closest('details')
-    if (group) group.open = true
+    let group = currentLink?.closest('details')
+    while (group) {
+      group.open = true
+      group = group.parentElement?.closest('details')
+    }
     if (currentLink) currentLink.scrollIntoView({ block: 'nearest' })
     else resultsRef.current.scrollTop = 0
   }, [open, current?.id])
@@ -46,13 +96,14 @@ export function LessonCatalog({ dialogRef, open, current, onClose }: Props) {
 
   function lessonLink(item: RegisteredLesson, index?: number) {
     const copy = item.copy[locale]
+    const context = [item.series?.name[locale] ?? copy.category, item.section?.name[locale], copy.topic]
     return (
       <a key={item.id} className="catalog-item" href={'#' + item.id}
         aria-current={item.id === current?.id ? 'page' : undefined}
         onClick={() => dialogRef.current?.close()}>
         {index !== undefined && <span className="catalog-no">{String(index + 1).padStart(2, '0')}</span>}
         <span className="catalog-copy">
-          {index === undefined && <small>{item.series?.name[locale] ?? copy.category} · {copy.topic}</small>}
+          {index === undefined && <small>{[...new Set(context.filter(Boolean))].join(' · ')}</small>}
           <strong>{copy.title}</strong>
           {showSummaries && <span>{copy.summary}</span>}
         </span>
@@ -93,21 +144,8 @@ export function LessonCatalog({ dialogRef, open, current, onClose }: Props) {
       </header>
       <div className="catalog-results" id="catalog-results" ref={resultsRef}>
         <div hidden={filtering}>
-          {Array.from(catalogGroups, ([key, group]) => {
-            const series = group[0].series
-            if (!series) return lessonLink(group[0])
-            return (
-              <details key={key} data-series={key} className="catalog-series">
-                <summary>
-                  <Icon name="chevron" size={16} />
-                  <span className="catalog-series-name">{series.name[locale]}</span>
-                  <small>{group.length} {t('lessons', '篇')}</small>
-                  {series.description && <span className="catalog-series-description">{series.description[locale]}</span>}
-                </summary>
-                {group.map(lessonLink)}
-              </details>
-            )
-          })}
+          {catalogTopics.map(topic => <CatalogTopic key={topic.id} topic={topic}
+            current={current} lessonLink={lessonLink} />)}
         </div>
         {filtering && matches.map((item) => lessonLink(item))}
         {filtering && !matches.length && (
