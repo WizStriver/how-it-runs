@@ -52,7 +52,9 @@ export function traceAttentionProbe(choice: number) {
   const swapped = attentionLayer(['BOS', 'the', swappedWord], masked)
   const prefixes = tokens.map((_, i) => attentionLayer(tokens.slice(0, i + 1), true)[i])
   const generated = nounReadout(prefixes[1].projected)
-  return { masked, word, swappedWord, tokens, full, swapped, prefixes, generated }
+  const nextPrefix: ProbeToken[] = [...tokens.slice(0, 2), generated.word]
+  const afterAppend = attentionLayer(nextPrefix, true).at(-1)!
+  return { masked, word, swappedWord, tokens, full, swapped, prefixes, generated, nextPrefix, afterAppend }
 }
 
 type Trace = ReturnType<typeof traceAttentionProbe>
@@ -143,12 +145,14 @@ export const attentionProbeNode: PaperNode = {
             row(plain('BOS the '+r.swappedWord),vector(alternate.projected)+'  ·  P(cat) '+asPercent(alternateReadout.cat)),
             row(pair('Largest coordinate change','两坐标中的最大改变量'),number(earlyDifference))] },
         { title: pair('Compare one parallel pass with separate prefixes', '对照一次并行计算与分别运行的三个前缀'),
-          detail: pair('Training supplies the shifted reference rows together. Compare each full-pass row with the last row of its own prefix. At generation time the prefix “BOS the” supplies only two rows. The two-noun readout chooses its next token, which is appended for the following call.',
-            '训练时可以一起送入右移后的参考句各行。把整句每一行与「单独运行到该位置的前缀」最后一行逐一比较。生成时 BOS the 只提供两行，要先从两个候选名词中选出一个，才能把它接回输入并进行下一次计算。'),
+          detail: pair('Training supplies the shifted reference rows together. Compare each full-pass row with the last row of its own prefix. Generation starts with “BOS the”, chooses the more probable noun, then runs the layer again with that noun appended. Compare the resulting last row to the one obtained from the reference sentence.',
+            '训练时可以一起送入右移后的参考句各行。把整句每一行与「单独运行到该位置的前缀」最后一行比较。生成从 BOS the 开始，选出概率较大的名词，把它接回输入，再运行同一层。对比生成句与参考句得到的末行。'),
           rows: [...r.full.map((position,j) => row(pair('Largest full/prefix gap · '+r.tokens[j], '整句 / 前缀的最大差距 · '+r.tokens[j]),
               number(difference(position.projected,r.prefixes[j].projected)))),
             row(pair('Prefix-only noun prediction → next input','仅凭前缀选择名词 → 下一次输入'),
-              r.generated.word + ' → BOS the ' + r.generated.word)] },
+              r.generated.word + ' → ' + r.nextPrefix.join(' ')),
+            row(pair('Next pass on generated prefix', '用生成的前缀再算一次'), vector(r.afterAppend.projected)),
+            row(pair('Last row with reference noun ' + r.word, '使用参考名词 ' + r.word + ' 的末行'), vector(r.prefixes[2].projected))] },
       ],
       question: ask, answers: possible, correct: r.masked ? 0 : r.swappedWord === 'cat' ? 1 : 2,
       reason: pair('At “the”, changing '+r.word+' to '+r.swappedWord+' takes the projected row from '+vector(middle.projected)+' to '+vector(alternate.projected)+'. The original full/prefix gap at that position was '+number(prefixDifference)+'.',

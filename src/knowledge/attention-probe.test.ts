@@ -62,3 +62,17 @@ test('every switch combination yields a different control, traceable evidence an
   }
 })
 
+test('the next generation pass feeds back the selected noun independently of the teacher-forced label', () => {
+  for (const choice of [0, 1, 2, 3]) {
+    const r = traceAttentionProbe(choice)
+    assert.deepEqual(r.nextPrefix, ['BOS', 'the', 'dog'])
+    // At dog, qA = 0 makes A uniform. B scores BOS/the/dog as [2, 2, 4].
+    const headA = 1 / 3
+    const headB = (2 * Math.exp(2) + 2 * Math.exp(4)) / (2 * Math.exp(2) + Math.exp(4))
+    close(r.afterAppend.projected[0], headA + headB)
+    close(r.afterAppend.projected[1], headA - headB)
+    if (r.word === 'dog') assert.deepEqual(r.afterAppend.projected, r.prefixes[2].projected)
+    else assert.notDeepEqual(r.afterAppend.projected, r.prefixes[2].projected)
+  }
+})
+
