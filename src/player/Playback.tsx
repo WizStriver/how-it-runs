@@ -1,12 +1,13 @@
 import { useContext, useEffect, useState } from 'react'
+import { useLessonState } from '../knowledge/useLessonState'
 import { Icon } from '../ui/Icon'
 import { useLanguage } from '../i18n/Language'
 import { PlaybackSuspended } from './PlaybackSuspended'
 import './playback.css'
 
 export function usePlayback(length: number, initial = 0, position?: { index: number; seek: (index: number) => void }) {
-  const [localIndex, setLocalIndex] = useState(initial)
-  const index = position?.index ?? localIndex
+  const [localIndex, setLocalIndex] = useLessonState(position ? null : 'frame', initial)
+  const index = Math.max(0, Math.min(length - 1, position?.index ?? localIndex))
   const setIndex = position?.seek ?? setLocalIndex
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(1)
