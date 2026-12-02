@@ -2,7 +2,7 @@
 :root {
   font-family:
     'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  color-scheme: light dark;
+  color-scheme: light;
   color: var(--ink);
   background: var(--canvas);
   font-synthesis: none;
@@ -26,7 +26,6 @@
   --focus: light-dark(#52813a, #c4f584);
   --mono: 'IBM Plex Mono', Consolas, monospace;
 }
-:root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 * {
   box-sizing: border-box;

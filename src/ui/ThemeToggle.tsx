@@ -4,22 +4,19 @@ import { Icon } from './Icon'
 
 type Theme = 'light' | 'dark'
 const storageKey = 'how-it-runs.theme'
-const system = window.matchMedia('(prefers-color-scheme: dark)')
 
-function savedTheme(): Theme | null {
+function savedTheme(): Theme {
   try {
     const value = localStorage.getItem(storageKey)
-    return value === 'light' || value === 'dark' ? value : null
+    return value === 'dark' ? 'dark' : 'light'
   } catch {
-    return null
+    return 'light'
   }
 }
 
 export function ThemeToggle() {
   const { t } = useLanguage()
-  const [preference, setPreference] = useState(savedTheme)
-  const [systemDark, setSystemDark] = useState(() => system.matches)
-  const theme = preference ?? (systemDark ? 'dark' : 'light')
+  const [theme, setTheme] = useState(savedTheme)
   const next = theme === 'light' ? 'dark' : 'light'
 
   useLayoutEffect(() => {
@@ -29,21 +26,15 @@ export function ThemeToggle() {
   }, [theme])
 
   useEffect(() => {
-    function syncSystem() { setSystemDark(system.matches) }
     function syncPreference(event: StorageEvent) {
-      if (event.key === storageKey || event.key === null) setPreference(savedTheme())
+      if (event.key === storageKey || event.key === null) setTheme(savedTheme())
     }
-    system.addEventListener('change', syncSystem)
     window.addEventListener('storage', syncPreference)
-    syncSystem()
-    return () => {
-      system.removeEventListener('change', syncSystem)
-      window.removeEventListener('storage', syncPreference)
-    }
+    return () => window.removeEventListener('storage', syncPreference)
   }, [])
 
   function toggle() {
-    setPreference(next)
+    setTheme(next)
     try {
       localStorage.setItem(storageKey, next)
     } catch {
