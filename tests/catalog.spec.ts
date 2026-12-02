@@ -51,15 +51,33 @@ test('a narrow catalog can find a topic across series and keep its close button 
   await expect(dialog).toBeHidden()
 })
 
-test('a single-lesson topic opens directly and each series shows its reading order', async ({ page }) => {
+test('the current vector search topic can be collapsed and reopened', { tag: '@published' }, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 667 })
+  const version = encodeURIComponent(process.env.GITHUB_SHA || 'local')
+  await page.goto('./?release=' + version + '#vector-search')
+  await page.getByRole('button', { name: '简体中文', exact: true }).click()
+  await page.getByRole('button', { name: '切换到夜间主题' }).click()
+  await page.getByRole('button', { name: '实验目录' }).click()
+
+  const dialog = page.getByRole('dialog')
+  const topic = dialog.locator('[data-series=vector-search]')
+  const heading = topic.locator(':scope > summary')
+  const lesson = topic.locator('a[aria-current=page]')
+  await expect(lesson).toBeVisible()
+  await expect(heading).toHaveAccessibleName('向量检索 1 篇')
+  await heading.click()
+  await expect(lesson).toBeHidden()
+  await expect(heading).toBeFocused()
+  await dialog.getByRole('checkbox', { name: '显示简介' }).check()
+  await expect(lesson).toBeHidden()
+  await heading.press('Enter')
+  await expect(lesson).toBeVisible()
+})
+
+test('each series shows its reading order', async ({ page }) => {
   await page.goto('/#vector-search')
   await page.getByRole('button', { name: 'Lesson catalog' }).click()
   const dialog = page.getByRole('dialog')
-  const vector = dialog.locator('[data-series=vector-search]')
-  await expect(vector.getByRole('heading')).toHaveAccessibleName('Vector search 1 lesson')
-  await expect(vector.locator('summary')).toHaveCount(0)
-  await expect(vector.getByRole('link')).toHaveAttribute('aria-current', 'page')
-
   const transformer = dialog.locator('[data-series=transformer]')
   await transformer.locator(':scope > summary').click()
   const sections = transformer.locator('.catalog-section')

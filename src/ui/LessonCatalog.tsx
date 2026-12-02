@@ -57,12 +57,6 @@ function CatalogTopic({ topic, current, lessonLink }: {
       {links}
     </section>
   })
-  if (topic.count === 1) {
-    return <section data-series={topic.id} className="catalog-series">
-      <h3 className="catalog-topic-heading">{heading}</h3>
-      {entries}
-    </section>
-  }
   return <details data-series={topic.id} className="catalog-series">
     <summary className="catalog-topic-heading"><Icon name="chevron" size={16} />{heading}</summary>
     {entries}
