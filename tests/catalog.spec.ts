@@ -13,6 +13,7 @@ test('browsing the catalog pauses playback and keeps the frame on dismissal', as
   await expect(dialog.locator('a[aria-current=page]')).toBeVisible()
   await expect(dialog.locator('[data-series=transformer]')).toHaveAttribute('open', '')
   await page.clock.fastForward(5000)
+  await dialog.getByRole('searchbox').fill('gradient')
   await page.keyboard.press('Escape')
   await expect(trigger).toBeFocused()
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()

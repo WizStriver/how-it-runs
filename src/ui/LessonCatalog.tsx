@@ -76,6 +76,12 @@ export function LessonCatalog({ dialogRef, open, current, onClose }: Props) {
         <input ref={searchRef} type="search" value={query} aria-controls="catalog-results"
           aria-label={t('Search lessons', '搜索实验')}
           placeholder={t('Search by title or topic', '搜索标题或主题')}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              dialogRef.current?.close()
+            }
+          }}
           onChange={(e) => changeQuery(e.target.value)} />
         <div className="catalog-tools">
           <span role="status">{filtering
