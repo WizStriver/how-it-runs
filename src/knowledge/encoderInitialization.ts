@@ -2,13 +2,13 @@
 
 import {
   encodeText,
+  encoderVocabulary,
   initialTable,
   traceEncoder,
   type WordTable,
 } from './encoder'
 import type { Pair, PaperNode } from './types'
 
-export const initVocabulary = ['rich', 'cocoa', 'berry'] as const
 export const seededInitSeed = 7
 
 /**
@@ -45,8 +45,8 @@ export const initPresets: readonly InitPreset[] = [
   {
     id: 'hand-filled',
     label: [
-      'Hand-filled example (axes + berry midpoint)',
-      '手填教学示例（坐标轴 + berry 中点）',
+      'Hand-filled example',
+      '手填示例',
     ],
     short: ['Hand-filled v0', '手填示例 v0'],
     table: initialTable,
@@ -58,27 +58,27 @@ export const initPresets: readonly InitPreset[] = [
   {
     id: 'seeded-random',
     label: [
-      `Seeded random init (LCG seed = ${seededInitSeed})`,
-      `可复现随机初始化（LCG 种子 ${seededInitSeed}）`,
+      `Random draw · seed ${seededInitSeed}`,
+      `随机取数 · 种子 ${seededInitSeed}`,
     ],
     short: [`Random seed = ${seededInitSeed}`, `随机种子 ${seededInitSeed}`],
     table: seededInitialTable(seededInitSeed),
     provenance: [
-      `Generated reproducibly by state = (1664525 × state + 1013904223) mod 2^32 from seed = ${seededInitSeed}, scaled to [-0.75, 0.75] (rounded to 0.01). No hand-picked midpoint is used.`,
-      `由确定性同余公式 state = (1664525 × state + 1013904223) mod 2^32 从种子 ${seededInitSeed} 算出，映射到 [-0.75, 0.75] 并保留两位小数，没有人为指定的中点安排。`,
+      `The generator draws six numbers between −0.75 and 0.75 and rounds each to two decimal places. The first pair goes to rich, the next to cocoa, and the last to berry. Seed ${seededInitSeed} repeats the same six draws every time.`,
+      `让程序在 −0.75 到 0.75 之间取六个数，每个保留两位小数。前两个给 rich，中间两个给 cocoa，最后两个给 berry。种子固定为 ${seededInitSeed}，每次重做都会取到同样的六个数。`,
     ],
   },
   {
     id: 'reused-trained',
     label: [
-      'Reuse a trained table (previous step snapshot)',
-      '沿用上次训练的参数（前一步冻结快照）',
+      'Reuse the previous update',
+      '沿用上次训练的结果',
     ],
     short: ['Reused v1 table', '沿用上次参数 v1'],
     table: reusedTrainedTable,
     provenance: [
-      `Directly reuses traceEncoder(2).trained from the earlier step of this same example (rich · cocoa = ${f(reusedBefore.positive)}, rich · berry = ${f(reusedBefore.negative)}, loss = ${f(reusedBefore.loss)}). Real pretrained weights are the same idea at larger scale: many prior updates on a big corpus.`,
-      `直接复用本例上一轮训练算出的冻结快照 traceEncoder(2).trained（rich · cocoa = ${f(reusedBefore.positive)}、rich · berry = ${f(reusedBefore.negative)}、损失 = ${f(reusedBefore.loss)}）。真实项目里沿用预训练权重也是同理，只是把这类梯度更新在大语料上跑过很多轮。`,
+      `Start with the hand-filled table and train it once on the coffee labels. Save the six resulting numbers and use them as the starting table here. Cocoa already scores ${f(reusedBefore.positive)} against rich, ahead of berry at ${f(reusedBefore.negative)}.`,
+      `先用咖啡标签把手填的那张表训练一步，保存更新后的六个数，再把它们填作这次的起点。用 rich 查询，cocoa 起步就有 ${f(reusedBefore.positive)} 分，领先得 ${f(reusedBefore.negative)} 分的 berry。`,
     ],
   },
 ] as const
@@ -100,19 +100,6 @@ const row = (label: Pair, value: string, valueZh?: string) => ({
   ...(valueZh !== undefined && { valueZh }),
 })
 
-function checkpointAnswer(index: number): Pair {
-  const run = traceInitialization(index)
-  const summary =
-    list(run.lookup.vector) +
-    ' → ' +
-    list(run.trace.trained[0]) +
-    ' · '
-  return [
-    summary + `loss ${f(run.trace.before.loss)} → ${f(run.trace.after.loss)}`,
-    summary + `损失 ${f(run.trace.before.loss)} → ${f(run.trace.after.loss)}`,
-  ]
-}
-
 export const encoderInitializationNode: PaperNode = {
   view: {
     figure: () =>
@@ -127,8 +114,8 @@ export const encoderInitializationNode: PaperNode = {
     '这六个初始坐标为什么正好是这些数？',
   ),
   intro: p(
-    'The six numbers in v0 are not flavor measurements on fixed axes. Compare the main hand-filled demo table against a reproducible random seed and a reused trained snapshot on the exact same “rich” count [1, 0, 0] and training step.',
-    'v0 里的六个数并不是固定风味坐标轴上的测量值。把同一条 rich 计数 [1, 0, 0] 与同一次正负例训练分别放到手填示例、可复现随机初值和沿用上次训练的参数上，对照看看什么变了、什么没变。',
+    'Keep “rich” and its count [1, 0, 0] fixed. Try three ways to fill the word table, then follow the same training example from its first score through to the search results.',
+    '输入始终是 rich，计数也始终是 [1, 0, 0]。试试用三种方式填这张词表，再用同一个样本训练一步，看看起点怎样影响打分和检索结果。',
   ),
   control: p('Starting 3×2 table', '起始 3×2 参数表'),
   options: initPresets.map((preset) => preset.label),
@@ -149,8 +136,8 @@ export const encoderInitializationNode: PaperNode = {
             '同样的计数 [1, 0, 0]，读出不同的初始坐标',
           ),
           detail: p(
-            'Neither x nor y carries any assigned flavor unit. Keeping the vocabulary order [rich, cocoa, berry], the input “rich” always produces the same count vector [1, 0, 0]; switching the 3×2 table only changes which two numbers row 0 stores.',
-            'x 轴与 y 轴都没有预先绑定风味单位。只要词表顺序仍是 [rich, cocoa, berry]，输入 rich 就永远先变成计数 [1, 0, 0]；换一组初值，变的只是第 0 行里存的那两个数。',
+            'The 1 in [1, 0, 0] tells you to read the first row, labeled rich. Read across to find its x and y. Switch the starting table and try the same lookup again.',
+            '[1, 0, 0] 的第一个格子是 1，就读表里 rich 所在的第一行。这行的两个数分别是它的横、纵坐标。换一张起始表，再用同样的计数读一次。',
           ),
           rows: [
             row(
@@ -164,7 +151,7 @@ export const encoderInitializationNode: PaperNode = {
               'x 与 y 轴没有指定风味单位；v0 把 berry 设成 [0.5, 0.5] 只是演示用的中点安排。',
             ),
             row(
-              p('Count for “rich” → row 0 lookup', 'rich 的计数 → 第 0 行查表'),
+              p('Count for “rich” → row 0 lookup', 'rich 的计数 → 读第一行'),
               list(lookup.counts) + ' → ' + list(lookup.vector),
             ),
           ],
@@ -176,7 +163,7 @@ export const encoderInitializationNode: PaperNode = {
           ),
           detail: p(
             'We test the selected starting table on the exact same label: query “rich”, positive “cocoa”, negative “berry”. Different initial numbers create different starting dot products and hinge loss.',
-            '用同一条人工标注检验当前起始表：查询 rich、正例 cocoa、负例 berry。不同初值会算出不同的初始点积与合页损失。',
+            '用同一条人工标注检验当前起始表：查询 rich、正例 cocoa、负例 berry。不同初值会算出不同的初始点积与铰链损失。',
           ),
           rows: [
             row(
@@ -196,7 +183,7 @@ export const encoderInitializationNode: PaperNode = {
                 f(before.negative),
             ),
             row(
-              p('Hinge loss before update', '更新前合页损失'),
+              p('Hinge loss before update', '更新前铰链损失'),
               'max(0, 0.5 − ' +
                 f(before.positive) +
                 ' + ' +
@@ -212,11 +199,11 @@ export const encoderInitializationNode: PaperNode = {
             '用同一规则把六个参数更新一步',
           ),
           detail: p(
-            'Calling traceEncoder(2, startTable) runs the exact same hinge-loss gradient step (rate = 0.5). Whenever loss > 0, rich shifts toward cocoa − berry, cocoa toward rich, and berry away from rich; when the reused trained table already satisfies the 0.5 margin, the gradient is zero.',
-            '调用共享的 traceEncoder(2, startTable) 执行完全相同的梯度更新（步长 0.5）。只要初始损失大于 0，rich 会被拉向 cocoa − berry、cocoa 靠近 rich、berry 远离 rich；当沿用的已训练表已满足 0.5 间隔时，梯度为零。',
+            'The target is for cocoa to outscore berry by at least 0.5. If the gap is too small, subtract half of each row’s gradient from its old coordinates, using the old table for all three calculations. Once the gap reaches the target, this example leaves the table in place.',
+            '目标是让 cocoa 至少比 berry 高 0.5 分。差距不够时，用旧表算出每行的梯度，再从旧坐标减去梯度的一半。三行都用同一张旧表来算。分差达到目标，这个样本就让三个点留在原处。',
           ),
           rows: [
-            ...initVocabulary.map((word, j) =>
+            ...encoderVocabulary.map((word, j) =>
               row(
                 plain(word + ' · v0 → v1'),
                 list(startTable[j]) +
@@ -240,8 +227,8 @@ export const encoderInitializationNode: PaperNode = {
             '更新后重新编码文档并比较检索排名',
           ),
           detail: p(
-            'Re-encoding stored texts with the trained table always follows the exact same pooling and dot-product rule, regardless of whether v0 was hand-filled for teaching, drawn from a reproducible random seed, or reused from a previously trained table (in real pipelines, pretrained weights come from running many prior updates over a large corpus).',
-            '无论六个初值来自手填示例、可复现随机种子，还是沿用上次训练得到的参数，更新后对库内文档取平均并按点积排序的规则始终相同（实际工程里的预训练权重，本质上就是在大语料上先跑过大量此类更新后冻结的参数表）。',
+            'Use the updated table for both the query and the documents. For a document with two tags, average their coordinates. Score each document against rich and compare the order below with the order before training.',
+            '用更新后的同一张表查查询词，也查文档里的词。文档有两个词时，取两个坐标的平均。再跟 rich 算点积，看看现在排在前面的文档和训练前有什么不同。',
           ),
           rows: trace.ranked.map((doc, rank) =>
             row(
@@ -256,10 +243,13 @@ export const encoderInitializationNode: PaperNode = {
         },
       ],
       question: p(
-        'Under the selected starting table, what is the “rich” coordinate before and after one training step, and how does the hinge loss change?',
-        '在当前选中的起始表下，训练前后的 rich 坐标和合页损失各是什么？',
+        'The count for rich is still [1, 0, 0]. Where did its starting coordinates come from in the table you selected?',
+        'rich 的计数仍是 [1, 0, 0]。在你选的这张表里，它的起始坐标是多少，又是怎么来的？',
       ),
-      answers: initPresets.map((_, i) => checkpointAnswer(i)),
+      answers: initPresets.map(({ table, label }) => {
+        const coordinates = list(encodeText('rich', table).vector)
+        return p(coordinates + ' · ' + label[0], coordinates + ' · ' + label[1])
+      }),
       correct: index,
       reason: p(
         'From ' +

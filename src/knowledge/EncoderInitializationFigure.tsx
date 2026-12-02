@@ -2,8 +2,8 @@
 
 import { useId } from 'react'
 import { useLanguage } from '../i18n/Language'
-import type { Point } from './encoder'
-import { initVocabulary, traceInitialization } from './encoderInitialization'
+import { encoderVocabulary, type Point } from './encoder'
+import { traceInitialization } from './encoderInitialization'
 import './encoderInitialization.css'
 
 const fmt = (n: number) => String(Number(n.toFixed(3)))
@@ -46,16 +46,16 @@ export function EncoderInitializationFigure({
             old: undefined,
           })),
         ]
-      : initVocabulary.map((_, i) => ({
-          mark: ['Q', '+', '−'][i],
+      : encoderVocabulary.map((word, i) => ({
+          mark: word,
           point: showingUpdated ? trace.trained[i] : startTable[i],
           old: showingUpdated ? startTable[i] : undefined,
         }))
 
   const caption = [
     t(
-      'Count [1, 0, 0] selects row 0 regardless of how the 6 numbers began',
-      '无论六个初值怎么来，[1, 0, 0] 都会选中第 0 行',
+      'The 1 selects the rich row in each table',
+      '换一张表，计数里的 1 仍选中 rich 这一行',
     ),
     t(
       'Initial positions on the unlabelled (x, y) plane',
@@ -98,7 +98,7 @@ export function EncoderInitializationFigure({
               </tr>
             </thead>
             <tbody>
-              {initVocabulary.map((word, i) => (
+              {encoderVocabulary.map((word, i) => (
                 <tr key={word} data-hit={i === 0}>
                   <th scope="row">{word}</th>
                   {!showingUpdated && (
@@ -194,11 +194,11 @@ export function EncoderInitializationFigure({
                 <g
                   className={
                     'enc-init-pin ' +
-                    (pin.mark === 'Q' ? 'enc-init-query' : 'enc-init-doc')
+                    ((pin.mark === 'Q' || pin.mark === 'rich') ? 'enc-init-query' : 'enc-init-doc')
                   }
                   transform={`translate(${px(pin.point[0])},${py(pin.point[1])})`}
                 >
-                  {pin.mark === 'Q' ? (
+                  {(pin.mark === 'Q' || pin.mark === 'rich') ? (
                     <path d="M0 -5.2 L5.2 0 L0 5.2 L-5.2 0 Z" />
                   ) : (
                     <circle r="4.3" />
@@ -222,7 +222,7 @@ export function EncoderInitializationFigure({
           {t('Table source', '初值来源')}: <b>{t(...preset.short)}</b>
         </span>
         <span>
-          {t('Hinge loss', '合页损失')}:{' '}
+          {t('Hinge loss', '铰链损失')}:{' '}
           <b>
             {fmt(trace.before.loss)}
             {showingUpdated ? ` → ${fmt(trace.after.loss)}` : ''}

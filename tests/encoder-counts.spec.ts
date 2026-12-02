@@ -69,6 +69,7 @@ test('a reader can trace the hand-set coordinates, try another start, and return
   await expect(preset).toHaveValue('1')
   await experiment.locator('.paper-film button').nth(2).click()
   await expect(row).toContainText('[0.035, 0.675]')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await page.reload()
   await expect(row).toContainText('[0.035, 0.675]')
   await experiment.locator('.paper-answers').getByRole('button', { name: /\[-0\.39, 0\.62\]/ }).click()
