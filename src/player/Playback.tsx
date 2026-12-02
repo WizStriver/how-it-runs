@@ -1,21 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { Icon } from '../ui/Icon'
 import { useLanguage } from '../i18n/Language'
+import { PlaybackSuspended } from './PlaybackSuspended'
 import './playback.css'
 
 export function usePlayback(length: number, initial: number = 0) {
   const [index, setIndex] = useState(initial)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(1)
+  const suspended = useContext(PlaybackSuspended)
   useEffect(() => {
     if (!playing) return
-    if (index >= length - 1) {
+    if (suspended || index >= length - 1) {
       setPlaying(false)
       return
     }
     const timer = window.setTimeout(() => setIndex(index + 1), 2400 / speed)
     return () => window.clearTimeout(timer)
-  }, [playing, index, speed, length])
+  }, [playing, index, speed, length, suspended])
   function seek(next: number, nextLength = length) {
     setPlaying(false)
     setIndex(Math.min(nextLength - 1, Math.max(0, next)))
@@ -24,7 +26,7 @@ export function usePlayback(length: number, initial: number = 0) {
     if (!playing && index === length - 1) setIndex(0)
     setPlaying(!playing)
   }
-  return { index, length, playing, speed, setSpeed, seek, toggle }
+  return { index, length, playing, speed, setSpeed, seek, toggle, suspended }
 }
 
 export type Player = ReturnType<typeof usePlayback>

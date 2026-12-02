@@ -13,6 +13,7 @@ import {
   type RegisteredLesson,
 } from './lessons/registry'
 import { Icon } from './ui/Icon'
+import { PlaybackSuspended } from './player/PlaybackSuspended'
 import './base.css'
 
 const repository = 'https://github.com/WizStriver/how-it-runs'
@@ -54,6 +55,11 @@ export function App() {
   const { locale, setLocale, t } = useLanguage()
   const [id, setId] = useState(readLessonId)
   const catalog = useRef<HTMLDialogElement>(null)
+  const [catalogOpen, setCatalogOpen] = useState(false)
+  function openCatalog() {
+    catalog.current?.showModal()
+    setCatalogOpen(true)
+  }
   const lesson = lessons.find((item) => item.id === id)
   useEffect(() => {
     const change = () => {
@@ -138,7 +144,7 @@ export function App() {
             <button
               className="catalog-trigger"
               aria-label={t('Lesson catalog', '实验目录')}
-              onClick={() => catalog.current?.showModal()}
+              onClick={openCatalog}
             >
               <Icon name="grid" size={16} />{' '}
               <span>{t('Catalog', '实验目录')}</span>
@@ -166,13 +172,15 @@ export function App() {
                 </p>
               }
             >
-              <lesson.View lesson={{ id: lesson.id, ...lesson.copy[locale] }} />
+              <PlaybackSuspended.Provider value={catalogOpen}>
+                <lesson.View lesson={{ id: lesson.id, ...lesson.copy[locale] }} />
+              </PlaybackSuspended.Provider>
             </Suspense>
           </LessonBoundary>
         ) : (
           <main className="loading">
             <h1>{t('Lesson not found', '没有找到这个实验')}</h1>
-            <button onClick={() => catalog.current?.showModal()}>
+            <button onClick={openCatalog}>
               {t('Browse lessons', '查看实验目录')}
             </button>
           </main>
@@ -180,6 +188,7 @@ export function App() {
       </div>
       <dialog
         ref={catalog}
+        onClose={() => setCatalogOpen(false)}
         className="catalog"
         aria-labelledby="catalog-title"
         onClick={(e) => {
