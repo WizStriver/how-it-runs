@@ -237,9 +237,10 @@ select {
   .brand { gap: 4px; }
   .brand img { width: 24px; height: 24px; }
   .brand span { font-size: 13px; letter-spacing: 0.01em; }
-  .top-inner nav { gap: 3px; }
+  .top-inner nav { gap: 2px; }
   .top-inner .language-switch { padding: 5px; }
-  .top-inner .map-trigger { padding: 4px; }
+  .top-inner .map-trigger { padding: 4px 2px; }
+  .top-inner .catalog-trigger { padding-inline: 2px; }
   .top-inner .repo { padding-left: 4px; }
 }
 
@@ -258,11 +259,8 @@ select {
 @media (pointer: coarse) {
   .top-inner .theme-toggle { width: 44px; height: 44px; }
 }
-@media (max-width: 350px) {
+@media (max-width: 310px) {
   .top-inner .brand { min-width: 0; }
   .brand span { white-space: normal; }
-}
-@media (max-width: 310px) {
-  .top-inner .catalog-trigger { padding-inline: 2px; }
   .brand small { display: none; }
 }
