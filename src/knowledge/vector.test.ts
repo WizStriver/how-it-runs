@@ -10,7 +10,7 @@ import {
   queriesFor,
 } from '../lessons/vector/lessonData'
 import { sameProblem } from './studyHistory'
-import type { PaperNode } from './types'
+import type { ConceptNode } from './model'
 import {
   computeVecAnnRecall,
   computeVecDistance,
@@ -40,7 +40,7 @@ const EXPECTED_VEC_IDS = [
 
 const EXPECTED_EDGE_IDS = ['encoder-to-index', ...EXPECTED_VEC_IDS] as const
 
-const availableNodes = new Map<string, PaperNode>(
+const availableNodes = new Map<string, ConceptNode>(
   [...allNodes, ...measurementNodes, ...vectorNodes].map((n) => [n.id, n]),
 )
 

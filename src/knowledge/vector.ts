@@ -1,7 +1,7 @@
 // @Author: XieBaoBin
 
 import { defineLessonQuestions } from './lesson-questions'
-import type { Frame, Heatmap } from '../lessons/attention-paper/types'
+import type { ConceptNode, Frame, Heatmap, Pair } from './model'
 import {
   coffeeRecords,
   flavorConcepts,
@@ -16,12 +16,7 @@ import {
   tokenize,
 } from '../lessons/vector/lessonData'
 import type { Experiment, Point, Ranked, Sample, Scene } from '../lessons/vector/scene'
-import type {
-  LiveQuestion,
-  Pair,
-  PaperNode,
-  ReturnCheck,
-} from './types'
+import type { LiveQuestion, ReturnCheck } from './types'
 
 const p = (en: string, zh: string): Pair => [en, zh]
 const fmt = (x: number, digits = 2): string => {
@@ -348,10 +343,10 @@ export function computeVecAnnRecall(choice: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Exported PaperNode[] definitions (`vec-*`, strictly acyclic DAG)
+// Exported ConceptNode[] definitions (`vec-*`, strictly acyclic DAG)
 // ---------------------------------------------------------------------------
 
-const vecVocabNode: PaperNode = {
+const vecVocabNode: ConceptNode = {
   id: 'vec-vocab',
   title: p('Which words actually contribute to the query vector?', '哪些词真正参与了查询向量的计算？'),
   section: 'Vector · §1',
@@ -365,7 +360,7 @@ const vecVocabNode: PaperNode = {
     p('citrus, citrus, floral (repeated citrus)', '柑橘、柑橘、花香（重复“柑橘”）'),
     p('iced sweet citrus, no smoky (OOV + "no")', '冰镇清甜柑橘，不要烟熏（含未收录词与“不要”）'),
   ],
-  run(choice): ReturnType<PaperNode['run']> {
+  run(choice): ReturnType<ConceptNode['run']> {
     const r = computeVecVocab(choice)
     const c0 = computeVecVocab(0)
     const c1 = computeVecVocab(1)
@@ -451,7 +446,7 @@ const vecVocabNode: PaperNode = {
   ],
 }
 
-const vecDistanceNode: PaperNode = {
+const vecDistanceNode: ConceptNode = {
   id: 'vec-distance',
   title: p('Why can three similarity measures rank the same items differently?', '同一批文档，为什么换种度量就换了排名？'),
   section: 'Vector · §2',
@@ -465,7 +460,7 @@ const vecDistanceNode: PaperNode = {
     p('Cosine similarity (angle only, scale-invariant)', '余弦相似度（只看夹角方向，忽略模长）'),
     p('Dot product (angle × vector length)', '点积（方向与向量模长同时决定得分）'),
   ],
-  run(choice): ReturnType<PaperNode['run']> {
+  run(choice): ReturnType<ConceptNode['run']> {
     const r = computeVecDistance(choice)
     const label = r.idx === 0 ? 'Euclidean dist' : r.idx === 1 ? 'Cosine' : 'Dot product'
     const labelZh = r.idx === 0 ? '欧氏距离' : r.idx === 1 ? '余弦相似度' : '点积得分'
@@ -569,7 +564,7 @@ const vecDistanceNode: PaperNode = {
   ],
 }
 
-const vecEmbedLearnNode: PaperNode = {
+const vecEmbedLearnNode: ConceptNode = {
   id: 'vec-embed-learn',
   title: p('How can a positive and a negative example move a vector?', '一正一负两个样本怎样改变向量的坐标？'),
   section: 'Vector · §1b',
@@ -583,7 +578,7 @@ const vecEmbedLearnNode: PaperNode = {
     p('Pull Citrus Drip (+) only', '只拉近柑橘手冲（仅正例）'),
     p('Reverse label: mark Dark Espresso as (+)', '对调标签：把深焙浓缩设为正例（+）'),
   ],
-  run(choice): ReturnType<PaperNode['run']> {
+  run(choice): ReturnType<ConceptNode['run']> {
     const r = computeVecEmbedLearn(choice)
     const c0 = computeVecEmbedLearn(0)
     const c1 = computeVecEmbedLearn(1)
@@ -658,7 +653,7 @@ const vecEmbedLearnNode: PaperNode = {
   ],
 }
 
-const vecSameEncoderNode: PaperNode = {
+const vecSameEncoderNode: ConceptNode = {
   id: 'vec-same-encoder',
   title: p('When are query and document vectors comparable?', '查询和文档的坐标在什么条件下可以比较？'),
   section: 'Vector · §1c',
@@ -672,7 +667,7 @@ const vecSameEncoderNode: PaperNode = {
     p('Unaligned dual encoder: axes swapped ([2, 8.67])', '未对齐：两维轴序对调（[2, 8.67]）'),
     p('Unaligned scale: shrunk ×0.5 ([4.33, 1])', '未对齐：尺度缩半（[4.33, 1]）'),
   ],
-  run(choice): ReturnType<PaperNode['run']> {
+  run(choice): ReturnType<ConceptNode['run']> {
     const r = computeVecSameEncoder(choice)
     const c0 = computeVecSameEncoder(0)
     const c1 = computeVecSameEncoder(1)
@@ -753,7 +748,7 @@ const vecSameEncoderNode: PaperNode = {
   ],
 }
 
-const vecDocPoolingNode: PaperNode = {
+const vecDocPoolingNode: ConceptNode = {
   id: 'vec-doc-pooling',
   title: p('How do several token vectors become one document vector?', '多个词元向量怎样汇成一个文档向量？'),
   section: 'Vector · §1d',
@@ -767,7 +762,7 @@ const vecDocPoolingNode: PaperNode = {
     p('"citrus floral [PAD] [PAD]" · mask OFF bug (÷ 4)', '"柑橘 花香 [PAD] [PAD]" · 未屏蔽 [PAD]（错除以 4）'),
     p('"not citrus [PAD] [PAD]" · toy contextualized vectors', '"不要 柑橘 [PAD] [PAD]" · 经上下文改写的玩具向量'),
   ],
-  run(choice): ReturnType<PaperNode['run']> {
+  run(choice): ReturnType<ConceptNode['run']> {
     const r = computeVecDocPooling(choice)
     const c0 = computeVecDocPooling(0)
     const c1 = computeVecDocPooling(1)
@@ -875,7 +870,7 @@ const vecDocPoolingNode: PaperNode = {
   ],
 }
 
-const vecExactVsGraphNode: PaperNode = {
+const vecExactVsGraphNode: ConceptNode = {
   id: 'vec-exact-vs-graph',
   title: p('Which distances can an index skip?', '沿图搜索能省去哪几次距离计算？'),
   section: 'Vector · §3–4',
@@ -889,7 +884,7 @@ const vecExactVsGraphNode: PaperNode = {
     p('Dark chocolate, smoky & cocoa', '黑巧、烟熏和可可'),
     p('Honey & creamy notes', '蜂蜜和奶油风味'),
   ],
-  run(choice): ReturnType<PaperNode['run']> {
+  run(choice): ReturnType<ConceptNode['run']> {
     const r = computeVecExactVsGraph(choice)
     const c0 = computeVecExactVsGraph(0)
     const c1 = computeVecExactVsGraph(1)
@@ -970,7 +965,7 @@ const vecExactVsGraphNode: PaperNode = {
   ],
 }
 
-const vecAnnRecallNode: PaperNode = {
+const vecAnnRecallNode: ConceptNode = {
   id: 'vec-ann-recall',
   title: p('Which neighbor does the search budget leave out?', '预算用完时，漏掉了哪个近邻？'),
   section: 'Vector · §5',
@@ -984,7 +979,7 @@ const vecAnnRecallNode: PaperNode = {
     p('Default budget (8 distances · saves 4)', '默认预算（算 8 次 · 省 4 次）'),
     p('Full budget (12 distances · saves 0)', '全量预算（算满 12 次 · 省 0 次）'),
   ],
-  run(choice): ReturnType<PaperNode['run']> {
+  run(choice): ReturnType<ConceptNode['run']> {
     const r = computeVecAnnRecall(choice)
     const c0 = computeVecAnnRecall(0)
     const c1 = computeVecAnnRecall(1)
@@ -1076,7 +1071,7 @@ const vecAnnRecallNode: PaperNode = {
   ],
 }
 
-export const vectorNodes: PaperNode[] = [
+export const vectorNodes: ConceptNode[] = [
   vecVocabNode,
   vecDocPoolingNode,
   vecEmbedLearnNode,

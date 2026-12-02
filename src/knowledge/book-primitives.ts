@@ -1,4 +1,4 @@
-import type { Frame, Pair, PaperNode, Reading } from '../lessons/attention-paper/types'
+import type { Frame, Pair, ConceptNode, Reading } from './model'
 
 export const p = (en: string, zh: string): Pair => [en, zh]
 export const fmt = (v: number, precision = 3) => String(Number(v.toFixed(precision)))
@@ -11,7 +11,7 @@ export const row = (en: string, zh: string, value: number | string, fraction?: n
 export const step = (title: Pair, detail: Pair, ...rows: Reading[]): Frame => ({ title, detail, rows })
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x))
 
-const gate: PaperNode = {
+const gate: ConceptNode = {
   id: 'book-sigmoid',
   section: 'Nielsen · 1, 3–5',
   title: p('When does a smooth gate stop responding?', '平滑的门什么时候对输入不再敏感？'),
@@ -96,7 +96,7 @@ const gate: PaperNode = {
   },
 }
 
-const chain: PaperNode = {
+const chain: ConceptNode = {
   id: 'book-chain',
   section: 'Nielsen · 2, 5, 6',
   title: p('How does one small change pass through two operations?', '一个小改动怎样连续穿过两道运算？'),
@@ -184,7 +184,7 @@ const chain: PaperNode = {
   },
 }
 
-const mean: PaperNode = {
+const mean: ConceptNode = {
   id: 'book-mean',
   section: 'Nielsen · 1–3',
   title: p('How do several examples vote on a single update?', '几个样本怎样合起来决定一次更新？'),
@@ -250,7 +250,7 @@ const mean: PaperNode = {
   },
 }
 
-const evaluation: PaperNode = {
+const evaluation: ConceptNode = {
   id: 'book-heldout',
   section: 'Nielsen · 3, 6',
   title: p('Which measurements can choose a model?', '选模型时该看哪组测量？'),

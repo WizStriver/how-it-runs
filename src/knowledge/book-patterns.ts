@@ -1,7 +1,7 @@
-import type { PaperNode } from './types'
+import type { ConceptNode } from './model'
 import { fmt, p, row, scalar, step } from './book-primitives'
 
-const window: PaperNode = {
+const window: ConceptNode = {
   id: 'book-window',
   section: 'Nielsen · 6',
   title: p('What changes when a filter slides one square?', '滤镜平移一格，究竟换了什么？'),
@@ -92,7 +92,7 @@ const window: PaperNode = {
     }
   },
 }
-const pixel: PaperNode = {
+const pixel: ConceptNode = {
   id: 'book-pixel',
   section: 'Nielsen · 1, 6',
   title: p('How can five rows of pixels enter one row of numbers?', '五行像素怎样变成一行输入数？'),
@@ -160,7 +160,7 @@ const pixel: PaperNode = {
     }
   },
 }
-const interval: PaperNode = {
+const interval: ConceptNode = {
   id: 'book-interval',
   section: 'Nielsen · 4',
   title: p('How do two switches select only the middle?', '两道开关怎样只选中间一段？'),
@@ -239,7 +239,7 @@ const interval: PaperNode = {
     }
   },
 }
-const counted: PaperNode = {
+const counted: ConceptNode = {
   id: 'book-sample',
   section: 'Nielsen · 3, 6, Appendix',
   title: p('Which cases could change the conclusion?', '哪些样本能改变结论？'),

@@ -1,7 +1,7 @@
-import type { PaperNode } from './types'
+import type { ConceptNode } from './model'
 import { fmt, p, row, scalar, step } from './book-primitives'
 
-const branches: PaperNode = {
+const branches: ConceptNode = {
   id: 'book-branches',
   section: 'Nielsen · 2, 6',
   title: p('What if the same weight affects two places?', '同一个权重在两处起作用，怎么算它的影响？'),
@@ -70,7 +70,7 @@ const branches: PaperNode = {
     }
   },
 }
-const velocity: PaperNode = {
+const velocity: ConceptNode = {
   id: 'book-velocity',
   section: 'Nielsen · 3, 5',
   title: p('How can an earlier gradient still move a weight?', '先前的梯度怎么还会推动权重？'),

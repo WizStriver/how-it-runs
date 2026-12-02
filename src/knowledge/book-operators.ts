@@ -1,7 +1,7 @@
-import type { PaperNode } from './types'
+import type { ConceptNode } from './model'
 import { fmt, p, row, scalar, step } from './book-primitives'
 
-const pooling: PaperNode = {
+const pooling: ConceptNode = {
   id: 'book-pool',
   section: 'Nielsen · 6',
   title: p('What survives when four responses share one cell?', '四个响应合成一格时，留下了什么？'),
@@ -70,7 +70,7 @@ const pooling: PaperNode = {
     }
   },
 }
-const shrink: PaperNode = {
+const shrink: ConceptNode = {
   id: 'book-shrink',
   section: 'Nielsen · 3',
   title: p(
