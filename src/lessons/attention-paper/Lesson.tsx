@@ -5,6 +5,7 @@ import { Icon } from '../../ui/Icon'
 import type { LessonInfo } from '../registry'
 import { chapters, nodes, paperPdf, proceedings } from './course'
 import Journey from './Journey'
+import { AttentionProbeControls } from '../../knowledge/AttentionProbeControls'
 import { normalizationSources } from './normalization'
 import { Trace } from '../../knowledge/Trace'
 import { descend, opening, pathFor, takeEvidenceBack, trailFromPath, visit, type Trail, type Visit } from './notebook'
@@ -108,13 +109,16 @@ export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
         <h2 id="paper-question" ref={stage} tabIndex={-1}>{node.title[l]}</h2>
         <p className="paper-intro">{node.intro[l]}</p>
         {start ? <Journey progress={{choice: current.choice === 1 ? 1 : 0, frame: current.frame}} onProgress={setJourney} onExplore={explore}/> : <>
-          <label className="paper-control">{node.control[l]}
+          {node.id === 'attention-mask-probe' ? <AttentionProbeControls choice={current.choice} change={choice => {
+            player.seek(current.frame)
+            position(v => ({ ...v, choice, answer: null, evidence: [] }))
+          }}/> : <label className="paper-control">{node.control[l]}
             <select value={current.choice} onChange={e => {
               const choice = Number(e.target.value)
               player.seek(0)
               position(v => ({ ...v, choice, frame: 0, answer: null, evidence: [] }))
             }}>{node.options.map((opt,i) => <option key={i} value={i}>{opt[l]}</option>)}</select>
-          </label>
+          </label>}
           <div className="paper-trace">
             <div className="paper-film">{run.frames.map((frame,i) => <button key={i} aria-current={current.frame === i ? 'step' : undefined} aria-label={frame.title[l]} title={frame.title[l]} onClick={() => player.seek(i)}>{i+1}</button>)}</div>
             <Trace frame={run.frames[current.frame] ?? run.frames[0]} lang={l} visit={current}/>
@@ -147,6 +151,7 @@ export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
       </section>
       <a className="paper-map-link" href={'#knowledge-map/concept/' + current.id}><Icon name="route" size={16}/>{t('See where this idea is used', '查看这个知识点还用在哪里')} →</a>
       <footer className="paper-citations"><Icon name="book" size={16}/><span>{t('Sources','参考来源')}</span>
+        {node.id === 'attention-mask-probe' && <a href="https://nlp.seas.harvard.edu/annotated-transformer/#decoder" target="_blank" rel="noreferrer">{t('Harvard · decoder mask code', 'Harvard · 解码器遮罩源码')} ↗</a>}
         {['ffn-postnorm', 'norm-order', 'norm-affine', 'norm-shortcut', 'norm'].includes(node.id) && <a href={normalizationSources.paper} target="_blank" rel="noreferrer">{t('Original Add & Norm · §3.1', '原论文 Add & Norm · §3.1')} ↗</a>}
         {['ffn-postnorm', 'norm-order'].includes(node.id) && <a href={normalizationSources.annotated} target="_blank" rel="noreferrer">{t('Harvard · SublayerConnection code', 'Harvard · SublayerConnection 源码')} ↗</a>}
         {['norm-affine', 'norm', 'spread'].includes(node.id) && <a href={normalizationSources.norm} target="_blank" rel="noreferrer">{t('Ba et al. · Layer Normalization', 'Ba 等 · 层归一化论文')} ↗</a>}

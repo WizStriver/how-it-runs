@@ -15,6 +15,7 @@ import Journey from '../lessons/attention-paper/Journey'
 import { Icon } from '../ui/Icon'
 import { concepts } from './library'
 import { EncoderFigure } from './EncoderFigure'
+import { AttentionProbeControls } from './AttentionProbeControls'
 import { Trace } from './Trace'
 import type { Pair } from './types'
 import '../lessons/attention-paper/paper.css'
@@ -119,7 +120,12 @@ function Experiment({ trail, change, finish, leave, standalone }: Props) {
         />
       ) : (
         <>
-          <label className="paper-control">
+          {node.id === 'attention-mask-probe' ? (
+            <AttentionProbeControls choice={current.choice} change={choice => {
+              player.seek(current.frame)
+              update({ choice, answer: null, evidence: [] })
+            }} />
+          ) : <label className="paper-control">
             {node.control[l]}{' '}
             <select
               value={current.choice}
@@ -135,7 +141,7 @@ function Experiment({ trail, change, finish, leave, standalone }: Props) {
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
           <div className="paper-trace">
             <div className="paper-film">
               {run.frames.map((f, i) => (
