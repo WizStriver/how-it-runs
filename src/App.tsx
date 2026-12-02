@@ -7,11 +7,8 @@ import {
   type ReactNode,
 } from 'react'
 import { useLanguage } from './i18n/Language'
-import {
-  catalogGroups,
-  lessons,
-  type RegisteredLesson,
-} from './lessons/registry'
+import { lessons } from './lessons/registry'
+import { LessonCatalog } from './ui/LessonCatalog'
 import { Icon } from './ui/Icon'
 import { PlaybackSuspended } from './player/PlaybackSuspended'
 import './base.css'
@@ -63,6 +60,7 @@ export function App() {
   const lesson = lessons.find((item) => item.id === id)
   useEffect(() => {
     const change = () => {
+      catalog.current?.close()
       setId(readLessonId())
       document.getElementById('main-content')?.focus({ preventScroll: true })
       window.scrollTo(0, 0)
@@ -86,27 +84,6 @@ export function App() {
           ),
       )
   }, [lesson, locale, t])
-  function catalogLink(item: RegisteredLesson, i: number) {
-    return (
-      <a
-        className="catalog-item"
-        key={item.id}
-        href={'#' + item.id}
-        aria-current={item.id === id ? 'page' : undefined}
-        onClick={() => catalog.current?.close()}
-      >
-        <span className="catalog-no">{String(i + 1).padStart(2, '0')}</span>
-        <span>
-          <small>
-            {item.copy[locale].category} / {item.copy[locale].topic}
-          </small>
-          <strong>{item.copy[locale].title}</strong>
-          <span>{item.copy[locale].summary}</span>
-        </span>
-        <Icon name="arrow" />
-      </a>
-    )
-  }
   return (
     <>
       <a
@@ -143,11 +120,12 @@ export function App() {
             </button>
             <button
               className="catalog-trigger"
+              aria-haspopup="dialog"
               aria-label={t('Lesson catalog', '实验目录')}
               onClick={openCatalog}
             >
               <Icon name="grid" size={16} />{' '}
-              <span>{t('Catalog', '实验目录')}</span>
+              <span>{t('Catalog', '目录')}</span>
             </button>
             <a
               className="repo"
@@ -186,41 +164,12 @@ export function App() {
           </main>
         )}
       </div>
-      <dialog
-        ref={catalog}
+      <LessonCatalog
+        dialogRef={catalog}
+        current={lesson}
+        open={catalogOpen}
         onClose={() => setCatalogOpen(false)}
-        className="catalog"
-        aria-labelledby="catalog-title"
-        onClick={(e) => {
-          if (e.target === catalog.current) catalog.current?.close()
-        }}
-      >
-        <div className="dialog-head">
-          <h2 id="catalog-title">{t('Lesson catalog', '实验目录')}</h2>
-          <button
-            className="icon-button"
-            aria-label={t('Close catalog', '关闭目录')}
-            onClick={() => catalog.current?.close()}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        {Array.from(catalogGroups, ([key, group], i) => {
-          const series = group[0].series
-          if (!series) return catalogLink(group[0], i)
-          return (
-            <details key={key} data-series={key} className="catalog-series">
-              <summary>
-                <strong>{series.name[locale]}</strong>
-                <small>
-                  {group.length} {t('lessons', '篇实验')}
-                </small>
-              </summary>
-              {group.map(catalogLink)}
-            </details>
-          )
-        })}
-      </dialog>
+      />
     </>
   )
 }

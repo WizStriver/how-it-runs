@@ -25,7 +25,7 @@ export interface LessonInfo {
   summary: string
 }
 export interface RegisteredLesson {
-  series?: { id: string; name: Bilingual }
+  series?: { id: string; name: Bilingual; description?: Bilingual }
   id: string
   copy: Record<Locale, Omit<LessonInfo, 'id'>>
   View: LazyExoticComponent<ComponentType<{ lesson: LessonInfo }>>
@@ -34,6 +34,28 @@ const TransformerView = lazy(() => import('./transformer/Lesson'))
 
 const FoundationsView = lazy(() => import('./foundations/Lesson'))
 const BookView = lazy(() => import('./nielsen/Lesson'))
+
+const foundationSeries = {
+  id: 'foundations', name: foundationsName,
+  description: {
+    en: 'New to deep learning? Start by counting words in four sentences.',
+    'zh-CN': '第一次学深度学习？从四句话里的词频开始。',
+  },
+}
+const transformerSeries = {
+  id: 'transformer', name: courseName,
+  description: {
+    en: 'Know vectors and weights? Follow a small language model one token at a time.',
+    'zh-CN': '了解向量和权重后，跟着一个小模型逐词计算。',
+  },
+}
+const nielsenSeries = {
+  id: 'nielsen', name: bookName,
+  description: {
+    en: 'Read Michael Nielsen’s book with experiments on training, gradients and convolution.',
+    'zh-CN': '配合 Michael Nielsen 原书，用实验理解训练、梯度和卷积。',
+  },
+}
 
 export const lessons: RegisteredLesson[] = [
   {
@@ -67,7 +89,7 @@ export const lessons: RegisteredLesson[] = [
     }
     return {
       id: foundationRoute(entry.slug),
-      series: { id: 'foundations', name: foundationsName },
+      series: foundationSeries,
       copy: { en: copy(0), 'zh-CN': copy(1) },
       View: FoundationsView,
     }
@@ -83,7 +105,7 @@ export const lessons: RegisteredLesson[] = [
     }
     return {
       id: routeFor(chapter.slug),
-      series: { id: 'transformer', name: courseName },
+      series: transformerSeries,
       copy: { en: description('en'), 'zh-CN': description('zh-CN') },
       View: TransformerView,
     }
@@ -106,7 +128,7 @@ export const lessons: RegisteredLesson[] = [
     }
     return {
       id: bookRoute(unit.slug),
-      series: { id: 'nielsen', name: bookName },
+      series: nielsenSeries,
       copy: { en: copy(0), 'zh-CN': copy(1) },
       View: BookView,
     }
