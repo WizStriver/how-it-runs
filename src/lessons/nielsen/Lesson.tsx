@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { LessonInfo } from '../registry'
 import { useLanguage } from '../../i18n/Language'
+import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
+import { useLessonState } from '../../knowledge/useLessonState'
+import { bookQuestionFrame, bookQuestions } from './knowledge'
 import { Playback, usePlayback } from '../../player/Playback'
 import { courseEntries, chapterNames, routeFor } from './catalog'
 import { bookUnits } from './units'
@@ -14,7 +17,7 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
   const { t, locale } = useLanguage()
   const index = bookUnits.findIndex((u) => routeFor(u.slug) === lesson.id)
   const unit = bookUnits[index]
-  const [parameters, setParameters] = useState(() =>
+  const [parameters, setParameters] = useLessonState<number[]>('parameters', () =>
     unit.controls.map((k) => k.initial),
   )
   const frames = useMemo(
@@ -264,6 +267,14 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
             </button>
           ))}
         </nav>
+        <KnowledgeLinks
+          origin={lesson.id}
+          questions={bookQuestions(lesson.id, parameters, frames, player.index)}
+          locate={id => {
+            const step = bookQuestionFrame(lesson.id, id)
+            if (step >= 0) player.seek(step)
+          }}
+        />
         <Reading unit={unit} />
         <section className="nn-challenge">
           <h2>{t('Predict and check', '先预测，再验证')}</h2>

@@ -185,7 +185,7 @@ export function fitPolyRegularized(
   const nonZeroCount = nonBias.filter((v) => Math.abs(v) > 1e-4).length
 
   return {
-    weights: w.map((v) => n(v, 3)),
+    weights: w,
     trainHistory,
     valHistory,
     evalX,
@@ -821,8 +821,8 @@ export const ch3: Unit[] = [
             'L2 按 w ← (1 − ηλ/n)w 均匀按比例衰减（偏置 w₀ 不惩罚）；L1 则减去常数步长 ηλ/n，会把次要权重直接压成 0，留下稀疏骨架。',
           ),
           formula: t(
-            `L1 non-zero weights (w₁..w₆): ${curRes.nonZeroCount} / 6,   ||w||₁ = ${n(curRes.l1Norm, 3)}`,
-            `非零特征权重 (w₁..w₆)：${curRes.nonZeroCount} / 6，||w||₁ = ${n(curRes.l1Norm, 3)}`,
+            `Weights with |w| > 0.0001 (w₁..w₆): ${curRes.nonZeroCount} / 6,   ||w||₁ = ${n(curRes.l1Norm, 3)}`,
+            `|w| > 0.0001 的特征权重 (w₁..w₆)：${curRes.nonZeroCount} / 6，||w||₁ = ${n(curRes.l1Norm, 3)}`,
           ),
           figure: {
             kind: 'bars',
