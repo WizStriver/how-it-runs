@@ -8,7 +8,7 @@ How It Runs is a collection of interactive lessons on algorithms and computing s
 
 The site opens in English. Choose **简体中文** in the header to switch the interface and lesson to Chinese at the current step. The browser remembers your choice.
 
-![A vector search in progress. The graph shows the edge being explored, while the inspector lists candidate distances and the remaining queue.](docs/vector-search.webp)
+![A vector search in progress. The graph shows the edge being explored, while the inspector lists candidate distances and the remaining queue.](docs/screenshots/en/vector-search.webp)
 
 ## Explore the collection
 
@@ -25,19 +25,19 @@ Try the vector lesson's default query. With a budget of eight distance calculati
 
 First time studying deep learning? Start with four sentences. Three end in *naps* after *the cat*. How should your guess change if you see two more that end in *runs*? Build from this question to word vectors, a trainable predictor and the reasons an early translator might look back at its source. [Seven experiments and paper-reading checks](docs/lessons/before-transformer.md)
 
-![English prerequisite experiment. Four matching sentences follow the cat prompt. Controls let the reader change the noun or add examples ending in runs.](docs/before-transformer.webp)
+![English prerequisite experiment. Four matching sentences follow the cat prompt. Controls let the reader change the noun or add examples ending in runs.](docs/screenshots/en/before-transformer.webp)
 
 ## Transformer, step by step
 
 When you are ready to follow the model itself, open **Transformer, step by step** in the lesson catalog and start with *How does a sentence enter a model?* Each lesson lets you change one part of the calculation. In the attention lesson, select the first token and predict how many other positions can give it information. Step forward to check your answer. [Course guide and chapter routes](docs/lessons/transformer.md)
 
-![English causal attention lesson. The selected token mixes the visible values in proportion to their displayed weights.](docs/transformer-attention.webp)
+![English causal attention lesson. The selected token mixes the visible values in proportion to their displayed weights.](docs/screenshots/en/transformer-attention.webp)
 
 ## Neural Networks and Deep Learning
 
 Start with *When does a neuron switch on?* and work through the book’s six chapters and appendix. For a quick preview, open chapter 4’s curve builder, pause on **Build with finite slopes**, and change the number of intervals. Watch where the network’s output departs from the target. Each experiment includes a chapter primer and a prediction to test. [Chapter guide](docs/lessons/nielsen.md) · [Index of the book’s 38 exercise and problem groups](docs/lessons/nielsen-practice.md)
 
-![English function approximation experiment. With five intervals and steepness 70, the green target and orange network output differ by at most about 0.165 on 101 sampled points.](docs/nielsen-approximation.webp)
+![English function approximation experiment. With five intervals and steepness 70, the green target and orange network output differ by at most about 0.165 on 101 sampled points.](docs/screenshots/en/nielsen-approximation.webp)
 
 ## Run locally
 

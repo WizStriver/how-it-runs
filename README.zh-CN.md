@@ -8,7 +8,7 @@
 
 网站首次打开时使用英文。在页首选择 **简体中文**，即可在当前步骤切换整站语言。浏览器会记住你的选择。
 
-![向量检索运行画面。图中高亮本步探索的连边，右侧同步显示候选距离与待展开队列。](docs/vector-search.zh-CN.webp)
+![向量检索运行画面。图中高亮本步探索的连边，右侧同步显示候选距离与待展开队列。](docs/screenshots/zh-CN/vector-search.webp)
 
 ## 实验目录
 
@@ -25,19 +25,19 @@
 
 第一次学深度学习，可以从四句话开始。选中 cat，四条样本里有三条以 naps 结尾。如果再看到两条以 runs 结尾的句子，应该怎样改口？沿着这个问题，你会学会读词向量、算一次预测、用误差改动权重，再看循环翻译器为什么需要回看原句。[七篇实验与论文读前自测](docs/lessons/before-transformer.zh-CN.md)
 
-![中文版前置实验。左侧列出 the cat 的四条匹配样本，右侧可更换名词或添加以 runs 结尾的样本。](docs/before-transformer.zh-CN.webp)
+![中文版前置实验。左侧列出 the cat 的四条匹配样本，右侧可更换名词或添加以 runs 结尾的样本。](docs/screenshots/zh-CN/before-transformer.webp)
 
 ## 从零理解 Transformer
 
 准备好追踪模型内部计算时，打开「从零理解 Transformer」，从《一句话怎样进入模型？》开始。每篇都可以改变一项输入，观察计算怎样变化。学到因果注意力时，试着选中第一个词元，先猜它能从几个其他位置读取信息，再走一步验证。[系列导读与各篇入口](docs/lessons/transformer.zh-CN.md)
 
-![中文版因果注意力实验。选中的词元按图中给出的权重混合各可见位置的值。](docs/transformer-attention.zh-CN.webp)
+![中文版因果注意力实验。选中的词元按图中给出的权重混合各可见位置的值。](docs/screenshots/zh-CN/transformer-attention.webp)
 
 ## 神经网络与深度学习
 
 从「一个神经元什么时候会亮？」进入，依次学习六章及附录。想先看一个结果，可以打开第四章「一组小平台怎样逼近整条曲线？」，在第三步改变区间数，看目标曲线与网络输出之间的误差怎样变化。每篇都有可调实验、读前提示和预测题。[逐章导读](docs/lessons/nielsen.zh-CN.md) · [原书 38 个练习与问题组索引](docs/lessons/nielsen-practice.zh-CN.md)
 
-![中文版函数逼近实验。五个区间、边缘陡度 70 时，绿色目标曲线与橙色网络输出在 101 个采样点上的最大误差约为 0.165。](docs/nielsen-approximation.zh-CN.webp)
+![中文版函数逼近实验。五个区间、边缘陡度 70 时，绿色目标曲线与橙色网络输出在 101 个采样点上的最大误差约为 0.165。](docs/screenshots/zh-CN/nielsen-approximation.webp)
 
 ## 本地运行
 
