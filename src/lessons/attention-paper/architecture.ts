@@ -333,8 +333,8 @@ const architectureNode: PaperNode = {
   ),
   control: p('Trace route', '追踪路径'),
   options: [
-    p('Encoder stack (§3.1)', '编码器层（双向自注意力）'),
-    p('Decoder stack (§3.1)', '解码器层（因果掩码 + 交叉注意力）'),
+    p('Encoder stack (§3.1)', '编码器栈（双向自注意力）'),
+    p('Decoder stack (§3.1)', '解码器栈（因果掩码 + 交叉注意力）'),
     p('Full translation pass (§3)', '完整编解码端到端链路'),
   ],
   run(choice): Run {
