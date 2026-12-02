@@ -1391,8 +1391,8 @@ const ffnPostNormNode: PaperNode = {
   title: p('Position-wise FFN & Post-Norm', '逐词前馈网络与 Post-Norm'),
   section: '§3.3 / §3.1',
   intro: p(
-    'Every token passes independently through a 4 → 6 → 4 ReLU network, adds the residual skip x + FFN(x), and standardizes via LayerNorm.',
-    '每个位置独立经过 4 → 6 → 4 的两层 ReLU 前馈网络，按残差接回原输入 x + FFN(x)，再做均值方差归一（Post-Norm）。',
+    'Every token passes independently through a 4 → 6 → 4 ReLU network, adds the residual skip x + FFN(x), and applies LayerNorm. This trace fixes the per-feature gains γ at one and shifts β at zero.',
+    '每个位置独立经过 4 → 6 → 4 的两层 ReLU 前馈网络，按残差接回原输入 x + FFN(x)，再做层归一化（Post-Norm）。此处各特征的缩放 γ 设为 1、平移 β 设为 0。',
   ),
   control: p('Residual connection', '残差直连通道'),
   options: [
@@ -1453,6 +1453,17 @@ const ffnPostNormNode: PaperNode = {
     }
   },
   needs: [
+    {
+      id: 'norm-order',
+      ask: p('Would moving LayerNorm before the sublayer give the same coordinates?', '把 LayerNorm 移到子层之前，得到的坐标会一样吗？'),
+      apply(choice) {
+        const r = computeFfnPostNorm(choice === 0)
+        return p(
+          'This paper trace normalizes the row ' + formatVec(r.added, 3) + ' after ' + (r.useResidual ? 'adding the skip to the FFN update' : 'disabling the skip and keeping the FFN update') + '. With γ = 1 and β = 0 its first coordinate is ' + fmt(r.normed[0], 3) + '. A pre-norm sublayer would instead receive LN(x) at its input.',
+          '这个原论文算例' + (r.useResidual ? '先把捷径加回 FFN 更新' : '关掉捷径，只保留 FFN 更新') + '，再归一化 ' + formatVec(r.added, 3) + '。γ = 1、β = 0 时第一个坐标为 ' + fmt(r.normed[0], 3) + '。前归一化会在子层输入处就把 x 换成 LN(x)。',
+        )
+      },
+    },
     {
       id: 'affine',
       ask: p('How does an affine step xW + b turn an input row into new output slots?', '仿射变换 xW + b 怎样把一行输入变成新的输出格？'),
