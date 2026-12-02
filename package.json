@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
-    "test": "tsx --test src/lessons/*/*.test.ts",
+    "test": "tsx --test src/lessons/*/*.test.ts src/knowledge/*.test.ts",
     "preview": "vite preview --host 127.0.0.1",
     "screenshots:readme": "npm run build && node scripts/capture-readme.mjs",
     "test:e2e": "playwright test"

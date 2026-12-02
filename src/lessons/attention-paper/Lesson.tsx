@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../i18n/Language'
 import { Playback, usePlayback } from '../../player/Playback'
 import { Icon } from '../../ui/Icon'
 import type { LessonInfo } from '../registry'
 import { chapters, nodes, paperPdf, proceedings } from './course'
 import Journey from './Journey'
-import { ExperimentFigure } from './ExperimentFigure'
+import { Trace } from '../../knowledge/Trace'
 import { descend, opening, pathFor, takeEvidenceBack, trailFromPath, visit, type Trail, type Visit } from './notebook'
-import type { Frame, Pair } from './types'
+import type { Pair } from './types'
 import './paper.css'
 
 function readTrail(): Trail {
@@ -18,30 +18,6 @@ function readTrail(): Trail {
     return saved.trail
   }
   return fromUrl
-}
-
-function Trace({ frame, lang, visit }: { frame: Frame; lang: 0 | 1; visit: Visit }) {
-  const map = frame.heatmap
-  return <div className="paper-trace-content">
-    <h3>{frame.title[lang]}</h3>
-    <p>{frame.detail[lang]}</p>
-    <ExperimentFigure id={visit.id} choice={visit.choice} step={visit.frame}/>
-    {frame.dials && <div className="paper-dials">{frame.dials.map(dial =>
-      <figure key={dial.label[0]}><div className="paper-dial" aria-hidden="true">
-        <i style={{ transform: 'rotate(' + -dial.radians + 'rad)' }} /></div>
-        <figcaption>{dial.label[lang]}<br/>{Number(dial.radians.toFixed(3))} rad</figcaption></figure>)}</div>}
-    {map && <table className="paper-heat"><caption>{lang ? '各位置的注意力权重' : 'Attention weights by position'}</caption>
-      <thead><tr><td />{map.columns.map((col, i) => <th key={i} scope="col">{col[lang]}</th>)}</tr></thead>
-      <tbody>{map.cells.map((row, i) => <tr key={i}><th scope="row">{map.rows[i][lang]}</th>{row.map((v, j) =>
-        <td key={j} className={v === null ? 'masked' : v >= 0.5 ? 'paper-strong-weight' : ''} style={v === null ? undefined : { backgroundColor: 'rgba(170,238,136,' + (0.08 + Math.min(1,Math.max(0,v)) * 0.68) + ')' }}>
-          {v === null ? (lang ? '遮住' : 'Hidden') : Number(v.toFixed(2))}
-        </td>)}</tr>)}</tbody>
-    </table>}
-    <dl className="paper-readings">{frame.rows.map((row,i) => <div key={i} style={row.magnitude === undefined ? undefined : { '--share': (100 * Math.min(1,Math.max(0,row.magnitude))) + '%' } as CSSProperties}>
-      <dt>{row.label[lang]}</dt><dd>{row.value}</dd>
-      {row.magnitude !== undefined && <span className="paper-meter" aria-hidden="true" />}
-    </div>)}</dl>
-  </div>
 }
 
 export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
@@ -168,6 +144,7 @@ export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
         </section>
         {trail.length > 1 && <button className="paper-back" onClick={() => go(trail.slice(0,-1))}>← {t('Leave this question without a result','先返回，稍后再解答')}</button>}
       </section>
+      <a className="paper-map-link" href={'#knowledge-map/concept/' + current.id}><Icon name="route" size={16}/>{t('See where this idea is used', '查看这个知识点还用在哪里')} →</a>
       <footer className="paper-citations"><Icon name="book" size={16}/><span>{t('Vaswani et al. · Source editions','Vaswani 等 · 论文版本')}</span><a href={paperPdf} target="_blank" rel="noreferrer">arXiv v7 ↗</a><a href={proceedings} target="_blank" rel="noreferrer">NeurIPS 2017 ↗</a></footer>
     </article>
   </main>

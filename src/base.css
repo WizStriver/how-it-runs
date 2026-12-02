@@ -194,3 +194,4 @@ select {
     gap: 5px;
   }
 }
+@media (max-width: 820px) { .top-inner .map-trigger span { display: none; } .top-inner .map-trigger { padding: 5px; } }

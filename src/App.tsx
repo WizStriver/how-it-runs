@@ -1,6 +1,7 @@
 import {
   Component,
   Suspense,
+  lazy,
   useEffect,
   useRef,
   useState,
@@ -10,14 +11,15 @@ import { useLanguage } from './i18n/Language'
 import { lessons } from './lessons/registry'
 import { LessonCatalog } from './ui/LessonCatalog'
 import { Icon } from './ui/Icon'
-import { PlaybackSuspended } from './player/PlaybackSuspended'
+import { lessonRoute, studyPath } from './knowledge/routes'
+import { studyChanged } from './knowledge/studyHistory'
+import { CatalogSuspended, PlaybackSuspended } from './player/PlaybackSuspended'
 import './base.css'
 
 const repository = 'https://github.com/WizStriver/how-it-runs'
-function readLessonId() {
-  const hash = window.location.hash.slice(1)
-  return hash.startsWith('transformer-paper/') ? 'transformer-paper' : hash || lessons[0].id
-}
+const KnowledgeMap = lazy(() => import('./knowledge/Map'))
+const Concept = lazy(() => import('./knowledge/Standalone'))
+function readLessonId() { return lessonRoute(location.hash) }
 
 class LessonBoundary extends Component<
   { children: ReactNode },
@@ -52,6 +54,7 @@ function LoadError() {
 export function App() {
   const { locale, setLocale, t } = useLanguage()
   const [id, setId] = useState(readLessonId)
+  const [detour, setDetour] = useState(() => studyPath(location.hash).length > 0)
   const catalog = useRef<HTMLDialogElement>(null)
   const [catalogOpen, setCatalogOpen] = useState(false)
   function openCatalog() {
@@ -62,6 +65,7 @@ export function App() {
   useEffect(() => {
     const change = () => {
       catalog.current?.close()
+      setDetour(studyPath(location.hash).length > 0)
       const next = readLessonId()
       if (next === id) return
       setId(next)
@@ -69,11 +73,13 @@ export function App() {
       window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', change)
-    return () => window.removeEventListener('hashchange', change)
+    window.addEventListener(studyChanged, change)
+    window.addEventListener('popstate', change)
+    return () => {window.removeEventListener('hashchange', change); window.removeEventListener(studyChanged, change); window.removeEventListener('popstate', change)}
   }, [id])
   useEffect(() => {
     document.title =
-      (lesson?.copy[locale].title || t('Lesson catalog', '实验目录')) +
+      (lesson?.copy[locale].title || (id === 'knowledge-map' ? t('Knowledge map','知识图谱') : id === 'concept' ? t('Concept experiment','知识点实验') : t('Lesson catalog', '实验目录'))) +
       ' · ' +
       t('How It Runs', '原理现场')
     document
@@ -86,7 +92,7 @@ export function App() {
             '算法与计算机系统交互实验。',
           ),
       )
-  }, [lesson, locale, t])
+  }, [lesson, id, locale, t])
   return (
     <>
       <a
@@ -121,6 +127,10 @@ export function App() {
             >
               {t('简体中文', 'English')}
             </button>
+            <a className="map-trigger" aria-label={t('Knowledge map', '知识图谱')}
+              href={lesson ? '#knowledge-map/lesson/'+lesson.id : '#knowledge-map'}>
+              <Icon name="route" size={16}/><span>{t('Knowledge map', '知识图谱')}</span>
+            </a>
             <button
               className="catalog-trigger"
               aria-haspopup="dialog"
@@ -144,8 +154,8 @@ export function App() {
         </div>
       </header>
       <div id="main-content" tabIndex={-1}>
-        {lesson ? (
-          <LessonBoundary key={lesson.id}>
+        {lesson || id === 'knowledge-map' || id === 'concept' ? (
+          <LessonBoundary key={id}>
             <Suspense
               fallback={
                 <p className="loading" role="status">
@@ -153,9 +163,11 @@ export function App() {
                 </p>
               }
             >
-              <PlaybackSuspended.Provider value={catalogOpen}>
-                <lesson.View lesson={{ id: lesson.id, ...lesson.copy[locale] }} />
+              <CatalogSuspended.Provider value={catalogOpen}>
+              <PlaybackSuspended.Provider value={catalogOpen || (detour && !!lesson)}>
+                {lesson ? <lesson.View lesson={{ id: lesson.id, ...lesson.copy[locale] }} /> : id === 'knowledge-map' ? <KnowledgeMap/> : <Concept/>}
               </PlaybackSuspended.Provider>
+              </CatalogSuspended.Provider>
             </Suspense>
           </LessonBoundary>
         ) : (
