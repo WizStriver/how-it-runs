@@ -1,3 +1,4 @@
+import { citations } from './sources'
 import { probabilities } from '../transformer/model'
 import type { Frame, Pair, PaperNode, Reading } from './types'
 
@@ -297,6 +298,7 @@ const affine: PaperNode = {
 }
 
 const spread: PaperNode = {
+  sources: [citations.norm],
   id: 'spread', section: '§3.1',
   title: ['How can a token measure its own center and spread?', '一个词元怎样量出自己各格数值的中心和分散程度？'],
   intro: ['Layer normalization compares the features inside one token. Start from a row of two features and give the centered row a consistent scale.',

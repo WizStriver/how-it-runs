@@ -1,5 +1,4 @@
 import { ConceptPlayer } from './ConceptPlayer'
-import { papers, sourcesByConcept } from '../lessons/reading/route'
 import { useCallback, useContext, useRef } from 'react'
 import { useLanguage } from '../i18n/Language'
 import { usePlayback } from '../player/Playback'
@@ -176,9 +175,9 @@ function Experiment({ trail, change, finish, leave, standalone }: Props) {
           </button>
         )}
       </section>
-      {sourcesByConcept[node.id] && <footer className="paper-citations">
+      {!!node.sources?.length && <footer className="paper-citations">
         <Icon name="book" size={15}/><span>{t('Read this calculation in context','对照原文')}</span>
-        {sourcesByConcept[node.id].map(key => <a key={key} href={papers[key].href} target="_blank" rel="noreferrer">{papers[key].name} · {papers[key].section[l]} ↗</a>)}
+        {node.sources.map(source => <a key={source.href} href={source.href} target="_blank" rel="noreferrer">{source.label[l]} ↗</a>)}
       </footer>}
       <div className="knowledge-actions">
         {(trail.length > 1 || leave) && (

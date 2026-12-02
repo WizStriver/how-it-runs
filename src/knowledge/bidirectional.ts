@@ -1,3 +1,4 @@
+import { readingSources } from '../lessons/reading/sources'
 import type { Pair, PaperNode } from './types'
 const p = (en: string, zh: string): Pair => [en, zh]
 const f = (v: number) => String(Number(v.toFixed(3)))
@@ -20,6 +21,7 @@ export function traceAnnotation(choice: number) {
 }
 const coordinates = (row: number[]) => '[' + row.map(f).join(', ') + ']'
 export const bidirectionalNode: PaperNode = {
+  sources: readingSources('bahdanau'),
   id: 'bidir-annotations',
   section: 'Bahdanau · §3.2',
   title: p(

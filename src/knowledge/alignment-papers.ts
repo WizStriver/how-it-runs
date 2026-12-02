@@ -1,3 +1,4 @@
+import { readingSources } from '../lessons/reading/sources'
 // @Author: XieBaoBin
 
 import type { Frame, Heatmap, Pair, PaperNode } from '../lessons/attention-paper/types'
@@ -216,6 +217,7 @@ function heatmap(rows: Pair[], columns: Pair[], cells: (number | null)[][]): Hea
 // ---------------------------------------------------------------------------
 
 const bahdanauCreditNode: PaperNode = {
+  sources: readingSources('bahdanau'),
   id: 'bahdanau-credit',
   title: p(
     'How can a reference word teach the model where to look?',
@@ -356,6 +358,7 @@ const bahdanauCreditNode: PaperNode = {
 }
 
 const luongGlobalNode: PaperNode = {
+  sources: readingSources('luong', 'luongScores'),
   id: 'luong-global',
   title: p('What changes if the same words get a different scoring rule?', '给同一组词换一种打分公式，读到的内容怎样变？'),
   section: 'Luong, Pham & Manning 2015 · §3.1, Fig. 2 · global scoring',

@@ -1,3 +1,4 @@
+import { citations } from './sources'
 // @Author: XieBaoBin
 
 import type { Frame, Heatmap, Pair, PaperNode, Reading, Run } from './types'
@@ -1410,6 +1411,7 @@ const positionalEncodingNode: PaperNode = {
 }
 
 const ffnPostNormNode: PaperNode = {
+  sources: [citations.postNorm, citations.annotated],
   id: 'ffn-postnorm',
   title: p('Position-wise FFN & Post-Norm', '逐词前馈网络与 Post-Norm'),
   section: '§3.3 / §3.1',

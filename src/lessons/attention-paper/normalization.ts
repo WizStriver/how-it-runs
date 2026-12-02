@@ -1,3 +1,4 @@
+import { citations } from './sources'
 import { compareNormOrder, gains, normalizeRow, offsets } from './normalization-model'
 import type { Frame, Pair, PaperNode } from './types'
 
@@ -12,13 +13,9 @@ const options: Pair[] = [
   p('B · x = [0, 2, −1]', 'B · x = [0, 2, −1]'),
   p('A · zero sublayer update', 'A · 将子层更新置零'),
 ]
-export const normalizationSources = {
-  paper: 'https://arxiv.org/html/1706.03762#S3.SS1',
-  annotated: 'https://nlp.seas.harvard.edu/annotated-transformer/#encoder-and-decoder-stacks',
-  norm: 'https://arxiv.org/abs/1607.06450',
-}
 const normOrder: PaperNode = {
   view: { figure: () => import('./NormOrderFigure').then(m => m.NormOrderFigure) },
+  sources: [citations.postNorm, citations.annotated],
   id: 'norm-order',
   section: '§3.1 · Add & Norm',
   title: p(
@@ -157,6 +154,7 @@ const normOrder: PaperNode = {
   },
 }
 const normAffine: PaperNode = {
+  sources: [citations.postNorm, citations.norm],
   id: 'norm-affine',
   section: '§3.1 · LayerNorm',
   title: p('Which gain and shift belong to my coordinate?', '我的坐标要乘哪个 γ、加哪个 β？'),
@@ -261,6 +259,7 @@ const normAffine: PaperNode = {
   },
 }
 const normShortcut: PaperNode = {
+  sources: [citations.postNorm, citations.shortcut],
   id: 'norm-shortcut',
   section: '§3.1 · Residual',
   title: p('Does the skip preserve x when the update changes?', '支路更新会改变捷径上传的 x 吗？'),

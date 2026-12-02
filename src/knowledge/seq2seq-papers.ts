@@ -1,3 +1,4 @@
+import { readingSources } from '../lessons/reading/sources'
 import type { Frame, Reading } from '../lessons/attention-paper/types'
 import type { Pair, PaperNode } from './types'
 
@@ -74,6 +75,7 @@ export function traceSeq2seq(choice: number) {
   return { source, reference: !!target, steps, tokens, score }
 }
 const chain: PaperNode = {
+  sources: readingSources('seq'),
   id: 'seq2seq-chain',
   section: 'Seq2Seq · Eq. 1',
   title: p(
@@ -222,6 +224,7 @@ export function traceLstm(choice: number) {
 }
 
 const lstm: PaperNode = {
+  sources: readingSources('lstm', 'seq'),
   id: 'lstm-memory',
   section: 'LSTM · Gates',
   title: p(

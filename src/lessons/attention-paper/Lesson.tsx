@@ -5,7 +5,6 @@ import { usePlayback } from '../../player/Playback'
 import { Icon } from '../../ui/Icon'
 import type { LessonInfo } from '../registry'
 import { chapters, nodes, paperPdf, proceedings } from './course'
-import { normalizationSources } from './normalization'
 import { descend, opening, pathFor, takeEvidenceBack, trailFromPath, visit, type Trail, type Visit } from './notebook'
 import type { Pair } from './types'
 import './paper.css'
@@ -129,11 +128,7 @@ export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
       </section>
       <a className="paper-map-link" href={'#knowledge-map/concept/' + current.id}><Icon name="route" size={16}/>{t('See where this idea is used', '查看这个知识点还用在哪里')} →</a>
       <footer className="paper-citations"><Icon name="book" size={16}/><span>{t('Sources','参考来源')}</span>
-        {node.id === 'attention-mask-probe' && <a href="https://nlp.seas.harvard.edu/annotated-transformer/#decoder" target="_blank" rel="noreferrer">{t('Harvard · decoder mask code', 'Harvard · 解码器遮罩源码')} ↗</a>}
-        {['ffn-postnorm', 'norm-order', 'norm-affine', 'norm-shortcut', 'norm'].includes(node.id) && <a href={normalizationSources.paper} target="_blank" rel="noreferrer">{t('Original Add & Norm · §3.1', '原论文 Add & Norm · §3.1')} ↗</a>}
-        {['ffn-postnorm', 'norm-order'].includes(node.id) && <a href={normalizationSources.annotated} target="_blank" rel="noreferrer">{t('Harvard · SublayerConnection code', 'Harvard · SublayerConnection 源码')} ↗</a>}
-        {['norm-affine', 'norm', 'spread'].includes(node.id) && <a href={normalizationSources.norm} target="_blank" rel="noreferrer">{t('Ba et al. · Layer Normalization', 'Ba 等 · 层归一化论文')} ↗</a>}
-        {node.id === 'norm-shortcut' && <a href="https://arxiv.org/abs/1512.03385" target="_blank" rel="noreferrer">{t('He et al. · Identity shortcuts, §3.1–3.2','何恺明等 · 恒等捷径 §3.1–3.2')} ↗</a>}
+        {node.sources?.map(source => <a key={source.href} href={source.href} target="_blank" rel="noreferrer">{source.label[l]} ↗</a>)}
         <a href={paperPdf} target="_blank" rel="noreferrer">arXiv v7 ↗</a><a href={proceedings} target="_blank" rel="noreferrer">NeurIPS 2017 ↗</a>
       </footer>
     </article>
