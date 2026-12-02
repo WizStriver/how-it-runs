@@ -1,8 +1,10 @@
+/* @Author: XieBaoBin */
+
 .paper-journey {
   container-type: inline-size;
   min-width: 0;
   color: var(--ink);
-  background: white;
+  background: var(--paper, white);
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
@@ -38,15 +40,19 @@
   color: var(--muted);
 }
 .journey-switch button {
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line, var(--line));
   border-radius: 6px;
   padding: 5px 10px;
   font: 600 12px/1.4 var(--mono);
+  background: var(--paper);
+}
+.journey-switch button:hover {
+  background: var(--surface-hover, #eaf0e6);
 }
 .journey-switch button[aria-pressed='true'] {
-  background: #e3f2d4;
-  color: #214931;
-  border-color: #5f8664;
+  background: var(--selected, #e3f2d4);
+  color: var(--selected-ink, #214931);
+  border-color: var(--green, #5f8664);
 }
 .journey-board {
   color: #e6efea;
@@ -163,14 +169,14 @@
   gap: 8px;
   width: 100%;
   padding: 11px clamp(12px, 3%, 26px);
-  color: #315b40;
-  background: #f2f7eb;
+  color: var(--green, #315b40);
+  background: var(--surface-soft, #f2f7eb);
   border-top: 1px solid var(--line);
   font-size: 13px;
   font-weight: 650;
   line-height: 1.45;
 }
-.journey-ask:hover { background: #e4efd9; }
+.journey-ask:hover { background: var(--surface-hover, #e4efd9); }
 .journey-ask:focus-visible { outline-offset: -3px; }
 @container (max-width: 480px) {
   .journey-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }

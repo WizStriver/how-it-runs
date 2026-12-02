@@ -1,14 +1,16 @@
+// @Author: XieBaoBin
+
 import { useId } from 'react'
 import { useLanguage } from '../../i18n/Language'
 import type { Figure, Scalar } from './types'
 
 const palette = [
-  '#216d60',
-  '#ae4928',
-  '#555197',
-  '#326599',
-  '#83611c',
-  '#923e73',
+  'var(--nn-series-0, #216d60)',
+  'var(--nn-series-1, #ae4928)',
+  'var(--nn-series-2, #555197)',
+  'var(--nn-series-3, #326599)',
+  'var(--nn-series-4, #83611c)',
+  'var(--nn-series-5, #923e73)',
 ]
 const ink = (i: number) => palette[i % palette.length]
 function numberLabel(x: number) {
@@ -137,7 +139,7 @@ function Curves({ fig }: { fig: Extract<Figure, { kind: 'lines' }> }) {
             x2={X(x[focused])}
             y1="34"
             y2="187"
-            stroke="#796b49"
+            stroke="var(--nn-guide, #796b49)"
             strokeDasharray="4 4"
           />
         )}
@@ -158,7 +160,7 @@ function Curves({ fig }: { fig: Extract<Figure, { kind: 'lines' }> }) {
                 cy={Y(s.values[focused ?? 0])}
                 r="4.3"
                 fill={ink(i)}
-                stroke="white"
+                stroke="var(--nn-paper, white)"
                 strokeWidth="1.6"
               />
             )}
@@ -266,8 +268,8 @@ function Matrix({ fig }: { fig: Extract<Figure, { kind: 'grid' }> }) {
                       className={active ? 'active' : ''}
                       title={`[${i}, ${j}] = ${numberLabel(v)}`}
                       style={{
-                        backgroundColor: `rgba(${v < 0 ? '182,76,39' : '27,112,97'},${0.035 + 0.78 * u})`,
-                        color: u > 0.74 ? 'white' : undefined,
+                        backgroundColor: `rgba(var(${v < 0 ? '--nn-neg-rgb' : '--nn-pos-rgb'}),${0.035 + 0.78 * u})`,
+                        color: u > 0.66 ? 'var(--nn-cell-strong, white)' : undefined,
                       }}
                     >
                       {dense ? (
@@ -339,7 +341,7 @@ function Network({ fig }: { fig: Extract<Figure, { kind: 'network' }> }) {
             markerHeight="4"
             orient="auto"
           >
-            <path d="M0 0L8 4L0 8" fill="#74877c" />
+            <path d="M0 0L8 4L0 8" fill="var(--nn-arrow, #74877c)" />
           </marker>
         </defs>
         {fig.layers.slice(1).map((s, l) =>
@@ -360,7 +362,11 @@ function Network({ fig }: { fig: Extract<Figure, { kind: 'network' }> }) {
                     x2={x2 - ((x2 - x1) * 18) / length}
                     y2={y2 - ((y2 - y1) * 18) / length}
                     stroke={
-                      w === undefined ? '#92a298' : w < 0 ? ink(1) : ink(0)
+                      w === undefined
+                        ? 'var(--nn-edge-muted, #92a298)'
+                        : w < 0
+                          ? ink(1)
+                          : ink(0)
                     }
                     strokeWidth={
                       w === undefined ? 1.2 : Math.min(4, 0.7 + Math.abs(w))
@@ -371,7 +377,7 @@ function Network({ fig }: { fig: Extract<Figure, { kind: 'network' }> }) {
                     <title>{w === undefined ? '' : numberLabel(w)}</title>
                   </line>
                   {active && w !== 0 && (
-                    <circle className="nn-signal" r="3" fill="#6e491a">
+                    <circle className="nn-signal" r="3" fill="var(--nn-signal, #6e491a)">
                       <animate
                         attributeName="cx"
                         from={x1 + ((x2 - x1) * 18) / length}
@@ -402,7 +408,11 @@ function Network({ fig }: { fig: Extract<Figure, { kind: 'network' }> }) {
                 cx={X(l)}
                 cy={Y(l, j)}
                 r="16"
-                fill={l === fig.activeLayer ? '#235b50' : '#fffdf5'}
+                fill={
+                  l === fig.activeLayer
+                    ? 'var(--nn-node-active, #235b50)'
+                    : 'var(--nn-node-fill, #fffdf5)'
+                }
                 stroke={ink(0)}
                 strokeWidth="1.7"
               />
@@ -411,7 +421,10 @@ function Network({ fig }: { fig: Extract<Figure, { kind: 'network' }> }) {
                 y={Y(l, j) + 3.5}
                 textAnchor="middle"
                 style={{
-                  fill: l === fig.activeLayer ? 'white' : undefined,
+                  fill:
+                    l === fig.activeLayer
+                      ? 'var(--nn-node-active-ink, white)'
+                      : undefined,
                   fontSize: Math.min(9, 43 / numberLabel(v).length),
                 }}
               >

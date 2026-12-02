@@ -1,9 +1,9 @@
 .attention-interventions { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 12px 0; }
 .attention-interventions fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .attention-interventions legend { padding: 0; margin-bottom: 4px; color: var(--muted); font-size: .84rem; font-weight: 650; }
-.attention-interventions button { padding: 6px 12px; color: var(--ink); background: white; border: 1px solid #9eb29c; min-height: 40px; }
+.attention-interventions button { padding: 6px 12px; color: var(--ink); background: var(--paper); border: 1px solid var(--control-line); min-height: 40px; }
 .attention-interventions button:first-of-type { border-radius: 5px 0 0 5px; }
 .attention-interventions button:last-of-type { border-radius: 0 5px 5px 0; }
-.attention-interventions button[aria-pressed=true] { color: #173920; background: #d4e9be; border-color: #598151; font-weight: 650; }
+.attention-interventions button[aria-pressed=true] { color: var(--selected-ink); background: var(--selected); border-color: var(--green); font-weight: 650; }
 @media (max-width: 700px) { .attention-interventions button { min-height: 44px; } }
 
