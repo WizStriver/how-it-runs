@@ -6,7 +6,7 @@
 
 How It Runs is a collection of interactive lessons on algorithms and computing systems. Each lesson follows a question through an execution you can inspect. Pause before a decision, predict the next step, then change the input and see whether your explanation still holds.
 
-The site opens in English. Choose **简体中文** in the header to switch the interface and lesson to Chinese at the current step. The browser remembers your choice.
+The site opens in English. Choose **简体中文** in the header to switch the interface and lesson to Chinese at the current step. Use the moon or sun in the header to switch themes. The site follows your device’s appearance until you choose a theme, and remembers both your theme and language.
 
 ![A vector search in progress. The graph shows the edge being explored, while the inspector lists candidate distances and the remaining queue.](docs/screenshots/en/vector-search.webp)
 

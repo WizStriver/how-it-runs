@@ -201,9 +201,7 @@ select {
   }
 }
 @media (max-width: 420px) {
-  .catalog-trigger svg {
-    display: none;
-  }
+  .top-inner .catalog-trigger span { display: none; }
   .top-inner nav {
     gap: 5px;
   }
@@ -259,8 +257,4 @@ select {
 .top-inner .theme-toggle:hover { background: var(--surface-hover); }
 @media (pointer: coarse) {
   .top-inner .theme-toggle { width: 44px; height: 44px; }
-}
-@media (max-width: 420px) {
-  .top-inner .catalog-trigger svg { display: block; }
-  .top-inner .catalog-trigger span { display: none; }
 }
