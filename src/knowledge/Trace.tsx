@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import type { Frame } from '../lessons/attention-paper/types'
+import type { Frame } from './model'
 export function Trace({
   frame,
   lang,

@@ -1,4 +1,4 @@
-import type { Trail } from '../lessons/attention-paper/notebook'
+import type { Trail } from './trail'
 import type { LiveQuestion, Pair } from './types'
 import { flushLessonInputs } from './useLessonState'
 

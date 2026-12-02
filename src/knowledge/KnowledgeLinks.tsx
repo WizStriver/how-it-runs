@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../i18n/Language'
 import { Icon } from '../ui/Icon'
-import { descend, visit, type Trail } from '../lessons/attention-paper/notebook'
+import { descend, visit, type Trail } from './trail'
 import {
   recordStudy,
   sameProblem,

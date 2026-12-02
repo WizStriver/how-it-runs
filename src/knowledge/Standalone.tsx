@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useLanguage } from '../i18n/Language'
-import { trailFromPath, visit } from '../lessons/attention-paper/notebook'
+import { restoreTrail, visit } from './trail'
 import Study from './Study'
 import { studyPath } from './routes'
 import { storedStudy, recordStudy } from './studyHistory'
@@ -23,7 +23,7 @@ export default function Standalone() {
   const { nodes, ready, failed } = useConcepts([...route.path, ...idsForTrail(route.saved)])
   let trail = route.saved ?? [visit(route.id)]
   if (ready) {
-    const fromUrl = trailFromPath('#transformer-paper/' + route.path.join('/'), nodes)
+    const fromUrl = restoreTrail(route.path, nodes, route.id)
     if (!route.saved || fromUrl.length !== route.saved.length) trail = fromUrl
   }
   const current = nodes.get(trail.at(-1)!.id)

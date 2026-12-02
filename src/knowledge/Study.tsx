@@ -9,12 +9,12 @@ import {
 import {
   descend,
   takeEvidenceBack,
+  type NodeIndex,
   type Trail,
   type Visit,
-} from '../lessons/attention-paper/notebook'
+} from './trail'
 import { Icon } from '../ui/Icon'
 import { idsForTrail, useConcepts } from './useConcepts'
-import type { NodeIndex } from '../lessons/attention-paper/notebook'
 import { LoadStatus } from './LoadStatus'
 import type { Pair } from './types'
 import '../lessons/attention-paper/paper.css'

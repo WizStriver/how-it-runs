@@ -1,7 +1,7 @@
 import { readingSources } from '../lessons/reading/sources'
 // @Author: XieBaoBin
 
-import type { Frame, Heatmap, Pair, PaperNode } from '../lessons/attention-paper/types'
+import type { Frame, Heatmap, Pair, PaperNode } from './model'
 import {
   alignmentScore,
   ALIGNMENT_ANNOTATIONS,

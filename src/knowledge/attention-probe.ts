@@ -1,6 +1,6 @@
 import { citations } from '../lessons/attention-paper/sources'
 import { probabilities } from '../lessons/transformer/model'
-import type { Heatmap, Pair, PaperNode } from '../lessons/attention-paper/types'
+import type { Heatmap, Pair, PaperNode } from './model'
 
 export type ProbeToken = 'BOS' | 'the' | 'cat' | 'dog'
 type Point = [number, number]

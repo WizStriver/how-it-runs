@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useState, type ComponentType } from 'react'
 import { useLanguage } from '../i18n/Language'
 import { Playback, type Player } from '../player/Playback'
-import type { Visit } from '../lessons/attention-paper/notebook'
+import type { Visit } from './trail'
 import type { ConceptNode, Run } from './model'
 import type { Explore, ViewLoader } from './view'
 import { Trace } from './Trace'

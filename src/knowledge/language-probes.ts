@@ -1,5 +1,5 @@
 import { outcomeAt } from './language-sampling'
-import type { Frame } from '../lessons/attention-paper/types'
+import type { Frame } from './model'
 import type { Pair, PaperNode } from './types'
 
 const p = (en: string, zh: string): Pair => [en, zh]

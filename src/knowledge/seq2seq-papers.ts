@@ -1,5 +1,5 @@
 import { readingSources } from '../lessons/reading/sources'
-import type { Frame, Reading } from '../lessons/attention-paper/types'
+import type { Frame, Reading } from './model'
 import type { Pair, PaperNode } from './types'
 
 const p = (en: string, zh: string): Pair => [en, zh]

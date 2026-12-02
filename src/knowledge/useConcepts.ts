@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { ConceptNode } from './model'
-import type { NodeIndex, Trail } from '../lessons/attention-paper/notebook'
+import type { NodeIndex, Trail } from './trail'
 
 const loaded = new Map<string, ConceptNode | undefined>()
 const empty: NodeIndex = new Map()
