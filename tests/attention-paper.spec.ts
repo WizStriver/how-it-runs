@@ -1,0 +1,97 @@
+import { expect, test, type Page } from '@playwright/test'
+import { nodes } from '../src/lessons/attention-paper/course'
+
+async function solve(page: Page, id: string, choice: number, language: 0 | 1) {
+  const run = nodes.get(id)!.run(choice)
+  const check = page.getByRole('region', { name: /Test your prediction|Back to your question|检验你的判断|回到刚才的问题/ })
+  await check.getByRole('button', { name: run.answers[run.correct][language], exact: true }).click()
+  await expect(check).toContainText(run.reason[language])
+}
+
+test('return from three levels with the original source, frame, question and numerical evidence', async ({ page }) => {
+  await page.goto('/#transformer-paper')
+  await page.getByRole('button', { name: 'blue ink', exact: true }).click()
+  await page.getByRole('button', { name: '4 Read source' }).click()
+  const sourceQuestion = page.getByRole('button', { name: /How do weights turn the two source rows/ })
+  await sourceQuestion.click()
+  const mix = nodes.get('mix')!
+  await page.getByLabel(mix.control[0]).selectOption('1')
+  await page.getByRole('button', { name: mix.run(1).frames[1].title[0], exact: true }).click()
+  await page.getByRole('button', { name: mix.needs[0].ask[0] }).click()
+  const probability = nodes.get('probability')!
+  await expect(page.getByLabel(probability.control[0])).toHaveValue('1')
+  await page.getByRole('button', { name: probability.run(1).frames[1].title[0], exact: true }).click()
+  await page.getByRole('button', { name: probability.needs[0].ask[0] }).click()
+  await expect(page).toHaveURL(/#transformer-paper\/translation\/mix\/probability\/share$/)
+
+  const share = nodes.get('share')!
+  await expect(page.getByLabel(share.control[0])).toHaveValue('1')
+  await page.getByRole('button', { name: '简体中文', exact: true }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: share.title[1], exact: true })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: probability.run(1).frames[1].title[1] })).toBeVisible()
+  await page.goForward()
+  await expect(page.getByText(probability.needs[0].ask[1], { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: share.run(1).frames[1].title[1], exact: true }).click()
+  // This route carries one A counter and three B counters.
+  const expectedShare = String(1 / (1 + 3))
+  await expect(page.getByText('1 ÷ 4 = ' + expectedShare, { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '0.75', exact: true }).click()
+  await expect(page.getByText(/再试一次/)).toBeVisible()
+  const bringBack = page.getByRole('button', { name: /带着结果回到上一个问题/ })
+  await expect(bringBack).toHaveCount(0)
+  await page.getByRole('button', { name: expectedShare, exact: true }).click()
+  await bringBack.click()
+
+  await expect(page.getByRole('heading', { name: probability.run(1).frames[1].title[1] })).toBeVisible()
+  await expect(page.getByText(probability.needs[0].apply!(1)[1], { exact: true })).toBeVisible()
+  await solve(page, 'probability', 1, 1)
+  await bringBack.click()
+  await expect(page.getByLabel(mix.control[1])).toHaveValue('1')
+  await expect(page.getByRole('heading', { name: mix.run(1).frames[1].title[1], exact: true })).toBeVisible()
+  await expect(page.getByText(mix.needs[0].apply!(1)[1], { exact: true })).toBeVisible()
+  await solve(page, 'mix', 1, 1)
+  await bringBack.click()
+
+  await expect(page).toHaveURL(/#transformer-paper$/)
+  await expect(page.getByRole('button', { name: 'blue ink', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: '4 读源句' })).toHaveAttribute('aria-current', 'step')
+  const receipt = page.locator('.paper-receipt').filter({ hasText: '权重怎样把源句的两行合成一个回答？' })
+  await expect(receipt).toContainText('52.4%')
+  await expect(receipt).toContainText('47.6%')
+  await expect(receipt).toContainText('[-0.78, 0.59]')
+
+  // Both encoder and cross attention can prompt "mix" with different questions.
+  await page.getByRole('button', { name: '2 编码' }).click()
+  await page.getByRole('button', { name: /两行输入怎样混成一行记忆/ }).click()
+  await solve(page, 'mix', 0, 1)
+  await bringBack.click()
+  await expect(receipt).toBeVisible()
+  await expect(page.locator('.paper-receipt').filter({ hasText: '两行输入怎样混成一行记忆？' })).toBeVisible()
+  await page.getByRole('button', { name: '6 接词' }).click()
+  await expect(page.locator('.journey-mark').filter({ hasText: '下一轮解码输入' })).toContainText('encre bleue')
+  await solve(page, 'translation', 1, 1)
+  await expect(page.locator('.paper-feedback')).toContainText('99.1%')
+  await page.getByRole('button', { name: 'red ink', exact: true }).click()
+  await expect(page.locator('.journey-mark').filter({ hasText: '下一轮解码输入' })).toContainText('encre rouge')
+  await expect(page.locator('.paper-receipt')).toHaveCount(0)
+})
+
+test('a narrow catalog opens the paper and its masked connections remain readable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 667 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Lesson catalog' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('searchbox').fill('Attention Is All You Need')
+  await dialog.getByRole('link', { name: /Attention Is All You Need/i }).click()
+  await expect(page).toHaveURL(/#transformer-paper$/)
+  const mask = page.getByRole('button', { name: '3 Mask' })
+  await mask.focus()
+  await mask.press('Enter')
+  await expect(mask).toHaveAttribute('aria-current', 'step')
+  await page.getByText('Inspect each connection').click()
+  await expect(page.getByText('Future slot → Query').locator('..')).toContainText('0.0%')
+  await expect(page.getByRole('button', { name: /How does the decoder compare/ })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
