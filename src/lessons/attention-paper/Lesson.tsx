@@ -1,29 +1,46 @@
+import { useReaderLocation } from '../../knowledge/useReaderLocation'
+import { LoadStatus } from '../../knowledge/LoadStatus'
+import { idsForTrail, useConcepts } from '../../knowledge/useConcepts'
 import { ConceptPlayer } from '../../knowledge/ConceptPlayer'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import { useLanguage } from '../../i18n/Language'
 import { usePlayback } from '../../player/Playback'
 import { Icon } from '../../ui/Icon'
 import type { LessonInfo } from '../registry'
-import { chapters, nodes, paperPdf, proceedings } from './course'
-import { descend, opening, pathFor, takeEvidenceBack, trailFromPath, visit, type Trail, type Visit } from './notebook'
+import { chapters, nodes as localNodes, paperPdf, proceedings } from './course'
+import { descend, opening, pathFor, takeEvidenceBack, trailFromPath, visit, type NodeIndex, type Trail, type Visit } from './notebook'
 import type { Pair } from './types'
 import './paper.css'
 
-function readTrail(): Trail {
-  const fromUrl = trailFromPath(location.hash, nodes)
-  const saved = history.state?.paperReader
-  if (saved?.version === 1 && saved.hash === location.hash && Array.isArray(saved.trail) &&
-    saved.trail.length === fromUrl.length && fromUrl.every((page, i) => page.id === saved.trail[i]?.id)) {
-    return saved.trail
-  }
-  return fromUrl
+function readRoute() {
+  const hash = location.hash
+  const ids = hash.slice(1).split('/').slice(1)
+  const path = ids.length && localNodes.has(ids[0]) ? ids : [opening]
+  const reader = history.state?.paperReader
+  const saved: Trail | undefined = reader?.version === 1 && reader.hash === hash &&
+    Array.isArray(reader.trail) && reader.trail.length === path.length &&
+    path.every((id, i) => id === reader.trail[i].id) ? reader.trail : undefined
+  return { hash, path, saved }
 }
 
+type FocusRequest = { hash: string; checkpoint: boolean }
 export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
+  const [route, refresh] = useReaderLocation(readRoute)
+  const focus = useRef<FocusRequest | null>(null)
+  const { nodes, ready, retry } = useConcepts([...route.path, ...idsForTrail(route.saved)], localNodes)
+  if (!ready) return <main className="loading"><LoadStatus retry={retry}/></main>
+  const fromUrl = trailFromPath('#transformer-paper/' + route.path.join('/'), nodes)
+  const trail = route.saved?.length === fromUrl.length ? route.saved : fromUrl
+  return <PaperReader lesson={lesson} trail={trail} nodes={nodes} refresh={refresh} focus={focus}/>
+}
+
+function PaperReader({ lesson, trail, nodes, refresh, focus }: {
+  lesson: LessonInfo; trail: Trail; nodes: NodeIndex; refresh: () => void; focus: RefObject<FocusRequest | null>
+}) {
   const {locale, t} = useLanguage()
   const l = locale === 'en' ? 0 : 1
-  const [trail, setTrail] = useState(readTrail)
   const live = useRef(trail)
+  live.current = trail
   const stage = useRef<HTMLHeadingElement>(null)
   const check = useRef<HTMLHeadingElement>(null)
   const current = trail.at(-1)!
@@ -40,8 +57,8 @@ export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
     const result = [...old.slice(0, -1), updated]
     history.replaceState({ ...history.state, paperReader: { version: 1, trail: result, hash: location.hash } }, '')
     live.current = result
-    setTrail(result)
-  }, [])
+    refresh()
+  }, [refresh])
   const seek = useCallback((frame: number) => position(v => ({...v, frame})), [position])
   const player = usePlayback(run.frames.length, 0, {index: current.frame, seek})
   function go(result: Trail, focusCheck = false) {
@@ -49,31 +66,21 @@ export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
     const hash = pathFor(result)
     history.pushState({ ...history.state, paperReader: { version: 1, trail: result, hash } }, '', hash)
     live.current = result
-    setTrail(result)
-    requestAnimationFrame(() => {
-      const heading = focusCheck ? check.current : stage.current
-      heading?.focus({ preventScroll: true })
-      heading?.scrollIntoView({ block: 'start' })
-    })
+    focus.current = { hash, checkpoint: focusCheck }
+    refresh()
   }
+  useEffect(() => {
+    const request = focus.current
+    if (!request || request.hash !== location.hash) return
+    focus.current = null
+    const heading = request.checkpoint ? check.current : stage.current
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView({ block: 'start' })
+  }, [trail, focus])
   function explore(id: string, ask: Pair, application?: Pair) {
     const edge = node.needs.find(need => need.id === id && need.ask[0] === ask[0])
     if (edge) go(descend(live.current, id, ask, application ?? edge.apply?.(current.choice), edge.choiceFor?.(current.choice)))
   }
-  useEffect(() => {
-    function restore() {
-      if (!/^#transformer-paper(?:\/|$)/.test(location.hash)) return
-      const restored = readTrail()
-      live.current = restored
-      setTrail(restored)
-    }
-    window.addEventListener('popstate', restore)
-    window.addEventListener('hashchange', restore)
-    return () => {
-      window.removeEventListener('popstate', restore)
-      window.removeEventListener('hashchange', restore)
-    }
-  }, [])
   return <main className="paper-layout">
     <aside className="paper-side">
       <a href="#transformer-architectures" className="paper-series">← {t('Transformer, step by step','从零理解 Transformer')}</a>
@@ -102,7 +109,7 @@ export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
         <p className="paper-intro">{node.intro[l]}</p>
         <ConceptPlayer node={node} current={current} run={run} player={player}
           update={patch => position(v => v.id === current.id ? {...v, ...patch} : v)} explore={explore}/>
-        {!!node.needs.length && !node.view?.scene && <section className="paper-needs">
+        {!!node.needs.length && !node.view?.questionsInScene && <section className="paper-needs">
           <h3>{t('Which part needs unpacking?', '哪一步还想拆开看？')}</h3>
           <ul>{node.needs.map(need => <li key={need.id + need.ask[0]}><button onClick={() => explore(need.id, need.ask)}>
             <Icon name="route" size={16}/>{need.ask[l]} <span aria-hidden="true">→</span></button></li>)}</ul>
@@ -110,7 +117,8 @@ export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
         <section className="paper-check" aria-labelledby="paper-check-title">
           <h3 id="paper-check-title" ref={check} tabIndex={-1}>{current.evidence.length ? t('Back to your question','回到刚才的问题') : t('Test your prediction','检验你的判断')}</h3>
           {current.evidence.map(item => {
-            const child = nodes.get(item.id)!
+            const child = nodes.get(item.id)
+            if (!child) return null
             return <div className="paper-receipt" key={item.id + item.ask[0]}><Icon name="check" size={16}/><div>
               <strong>{item.ask[l]}</strong><p>{child.run(item.choice).reason[l]}</p>
               {item.application && <p>{item.application[l]}</p>}

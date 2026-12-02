@@ -1,78 +1,47 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useLanguage } from '../i18n/Language'
-import {
-  trailFromPath,
-  visit,
-  type Trail,
-} from '../lessons/attention-paper/notebook'
-import { concepts } from './library'
+import { trailFromPath, visit } from '../lessons/attention-paper/notebook'
 import Study from './Study'
 import { studyPath } from './routes'
 import { storedStudy, recordStudy } from './studyHistory'
+import { idsForTrail, useConcepts } from './useConcepts'
+import { useReaderLocation } from './useReaderLocation'
+import { LoadStatus } from './LoadStatus'
 
-function rootId() {
-  return location.hash.slice(1).split('?')[0].split('/')[1] ?? ''
+function readRoute() {
+  const id = location.hash.slice(1).split('?')[0].split('/')[1] ?? ''
+  const requested = studyPath(location.hash)
+  const path = requested[0] === id ? requested : [id]
+  const saved = storedStudy('concept/' + id)?.trail
+  const matches = saved?.length === path.length && saved.every((v, i) => v.id === path[i])
+  return { id, path, saved: matches ? saved : undefined }
 }
-function read(): Trail {
-  const id = rootId()
-  if (!concepts.has(id)) return []
-  const path = studyPath(location.hash)
-  const saved = storedStudy('concept/' + id)
-  if (
-    saved?.trail.length &&
-    saved.trail[0].id === id &&
-    saved.trail.every((v) => concepts.has(v.id))
-  )
-    return saved.trail
-  return path[0] === id
-    ? trailFromPath('#transformer-paper/' + path.join('/'), concepts)
-    : [visit(id)]
-}
+
 export default function Standalone() {
   const { t, locale } = useLanguage()
-  const [trail, setTrail] = useState(read)
+  const [route, refresh] = useReaderLocation(readRoute)
+  const { nodes, ready, retry } = useConcepts([...route.path, ...idsForTrail(route.saved)])
+  let trail = route.saved ?? [visit(route.id)]
+  if (ready) {
+    const fromUrl = trailFromPath('#transformer-paper/' + route.path.join('/'), nodes)
+    if (!route.saved || fromUrl.length !== route.saved.length) trail = fromUrl
+  }
+  const current = nodes.get(trail.at(-1)!.id)
   useEffect(() => {
-    const update = () => setTrail(read())
-    window.addEventListener('popstate', update)
-    window.addEventListener('hashchange', update)
-    return () => {
-      window.removeEventListener('popstate', update)
-      window.removeEventListener('hashchange', update)
-    }
-  }, [])
-  useEffect(() => {
-    if (trail.length)
-      document.title =
-        concepts.get(trail.at(-1)!.id)!.title[locale === 'en' ? 0 : 1] +
-        ' · ' +
-        t('How It Runs', '原理现场')
-  }, [trail, locale, t])
-  if (!trail.length)
-    return (
-      <main className="loading">
-        <h1>{t('Concept not found', '未找到这个知识点')}</h1>
-        <a href="#knowledge-map">{t('Knowledge map', '知识图谱')}</a>
-      </main>
-    )
-  return (
-    <main className="knowledge-standalone">
-      <a href={'#knowledge-map/concept/' + trail[0].id}>
-        ← {t('Knowledge map', '知识图谱')}
-      </a>
-      <p className="standalone-kind">{t('Concept experiment', '知识点实验')}</p>
-      <Study
-        standalone
-        trail={trail}
-        change={(next, push = false) => {
-          const origin = 'concept/' + trail[0].id
-          recordStudy(
-            origin,
-            { version: 1, origin, trail: next },
-            push ? 'pushState' : 'replaceState',
-          )
-          setTrail(next)
-        }}
-      />
-    </main>
-  )
+    if (current) document.title = current.title[locale === 'en' ? 0 : 1] + ' · ' + t('How It Runs', '原理现场')
+  }, [current, locale, t])
+  if (!ready) return <main className="loading"><LoadStatus retry={retry}/></main>
+  if (!nodes.has(route.id)) return <main className="loading">
+    <h1>{t('Concept not found', '未找到这个知识点')}</h1>
+    <a href="#knowledge-map">{t('Knowledge map', '知识图谱')}</a>
+  </main>
+  return <main className="knowledge-standalone">
+    <a href={'#knowledge-map/concept/' + route.id}>← {t('Knowledge map', '知识图谱')}</a>
+    <p className="standalone-kind">{t('Concept experiment', '知识点实验')}</p>
+    <Study standalone trail={trail} change={(next, push = false) => {
+      const origin = 'concept/' + route.id
+      recordStudy(origin, { version: 1, origin, trail: next }, push ? 'pushState' : 'replaceState')
+      refresh()
+    }}/>
+  </main>
 }

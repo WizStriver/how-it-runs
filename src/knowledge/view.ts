@@ -9,6 +9,8 @@ export type ViewLoader<Props extends object> = () => Promise<ComponentType<Props
 export type ExperimentView = {
   figure?: ViewLoader<{ choice: number; step: number }>
   controls?: ViewLoader<{ choice: number; change: (choice: number) => void }>
+  /** A custom scene may present its prerequisite at the step where the question arises. */
+  questionsInScene?: boolean
   scene?: ViewLoader<{ progress: Progress; onProgress: (p: Progress) => void; onExplore: Explore }>
 }
 export type Source = { href: string; label: Pair }

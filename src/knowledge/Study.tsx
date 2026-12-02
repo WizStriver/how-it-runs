@@ -1,5 +1,5 @@
 import { ConceptPlayer } from './ConceptPlayer'
-import { useCallback, useContext, useRef } from 'react'
+import { useCallback, useContext, useEffect, useRef } from 'react'
 import { useLanguage } from '../i18n/Language'
 import { usePlayback } from '../player/Playback'
 import {
@@ -13,7 +13,9 @@ import {
   type Visit,
 } from '../lessons/attention-paper/notebook'
 import { Icon } from '../ui/Icon'
-import { concepts } from './library'
+import { idsForTrail, useConcepts } from './useConcepts'
+import type { NodeIndex } from '../lessons/attention-paper/notebook'
+import { LoadStatus } from './LoadStatus'
 import type { Pair } from './types'
 import '../lessons/attention-paper/paper.css'
 import './study.css'
@@ -28,13 +30,21 @@ type Props = {
 
 export default function Study(props: Props) {
   const catalogOpen = useContext(CatalogSuspended)
+  const { t } = useLanguage()
+  const { nodes, ready, retry } = useConcepts(idsForTrail(props.trail))
+  if (!ready) return <LoadStatus retry={retry}/>
+  if (!nodes.has(props.trail.at(-1)!.id)) return <div role="alert">
+    <p>{t('Concept not found', '未找到这个知识点')}</p>
+    {props.trail.length > 1 && <button onClick={() => props.change(props.trail.slice(0, -1), true)}>{t('Return to your question', '回到上一个问题')}</button>}
+    <a href="#knowledge-map">{t('Knowledge map', '知识图谱')}</a>
+  </div>
   return (
     <PlaybackSuspended.Provider value={catalogOpen}>
-      <Experiment {...props} />
+      <Experiment {...props} concepts={nodes}/>
     </PlaybackSuspended.Provider>
   )
 }
-function Experiment({ trail, change, finish, leave, standalone }: Props) {
+function Experiment({ trail, change, finish, leave, standalone, concepts }: Props & { concepts: NodeIndex }) {
   const { locale, t } = useLanguage()
   const l = locale === 'en' ? 0 : 1
   const current = trail.at(-1)!
@@ -42,6 +52,12 @@ function Experiment({ trail, change, finish, leave, standalone }: Props) {
   const run = node.run(current.choice)
   const stage = useRef<HTMLHeadingElement>(null)
   const checkpoint = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const active = document.activeElement
+    if (current.asked && (active === document.body || active?.classList.contains('knowledge-links'))) {
+      stage.current?.focus({ preventScroll: true })
+    }
+  }, [current.id, current.asked])
   const update = useCallback(
     (patch: Partial<Visit>) =>
       change([...trail.slice(0, -1), { ...current, ...patch }]),
@@ -57,7 +73,7 @@ function Experiment({ trail, change, finish, leave, standalone }: Props) {
     requestAnimationFrame(() => (parent ? checkpoint : stage).current?.focus())
   function explore(id: string, ask: Pair, application?: Pair) {
     const edge = node.needs.find((e) => e.id === id && e.ask[0] === ask[0])
-    if (!edge || !concepts.has(id)) return
+    if (!edge) return
     if (player.playing) player.seek(current.frame)
     change(
       descend(
@@ -86,7 +102,7 @@ function Experiment({ trail, change, finish, leave, standalone }: Props) {
         <p className="knowledge-breadcrumb">
           {trail
             .slice(0, -1)
-            .map((item) => concepts.get(item.id)!.title[l])
+            .map((item) => concepts.get(item.id)?.title[l] ?? item.id)
             .join(' › ')}
         </p>
       )}
@@ -101,7 +117,7 @@ function Experiment({ trail, change, finish, leave, standalone }: Props) {
       </Heading>
       <p className="paper-intro">{node.intro[l]}</p>
       <ConceptPlayer node={node} current={current} run={run} player={player} update={update} explore={explore}/>
-      {!node.view?.scene && <>
+      {!node.view?.questionsInScene && <>
           {!!node.needs.length && (
             <div className="paper-needs">
               <h4>{t('What needs another step?', '哪一步还想拆开看？')}</h4>
@@ -127,7 +143,7 @@ function Experiment({ trail, change, finish, leave, standalone }: Props) {
             ? t('Back to this question', '回到这一层的问题')
             : t('Test your prediction', '检验你的判断')}
         </h4>
-        {current.evidence.map((e) => (
+        {current.evidence.filter(e => concepts.has(e.id)).map((e) => (
           <div className="paper-receipt" key={e.id + e.ask[0]}>
             <div>
               <strong>{e.ask[l]}</strong>

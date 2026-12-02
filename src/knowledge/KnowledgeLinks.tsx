@@ -10,6 +10,8 @@ import {
   type StudyRecord,
 } from './studyHistory'
 import { studyPath } from './routes'
+import { useConcepts } from './useConcepts'
+import { LoadStatus } from './LoadStatus'
 import type { LiveQuestion, Pair } from './types'
 import './study.css'
 
@@ -51,12 +53,14 @@ export function KnowledgeLinks({
       window.removeEventListener('popstate', restore)
     }
   }, [origin])
+  const linkedQuestion = !entry && questions.find(q => q.id === requested[0])
+  const { nodes, ready, retry } = useConcepts(linkedQuestion ? requested : [])
   useEffect(() => {
     if (entry || !requested.length) {
       attempted.current = ''
       return
     }
-    const q = questions.find((item) => item.id === requested[0])
+    const q = linkedQuestion
     if (!q) {
       const key = requested.join('/')
       if (attempted.current !== key && locate) {
@@ -65,30 +69,18 @@ export function KnowledgeLinks({
       }
       return
     }
-    let cancelled = false
-    void import('./library').then(({ concepts }) => {
-      if (cancelled || !concepts.has(q.id)) return
-      let rebuilt: Trail = [{ ...visit(q.id, q.ask), choice: q.choice ?? 0 }]
-      for (const id of requested.slice(1)) {
-        const parent = rebuilt.at(-1)!
-        const edge = concepts.get(parent.id)?.needs.find((e) => e.id === id)
-        if (!edge || rebuilt.some((v) => v.id === id)) break
-        parent.frame = edge.fromFrame ?? 0
-        rebuilt = descend(
-          rebuilt,
-          id,
-          edge.ask,
-          edge.apply?.(parent.choice),
-          edge.choiceFor?.(parent.choice),
-        )
-      }
-      store({ version: 1, origin, question: q, trail: rebuilt }, false)
-      focus()
-    })
-    return () => {
-      cancelled = true
+    if (!ready || !nodes.has(q.id)) return
+    let rebuilt: Trail = [{ ...visit(q.id, q.ask), choice: q.choice ?? 0 }]
+    for (const id of requested.slice(1)) {
+      const parent = rebuilt.at(-1)!
+      const edge = nodes.get(parent.id)?.needs.find(e => e.id === id)
+      if (!edge || !nodes.has(id) || rebuilt.some(v => v.id === id)) break
+      parent.frame = edge.fromFrame ?? 0
+      rebuilt = descend(rebuilt, id, edge.ask, edge.apply?.(parent.choice), edge.choiceFor?.(parent.choice))
     }
-  }, [entry, requested, questions, locate, origin, store])
+    store({ version: 1, origin, question: q, trail: rebuilt }, false)
+    focus()
+  }, [entry, requested, linkedQuestion, nodes, ready, locate, origin, store])
   const original = entry?.question
   const question = original && questions.find((q) => sameProblem(q, original))
   const trail = entry?.trail
@@ -192,7 +184,8 @@ export function KnowledgeLinks({
               </p>
             </section>
           )}
-          {!entry && requested.length > 0 && (
+          {linkedQuestion && !ready && <LoadStatus retry={retry}/>}
+          {!entry && ready && requested.length > 0 && (
             <p className="knowledge-reopen">
               {t(
                 'This link points to a concept. To use your current input, choose a question below.',
