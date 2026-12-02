@@ -29,7 +29,9 @@ export function seededInitialTable(seed: number = seededInitSeed): WordTable {
   ]
 }
 
-const f = (n: number) => String(Number(n.toFixed(3)))
+// The seeded coordinates have two decimals. One update and pooling a two-word
+// document can require seven decimal places when the resulting vectors are scored.
+export const formatInitializationNumber = (value: number) => String(Number(value.toFixed(7)))
 export const reusedTrainedTable: WordTable = traceEncoder(2, initialTable).trained
 const reusedBefore = traceEncoder(2, reusedTrainedTable).before
 
@@ -77,8 +79,8 @@ export const initPresets: readonly InitPreset[] = [
     short: ['Reused v1 table', '沿用上次参数 v1'],
     table: reusedTrainedTable,
     provenance: [
-      `Start with the hand-filled table and train it once on the coffee labels. Save the six resulting numbers and use them as the starting table here. Cocoa already scores ${f(reusedBefore.positive)} against rich, ahead of berry at ${f(reusedBefore.negative)}.`,
-      `先用咖啡标签把手填的那张表训练一步，保存更新后的六个数，再把它们填作这次的起点。用 rich 查询，cocoa 起步就有 ${f(reusedBefore.positive)} 分，领先得 ${f(reusedBefore.negative)} 分的 berry。`,
+      `Start with the hand-filled table and train it once on the coffee labels. Save the six resulting numbers and use them as the starting table here. Cocoa already scores ${formatInitializationNumber(reusedBefore.positive)} against rich, ahead of berry at ${formatInitializationNumber(reusedBefore.negative)}.`,
+      `先用咖啡标签把手填的那张表训练一步，保存更新后的六个数，再把它们填作这次的起点。用 rich 查询，cocoa 起步就有 ${formatInitializationNumber(reusedBefore.positive)} 分，领先得 ${formatInitializationNumber(reusedBefore.negative)} 分的 berry。`,
     ],
   },
 ] as const
@@ -93,7 +95,7 @@ export function traceInitialization(choice: number) {
 }
 
 const p = (en: string, zh: string): Pair => [en, zh]
-const list = (v: readonly number[]) => '[' + v.map(f).join(', ') + ']'
+const list = (v: readonly number[]) => '[' + v.map(formatInitializationNumber).join(', ') + ']'
 const row = (label: Pair, value: string, valueZh?: string) => ({
   label,
   value,
@@ -147,8 +149,8 @@ export const encoderInitializationNode: PaperNode = {
             ),
             row(
               p('Axis convention', '坐标轴约定'),
-              'x and y have no assigned flavor units; berry = [0.5, 0.5] in v0 is only a demo midpoint.',
-              'x 与 y 轴没有指定风味单位；v0 把 berry 设成 [0.5, 0.5] 只是演示用的中点安排。',
+              `In this table, berry starts at ${list(startTable[2])}. Its x and y give its position on the plot. Neither axis has an assigned flavor unit.`,
+              `这张表里，berry 从 ${list(startTable[2])} 出发。两个数给出它在图上的横、纵坐标，两条轴都没有指定的风味单位。`,
             ),
             row(
               p('Count for “rich” → row 0 lookup', 'rich 的计数 → 读第一行'),
@@ -172,7 +174,7 @@ export const encoderInitializationNode: PaperNode = {
                 ' · ' +
                 list(before.p.vector) +
                 ' = ' +
-                f(before.positive),
+                formatInitializationNumber(before.positive),
             ),
             row(
               p('Query · negative (“rich” · “berry”)', '查询 · 负例（rich · berry）'),
@@ -180,16 +182,16 @@ export const encoderInitializationNode: PaperNode = {
                 ' · ' +
                 list(before.n.vector) +
                 ' = ' +
-                f(before.negative),
+                formatInitializationNumber(before.negative),
             ),
             row(
               p('Hinge loss before update', '更新前铰链损失'),
               'max(0, 0.5 − ' +
-                f(before.positive) +
+                formatInitializationNumber(before.positive) +
                 ' + ' +
-                f(before.negative) +
+                formatInitializationNumber(before.negative) +
                 ') = ' +
-                f(before.loss),
+                formatInitializationNumber(before.loss),
             ),
           ],
         },
@@ -216,7 +218,7 @@ export const encoderInitializationNode: PaperNode = {
             row(
               p('After update · pos / neg / loss', '更新后 · 正例分 / 负例分 / 损失'),
               [trace.after.positive, trace.after.negative, trace.after.loss]
-                .map(f)
+                .map(formatInitializationNumber)
                 .join(' / '),
             ),
           ],
@@ -237,7 +239,7 @@ export const encoderInitializationNode: PaperNode = {
                 ' · ' +
                 list(doc.vector) +
                 ' = ' +
-                f(doc.score),
+                formatInitializationNumber(doc.score),
             ),
           ),
         },
@@ -259,13 +261,13 @@ export const encoderInitializationNode: PaperNode = {
           '. Running one shared training step yields rich = ' +
           list(updatedRich) +
           ', changing loss from ' +
-          f(before.loss) +
+          formatInitializationNumber(before.loss) +
           ' to ' +
-          f(trace.after.loss) +
+          formatInitializationNumber(trace.after.loss) +
           ', with “' +
           top.text +
           '” ranked first (' +
-          f(top.score) +
+          formatInitializationNumber(top.score) +
           ').',
         '在「' +
           preset.short[1] +
@@ -274,13 +276,13 @@ export const encoderInitializationNode: PaperNode = {
           '。跑完同一轮训练更新后 rich 变为 ' +
           list(updatedRich) +
           '，损失从 ' +
-          f(before.loss) +
+          formatInitializationNumber(before.loss) +
           ' 变为 ' +
-          f(trace.after.loss) +
+          formatInitializationNumber(trace.after.loss) +
           '，更新后排名第一的是 ' +
           top.text +
           '（得分 ' +
-          f(top.score) +
+          formatInitializationNumber(top.score) +
           '）。',
       ),
     }
