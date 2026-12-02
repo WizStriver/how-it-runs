@@ -124,3 +124,7 @@ To refresh both README galleries, run `npm run screenshots:readme` after install
 ## Send a pull request
 
 Make focused commits on your branch, push to your fork, and open a pull request against `WizStriver/how-it-runs:main`. Describe the reader-visible change, the checks you ran, and one way a reviewer can reproduce the result. For a visual change, a before-and-after screenshot or a short recording is helpful. Update both language versions when a change affects shared documentation. The project uses the [MIT License](LICENSE).
+
+## Publish a maintainer change
+
+For changes requested by the repository owner, the default delivery includes merging the validated pull request, waiting for the GitHub Pages deployment, and checking the affected interaction on the live site. Link to the published lesson or page in the delivery report.
