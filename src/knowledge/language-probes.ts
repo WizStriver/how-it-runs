@@ -1,3 +1,4 @@
+import { outcomeAt } from './language-sampling'
 import type { Frame } from '../lessons/attention-paper/types'
 import type { Pair, PaperNode } from './types'
 
@@ -82,15 +83,6 @@ const feedback: PaperNode = {
   },
 }
 
-export function outcomeAt(chances: readonly number[], draw: number) {
-  let end=0
-  for (let i=0;i<chances.length;i++) {
-    end+=chances[i]
-    if(draw<end) return i
-  }
-  return chances.length-1
-}
-
 const sample: PaperNode = {
   id:'lang-sample',section:'P(next)',
   title:p('How does one random draw choose a word?', '一个随机数怎样选出一个词？'),
@@ -120,5 +112,20 @@ const loss: PaperNode = {
   },
 }
 
-export const languageNodes: PaperNode[] = [conditional, gate, carry, feedback, sample, loss]
+const shift: PaperNode = {
+  id:'lang-shift', section:'xₜ → yₜ',
+  title:p('Which word labels each prediction in a training sentence?', '训练句子里的哪个词给当前预测作答？'),
+  intro:p('The record is “the cat naps”. Slide a cover one word at a time. At each position the model gets the visible prefix and the trainer keeps the next recorded word as the label.', '记录里写着 the cat naps。把遮挡逐词向右移动，每次把已揭开的前缀交给模型，紧随其后的记录词作为标签。'),
+  control:p('Last visible word','最后一个可见词'),options:[literal('〈start〉'),literal('the'),literal('cat')],needs:[],
+  run(i) {
+    const words=['the','cat','naps'], prefix=['〈start〉',...words.slice(0,i)].join(' ')
+    return {frames:[
+      frame(p('Reveal only the prefix','只揭开前缀'),p('The start symbol supplies an initial input before any real word is visible.', '起始符用于尚未读入正文词时的第一次输入。'),row(p('Model input','模型输入'),prefix)),
+      frame(p('Read the next recorded word','读出记录中的下一词'),p('Move one cell to the right in the record. That word is the answer used to measure this prediction. It can become input at the next training position.', '在记录中向右移动一格，该词是衡量当前预测的答案，也可在下一个训练位置成为输入。'),row(p('Prefix → label','前缀 → 标签'),prefix+' → '+words[i])),
+    ],question:p('With this prefix, which word is the label?', '这段前缀对应的标签是哪个词？'),answers:words.map(literal),correct:i,
+    reason:p('The record places “'+words[i]+'” immediately after “'+prefix+'”.','记录中紧跟在「'+prefix+'」后面的是 '+words[i]+'。')}
+  },
+}
+
+export const languageNodes: PaperNode[] = [conditional, gate, carry, feedback, sample, loss, shift]
 

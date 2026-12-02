@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
+import { useLessonState } from '../../knowledge/useLessonState'
+import { transformerQuestions } from './questions'
 import { useLanguage } from '../../i18n/Language'
 import { Playback, usePlayback } from '../../player/Playback'
 import { Icon } from '../../ui/Icon'
@@ -35,16 +38,16 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
     topic = chapter.slug,
     story = stories[topic]
   const player = usePlayback(story.steps.length)
-  const [example, setExample] = useState(initialExample)
-  const [row, setRow] = useState(1),
-    [keyIndex, setKeyIndex] = useState(0),
-    [head, setHead] = useState(0)
-  const [positions, setPositions] = useState(true)
-  const [temperature, setTemperature] = useState(1),
-    [sampling, setSampling] = useState(false),
-    [draw, setDraw] = useState(0.5)
-  const [target, setTarget] = useState(5),
-    [rate, setRate] = useState(1)
+  const [example, setExample] = useLessonState('example', initialExample)
+  const [row, setRow] = useLessonState('row', 1),
+    [keyIndex, setKeyIndex] = useLessonState('keyIndex', 0),
+    [head, setHead] = useLessonState('head', 0)
+  const [positions, setPositions] = useLessonState('positions', true)
+  const [temperature, setTemperature] = useLessonState('temperature', 1),
+    [sampling, setSampling] = useLessonState('sampling', false),
+    [draw, setDraw] = useLessonState('draw', 0.5)
+  const [target, setTarget] = useLessonState('target', 5),
+    [rate, setRate] = useLessonState('rate', 1)
   const tokens = useMemo(() => example.split(' '), [example])
   const run = useMemo(() => forward(tokens, positions), [tokens, positions])
   const step = player.index,
@@ -363,6 +366,9 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
             <ReadingNote topic={topic} />
           </aside>
         </div>
+        <KnowledgeLinks origin={lesson.id} questions={transformerQuestions({
+          ...props, topic, temperature, sampling, draw, target, rate,
+        })} />
         <section className="tf-checkpoint">
           <div>
             <Icon name="target" />

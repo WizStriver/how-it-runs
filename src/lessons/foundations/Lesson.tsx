@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
+import { useLessonState } from '../../knowledge/useLessonState'
+import { foundationQuestions } from './questions'
 import { useLanguage } from '../../i18n/Language'
 import { Playback, usePlayback } from '../../player/Playback'
 import { ExperimentFigure } from '../nielsen/Figure'
@@ -21,7 +24,7 @@ function InspectSequence({
   trail: NonNullable<Frame['trail']>
 }) {
   const { t } = useLanguage()
-  const [position, setPosition] = useState(0)
+  const [position, setPosition] = useLessonState('memory-position', 0)
   const selected = Math.min(position, trail.length - 1)
   return (
     <>
@@ -105,7 +108,7 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
   const index = outline.findIndex((item) => routeFor(item.slug) === lesson.id)
   const { slug } = outline[index],
     experiment = experiments[slug]
-  const [params, setParams] = useState(() =>
+  const [params, setParams] = useLessonState('parameters', () =>
     experiment.controls.map((k) => k.initial),
   )
   const frames = useMemo(
@@ -243,6 +246,7 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
             </button>
           ))}
         </nav>
+        <KnowledgeLinks origin={lesson.id} questions={foundationQuestions(slug, player.index, params)} />
         <section className="nn-challenge">
           <h2>{t('Predict, then check', '先预测，再核对')}</h2>
           <p>{t(...experiment.challenge)}</p>

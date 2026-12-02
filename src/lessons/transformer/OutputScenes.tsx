@@ -1,3 +1,4 @@
+import { outcomeAt } from '../../knowledge/language-sampling'
 import { useLanguage } from '../../i18n/Language'
 import { forward, probabilities, trainBias, vocab } from './model'
 import {
@@ -24,8 +25,8 @@ export function GenerationScene({
   const best = chances.indexOf(Math.max(...chances))
   let total = 0
   const ends = chances.map((p) => (total += p))
-  const sampled = ends.findIndex((end) => draw < end)
-  const chosen = sampling ? (sampled < 0 ? chances.length - 1 : sampled) : best
+  const sampled = outcomeAt(chances, draw)
+  const chosen = sampling ? sampled : best
   const next = [...tokens, vocab[chosen]]
   const shown =
     step === 3 ? probabilities(forward(next).logits, temperature) : chances
