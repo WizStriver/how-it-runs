@@ -201,7 +201,7 @@ select {
   }
 }
 @media (max-width: 420px) {
-  .top-inner .catalog-trigger span { display: none; }
+  .top-inner .catalog-trigger svg { display: none; }
   .top-inner nav {
     gap: 5px;
   }
@@ -258,7 +258,11 @@ select {
 @media (pointer: coarse) {
   .top-inner .theme-toggle { width: 44px; height: 44px; }
 }
+@media (max-width: 350px) {
+  .top-inner .brand { min-width: 0; }
+  .brand span { white-space: normal; }
+}
 @media (max-width: 310px) {
-  .brand span { white-space: normal; max-width: 5ch; }
+  .top-inner .catalog-trigger { padding-inline: 2px; }
   .brand small { display: none; }
 }
