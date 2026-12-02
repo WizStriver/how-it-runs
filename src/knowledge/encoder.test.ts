@@ -102,3 +102,16 @@ test('same-size stale vectors yield a different ranking than re-encoding the doc
     for (const edge of encoderNode.needs) assert.ok(edge.apply?.(choice)[1])
   }
 })
+
+test('an alternative initialization changes the lookup and feeds the same training and indexing rules', () => {
+  const start = [[0, 1], [1, 0], [0.5, 0.5]] as const
+  const original = traceEncoder(0, start)
+  assert.deepEqual(original.query.counts, [1, 0, 0])
+  assert.deepEqual(original.query.vector, start[0])
+  assert.deepEqual(original.stored[0].vector, start[1])
+  const trained = traceEncoder(2, start)
+  assert.deepEqual(trained.query.vector, [0.25, 0.75])
+  assert.deepEqual(trained.stored[0].vector, [1, 0.5])
+  assert.deepEqual(traceEncoder(1, start).stored[0].vector, start[1])
+  assert.deepEqual(traceEncoder(0).query.vector, [1, 0])
+})

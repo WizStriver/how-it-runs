@@ -66,16 +66,16 @@ export function trainingSignal(table: WordTable) {
   return { q, p, n, positive, negative, loss, gradient }
 }
 
-export function traceEncoder(choice: number) {
-  const before = trainingSignal(initialTable)
-  const trained: WordTable = initialTable.map((w, i) => [
+export function traceEncoder(choice: number, startTable: WordTable = initialTable) {
+  const before = trainingSignal(startTable)
+  const trained: WordTable = startTable.map((w, i) => [
     w[0] - rate * before.gradient[i][0],
     w[1] - rate * before.gradient[i][1],
   ])
   const queryVersion = choice === 0 ? 0 : 1
   const indexVersion = choice === 2 ? 1 : 0
-  const queryTable = queryVersion ? trained : initialTable
-  const indexTable = indexVersion ? trained : initialTable
+  const queryTable = queryVersion ? trained : startTable
+  const indexTable = indexVersion ? trained : startTable
   const query = encodeText(training.query, queryTable)
   const stored = documents.map((text, index) => {
     const encoding = encodeText(text, indexTable)
