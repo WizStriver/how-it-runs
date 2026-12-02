@@ -983,20 +983,20 @@ export const ch2: Unit[] = [
         {
           title: t(
             'Finite differences vs backprop passes',
-            '有限差分与反向传播的前传次数对比',
+            '有限差分与反向传播的遍历次数',
           ),
           body: t(
-            `To perturb each of P = ${paramCount} weights one by one via (C(w+εe_j) − C(w))/ε takes ${fdPasses} forward passes per step; backprop computes all ${paramCount} partial derivatives in ~2 passes.`,
-            `若用 (C(w+εe_j) − C(w))/ε 对 P = ${paramCount} 个参数逐个试探，每步需要 ${fdPasses} 次正传；而反向传播一次正向加一次反向（约 2 次正传开销）即可算完所有梯度。`,
+            `The one-sided difference (C(w+εe_j) − C(w))/ε needs ${fdPasses} forward evaluations for ${paramCount} parameters. Backprop computes the same gradients with one forward and one backward pass. This count compares network traversals; timings depend on the cost of each pass.`,
+            `若用 (C(w+εe_j) − C(w))/ε 对 P = ${paramCount} 个参数逐个试探，每步需要 ${fdPasses} 次正传；而反向传播用一次正向加一次反向就能算出所有梯度。这里计数的是遍历次数，实际耗时还取决于各次遍历的成本。`,
           ),
           formula: t(
-            `FD passes = P + 1 = ${fdPasses},   Backprop ≈ 2 passes (${n(fdPasses / bpPasses, 1)}× speedup)`,
-            `有限差分次数 = P + 1 = ${fdPasses}，反向传播 ≈ 2 次正传（约 ${n(fdPasses / bpPasses, 1)}× 加速）`,
+            `FD passes = P + 1 = ${fdPasses},   Backprop = 2 passes (count ratio ${n(fdPasses / bpPasses, 1)} : 1)`,
+            `有限差分次数 = P + 1 = ${fdPasses}，反向传播 = 2 次遍历（次数比 ${n(fdPasses / bpPasses, 1)} : 1）`,
           ),
           figure: {
             kind: 'lines',
             xLabel: t('Hidden width H', '隐藏层宽度 H'),
-            yLabel: t('Forward-pass equivalents', '等效正传次数'),
+            yLabel: t('Network traversals', '网络遍历次数'),
             x: widths,
             series: [
               {
@@ -1004,7 +1004,7 @@ export const ch2: Unit[] = [
                 values: fdCurve,
               },
               {
-                name: t('Backpropagation (~2)', '反向传播 (≈2)'),
+                name: t('Backpropagation (2)', '反向传播 (2)'),
                 values: bpCurve,
               },
             ],
@@ -1014,11 +1014,11 @@ export const ch2: Unit[] = [
         {
           title: t(
             'Scaling across width and depth',
-            '参数规模 P 与加速比随深宽增长',
+            '参数数量与遍历次数怎样随宽度、深度变化',
           ),
           body: t(
-            `On a 4 → ${width} × ${depth} → 2 network, every added hidden layer multiplies parameters by H² = ${width * width}. Backprop stays linear in total edge count instead of quadratic.`,
-            `在一个 4 → ${width} × ${depth} → 2 的网络里，每增加一层就引入 H² = ${width * width} 个权重。反向传播总开销始终与边数成正比，而有限差分随边数平方膨胀。`,
+            `At width ${width}, another hidden layer adds ${width * width} weights and ${width} biases: H² + H new parameters. Each new parameter adds one forward evaluation to a one-sided difference check.`,
+            `固定宽度 ${width}，多加一个隐藏层会增加 ${width * width} 个权重和 ${width} 个偏置，共 H² + H 个参数。单侧差分每多检查一个参数都要再做一次前向计算。`,
           ),
           formula: t(
             `P(4, H=${width}, L=${depth}, 2) = ${paramCount} weights & biases`,
@@ -1030,7 +1030,7 @@ export const ch2: Unit[] = [
               t('Hidden config', '网络结构'),
               t('Total params P', '参数总数 P'),
               t('FD passes', '有限差分次数'),
-              t('Speedup (FD/2)', '理论加速比'),
+              t('Pass count ratio (FD/2)', '遍历次数比（差分 / 2）'),
             ],
             rows: [
               [

@@ -105,8 +105,8 @@ const cards = {
       '训练集拟合得更好，预测为什么反而变差？',
     ],
     intro: [
-      'Fit a high-degree curve to 8 noisy points, watch validation error separate from training error, and contrast how L2 and L1 shrink parameters.',
-      '用高次多项式拟合 8 个带噪训练点，直击训练/验证误差分叉，并对比 L2 按比例衰减与 L1 归零稀疏的不同机制。',
+      'Fit a high-degree curve to seven noisy points, watch validation error separate from training error, and contrast how L2 and L1 shrink parameters.',
+      '用高次多项式拟合 7 个带噪训练点，直击训练/验证误差分叉，并对比 L2 按比例衰减与 L1 归零稀疏的不同机制。',
     ],
   },
   'ch3-dropout-augmentation': {

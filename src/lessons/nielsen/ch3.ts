@@ -134,13 +134,14 @@ export function fitPolyRegularized(
       const f = polyFeatures(x, 6)
       const pred = f.reduce((acc, val, k) => acc + val * w[k], 0)
       const err = pred - ys[idx]
-      return sum + 0.5 * err * err
+      return sum + err * err
     }, 0) / xs.length
 
   for (let step = 0; step <= steps; step += 1) {
     if (step % 80 === 0) {
       trainHistory.push(n(mse(trainX, trainY), 4))
       valHistory.push(n(mse(valX, valY), 4))
+      if (step === steps) break
     }
     const grad = new Array<number>(dims).fill(0)
     for (let i = 0; i < nTrain; i += 1) {
@@ -1092,7 +1093,7 @@ export const ch3: Unit[] = [
       return [
         {
           title: t(
-            'Naive N(0,1) variance grows as √n_in; 1/√n_in stays bounded',
+            'With a fixed active fraction, the naive score spread grows with √n_in',
             'N(0,1) 标准差随 √n_in 膨胀，1/√n_in 始终保持温和',
           ),
           body: t(
