@@ -1,6 +1,11 @@
+// @Author: XieBaoBin
+
 import { useLanguage } from '../../i18n/Language'
 import { notes } from './notes'
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
+import { useLessonState } from '../../knowledge/useLessonState'
+import { liveVectorQuestions } from '../../knowledge/vector'
 import { Playback, usePlayback } from '../../player/Playback'
 import { Icon } from '../../ui/Icon'
 import { chapters, countTerms, fmt, pair } from './scene'
@@ -176,9 +181,23 @@ export function Workbench({
   const ix = chapters.indexOf(ch)
   const note = notes[locale][f.phase]
   const [mobileNav, setMobileNav] = useState(false)
-  const [tab, setTab] = useState<'step' | 'params'>('step')
+  const [tab, setTab] = useLessonState<'step' | 'params'>('tab', 'step')
   const [draft, setDraft] = useState<string | null>(null)
   const [inputError, setInputError] = useState(false)
+  const liveQuestions = useMemo(
+    () => liveVectorQuestions(run, f),
+    [run, f],
+  )
+  const seek = player.seek
+  const locateQuestion = useCallback(
+    (id: string) => {
+      const idx = run.frames.findIndex((frame) =>
+        liveVectorQuestions(run, frame).some((q) => q.id === id),
+      )
+      if (idx !== -1) seek(idx)
+    },
+    [run, seek],
+  )
   const setPhase = (ph: Phase) => {
     player.seek(first(ph))
     setTab('step')
@@ -508,6 +527,11 @@ export function Workbench({
             )}
           </section>
         </div>
+        <KnowledgeLinks
+          origin="vector-search"
+          questions={liveQuestions}
+          locate={locateQuestion}
+        />
         <div className="below">
           <section className="notebook">
             <h2>

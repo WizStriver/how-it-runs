@@ -1,5 +1,9 @@
-import { useMemo, useState } from 'react'
+// @Author: XieBaoBin
+
+import { useMemo } from 'react'
 import { useLanguage } from '../../i18n/Language'
+import type { Locale } from '../../i18n/locale'
+import { useLessonState } from '../../knowledge/useLessonState'
 import type { LessonInfo } from '../registry'
 import {
   buildExperiment,
@@ -8,26 +12,34 @@ import {
   defaultBudget,
   minBudget,
   maxBudget,
+  tokenize,
 } from './lessonData'
 import { Workbench } from './Workbench'
 
+type SavedVectorInputs = {
+  query: string
+  budget: number
+  locale: Locale
+}
+
 export default function VectorLesson({ lesson }: { lesson: LessonInfo }) {
   const { locale } = useLanguage()
-  const [selection, setSelection] = useState(() => ({
-    locale,
-    run: buildExperiment(queriesFor(locale)[0], defaultBudget, locale),
-  }))
-  const run = useMemo(
-    () =>
-      selection.locale === locale
-        ? selection.run
-        : buildExperiment(
-            localizeQuery(selection.run.query, locale),
-            selection.run.visits,
-            locale,
-          ),
-    [selection, locale],
+  const [saved, setSaved] = useLessonState<SavedVectorInputs>(
+    'vector-inputs',
+    () => ({
+      query: queriesFor(locale)[0],
+      budget: defaultBudget,
+      locale,
+    }),
   )
+  const run = useMemo(() => {
+    const candidate =
+      saved.locale === locale ? saved.query : localizeQuery(saved.query, locale)
+    const safeQuery = tokenize(candidate, locale).length
+      ? candidate
+      : queriesFor(locale)[0]
+    return buildExperiment(safeQuery, saved.budget, locale)
+  }, [saved, locale])
   return (
     <Workbench
       lesson={lesson}
@@ -40,7 +52,7 @@ export default function VectorLesson({ lesson }: { lesson: LessonInfo }) {
         max: maxBudget,
         change(query, budget) {
           const next = buildExperiment(query, budget, locale)
-          setSelection({ locale, run: next })
+          setSaved({ query: next.query, budget: next.visits, locale })
           return next
         },
       }}
