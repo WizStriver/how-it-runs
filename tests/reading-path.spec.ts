@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { concepts } from '../src/knowledge/library'
+import { getConcept } from '../src/knowledge/catalog'
 import { readingQuestions } from '../src/lessons/reading/route'
 
 test('a Nielsen reader can trace a longer translation, investigate alignment and return to the selected prefix', async ({
@@ -13,7 +13,7 @@ test('a Nielsen reader can trace a longer translation, investigate alignment and
   await page.getByRole('slider', { name: 'Playback position' }).fill('3')
   const q = readingQuestions(1, 2, 2).find((q) => q.id === 'bahdanau-credit')!
   await page.getByRole('button', { name: q.ask[0] }).click()
-  const node = concepts.get(q.id)!
+  const node = (await getConcept(q.id))!
   const panel = page.locator('.knowledge-links')
   await panel.getByLabel(node.control[0]).selectOption('2')
   await page.getByRole('button', { name: '简体中文', exact: true }).click()
@@ -37,10 +37,10 @@ test('a cold mask question selects the right paper and the normalization fork li
 }) => {
   await page.goto('/#transformer-reading-path?study=attention-mask-probe')
   await expect(page.locator('.knowledge-title')).toHaveText(
-    concepts.get('attention-mask-probe')!.title[0],
+    (await getConcept('attention-mask-probe'))!.title[0],
   )
   await expect(page.locator('.reading-stops button').nth(2)).toHaveAttribute('aria-pressed', 'true')
   await page.locator('.reading-extra details summary').click()
   await page.getByRole('link', { name: /Compare the two computations/ }).click()
-  await expect(page.locator('#paper-question')).toHaveText(concepts.get('norm-order')!.title[0])
+  await expect(page.locator('#paper-question')).toHaveText((await getConcept('norm-order'))!.title[0])
 })

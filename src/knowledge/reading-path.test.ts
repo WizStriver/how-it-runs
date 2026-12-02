@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { traceAnnotation } from './bidirectional'
-import { concepts, lessonEdges } from './library'
+import { graphEntries } from './metadata'
+import { getConcept } from './catalog'
 import {
   readingFrame,
   readingId,
@@ -23,7 +24,7 @@ test('changing a neighbor changes only the corresponding coordinate of a bidirec
   assert.equal(base.middle[1], Math.tanh(0.2 + 0.5 * Math.tanh(0.8)))
 })
 
-test('every paper-reading question resolves to its active paper, source, target step and working lab', () => {
+test('every paper-reading question resolves to its active paper, source, target step and working lab', async () => {
   const reached = new Set<string>()
   for (const [sample, pair] of samples.entries()) {
     for (let i = 0; i <= pair.target.length; i++) {
@@ -33,7 +34,7 @@ test('every paper-reading question resolves to its active paper, source, target 
       for (const stop of stops.keys()) {
         for (const q of readingQuestions(stop, sample, i)) {
           reached.add(q.id)
-          assert.ok(concepts.has(q.id))
+          assert.ok(await getConcept(q.id))
           assert.equal(stopForQuestion(q.id), stop)
           for (const lang of [0, 1]) {
             assert.equal(new Set(q.check.answers.map((a) => a[lang])).size, q.check.answers.length)
@@ -47,5 +48,5 @@ test('every paper-reading question resolves to its active paper, source, target 
       }
     }
   }
-  assert.deepEqual([...reached].sort(), lessonEdges[readingId].map((edge) => edge.id).sort())
+  assert.deepEqual([...reached].sort(), graphEntries.find(entry => entry.id === 'lesson/' + readingId)!.needs.map(edge => edge.id.slice('concept/'.length)).sort())
 })

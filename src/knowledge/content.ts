@@ -85,7 +85,7 @@ export function compileContent(units: readonly ContentUnit[]) {
     for (const edge of graph.byId.get(id)!.needs) pending.push(edge.id)
   }
   for (const entry of entries) if (!reached.has(entry.id)) throw new Error('No teaching path to ' + entry.id)
-  return { entries, owners: Object.fromEntries(owners) }
+  return { entries, owners: Object.fromEntries(owners), graph }
 }
 
 function edges(list: readonly Bridge[] = [], relation?: GraphEdge['relation']): GraphEdge[] {

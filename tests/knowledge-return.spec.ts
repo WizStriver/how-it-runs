@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { encoderNode } from '../src/knowledge/encoder'
-import { concepts } from '../src/knowledge/library'
+import { getConcept } from '../src/knowledge/catalog'
 import {
   buildExperiment,
   defaultBudget,
@@ -29,7 +29,7 @@ test('a custom coffee query survives a nested encoder experiment, language chang
   await panel.getByRole('button', { name: dot.ask[0] }).click()
   await page.getByRole('button', { name: '简体中文', exact: true }).click()
   await page.reload()
-  const child = concepts.get('dot')!
+  const child = (await getConcept('dot'))!
   const run = child.run(dot.choiceFor?.(2) ?? 0)
   await panel
     .getByRole('button', { name: run.answers[run.correct][1], exact: true })

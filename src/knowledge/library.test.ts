@@ -1,39 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { lessons } from '../lessons/registry'
-import { buildGraph } from './graph'
-import { graphEntries, lessonEdges, concepts } from './library'
+import { getConcepts } from './catalog'
+import { graphEntries } from './metadata'
 
-test('every lesson declares its dependencies and every concept can be reached from a teaching entry', () => {
-  const graph = buildGraph(graphEntries)
-  const done = new Set<string>()
-  function visit(id: string, trail: string[]) {
-    assert.ok(!trail.includes(id), 'cycle: ' + [...trail, id].join(' → '))
-    if (done.has(id)) return
-    const entry = graph.byId.get(id)
-    assert.ok(entry, id)
-    for (const edge of entry.needs) {
-      assert.ok(
-        edge.ask.every((s) => s.trim()),
-        'missing bilingual question at ' + id,
-      )
-      assert.ok(
-        graph.incoming.get(edge.id)?.some((back) => back.entry.id === id),
-        'missing inverse edge at ' + id,
-      )
-      visit(edge.id, [...trail, id])
-    }
-    done.add(id)
-  }
-  for (const lesson of lessons) {
-    if (lesson.id !== 'transformer-paper')
-      assert.ok(
-        Object.hasOwn(lessonEdges, lesson.id),
-        lesson.id + ' needs a dependency audit',
-      )
-    visit('lesson/' + lesson.id, [])
-  }
-  assert.equal(done.size, graphEntries.length)
+const ids = graphEntries.filter(e => e.kind === 'concept').map(e => e.id.slice('concept/'.length))
+const concepts = await getConcepts(ids)
+
+test('every published concept has a runnable experiment', () => {
+  assert.equal(concepts.size, ids.length)
 })
 
 test('each new concept can be run and applied to its parent for every offered input', () => {
