@@ -12,7 +12,7 @@ On your first visit, the site opens in English and light mode. Choose **简体�
 
 ## Follow a question through the knowledge map
 
-Where do the numbers in a vector database come from? Train a two-coordinate text encoder on the query *rich*, a positive example (*cocoa*) and a negative one (*berry*). Freeze its parameters, encode the documents, then try the query again. Keeping the old index still ranks *berry* first. Rebuilding with the updated encoder puts *cocoa* first. Each unfamiliar step opens a smaller experiment, then brings a numerical result back to the question that prompted it. [Try the full training-to-search experiment](https://wizstriver.github.io/how-it-runs/#concept/encoder-to-index) · [Explore the knowledge map](https://wizstriver.github.io/how-it-runs/#knowledge-map)
+Where do the numbers in a vector database come from? Train a two-coordinate text encoder on the query *rich*, a positive example (*cocoa*) and a negative one (*berry*). Freeze its parameters, encode the documents, then try the query again. Keeping the old index still ranks *berry* first. Rebuilding with the updated encoder puts *cocoa* first. Each unfamiliar step opens a smaller experiment, then brings a numerical result back to the question that prompted it. [Try the full training-to-search experiment](https://wizstriver.github.io/how-it-runs/#concept/encoder-to-index) · [Compare three ways to choose the starting coordinates](https://wizstriver.github.io/how-it-runs/#concept/encoder-initialization) · [Explore the knowledge map](https://wizstriver.github.io/how-it-runs/#knowledge-map)
 
 ![English knowledge map showing how learning an encoder connects to encoding documents and searching an index.](docs/screenshots/en/knowledge-map.webp)
 
