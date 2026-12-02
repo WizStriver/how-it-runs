@@ -83,8 +83,15 @@
 .atlas-more { display: inline-flex; gap: 6px; align-items: center; color: var(--green); font-size: .86rem; font-weight: 650; margin: 5px 0 -4px; padding: 9px 0; min-height: 40px; }
 .atlas-more:hover { text-decoration: underline; }
 .atlas-collapse { color: var(--muted); font-weight: 600; }
-.atlas-missing { padding: 24px; border: 1px solid var(--line); border-radius: 6px; background: white; }
+.atlas-missing, .atlas-loading, .atlas-error { padding: 24px; border: 1px solid var(--line); border-radius: 6px; background: white; }
 .atlas-missing a { display: inline-block; text-decoration: underline; margin-top: 12px; }
+.atlas-loading { min-height: 220px; display: flex; align-items: center; color: var(--muted); }
+.atlas-error p { margin-top: 8px; color: var(--muted); line-height: 1.6; }
+.atlas-error-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 14px; }
+.atlas-error-actions .atlas-open { margin-top: 0; }
+.atlas-search-status { padding: 14px 2px 6px; color: var(--muted); font-size: .88rem; }
+.atlas-search-error { padding: 14px 2px 6px; color: #7a2d1b; }
+.atlas-search-error p { font-size: .88rem; }
 
 .atlas-related {
   grid-area: rel;

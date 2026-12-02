@@ -1,7 +1,7 @@
 // @Author: XieBaoBin
 
 import {
-  useDeferredValue,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -11,7 +11,8 @@ import {
 } from 'react'
 import { useLanguage } from '../i18n/Language'
 import { Icon } from '../ui/Icon'
-import { graphEntries } from './metadata'
+import { loadNeighborhood, type Neighborhood } from './neighborhood'
+import { searchCatalog } from './mapSearch'
 import {
   buildGraph,
   firstMapEntry,
@@ -27,39 +28,118 @@ import {
   type RelatedDirection,
   type RelatedKind,
   type RelatedNeighbor,
+  type SearchPage,
   type SearchRecord,
 } from './graph'
 import './map.css'
 
-const defaultGraph = buildGraph(graphEntries)
-const defaultSearchIndex = makeSearchIndex(graphEntries)
 const pageSize = 12
 const initialBranchSize = 3
 const initialRelatedSize = 4
+const emptyPage: SearchPage = { total: 0, items: [], hasMore: false }
+
+type SearchKind = 'all' | 'concept' | 'lesson'
+
+type SearchState = {
+  status: 'idle' | 'loading' | 'ready' | 'error'
+  query: string
+  kind: SearchKind
+  page: SearchPage
+}
+
+type NodeState =
+  | { kind: 'loading'; id: string }
+  | { kind: 'ready'; id: string; data: Neighborhood }
+  | { kind: 'missing'; id: string }
+  | { kind: 'error'; id: string }
 
 function FindEntry({
   activeId,
   choose,
-  searchIndex,
+  syncSearchIndex,
 }: {
   activeId: string
   choose: () => void
-  searchIndex: readonly SearchRecord[]
+  syncSearchIndex: readonly SearchRecord[] | null
 }) {
   const { locale, t } = useLanguage()
   const lang = locale === 'en' ? 0 : 1
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  const [kind, setKind] = useState<'all' | 'concept' | 'lesson'>('all')
+  const [kind, setKind] = useState<SearchKind>('all')
   const [limit, setLimit] = useState(pageSize)
-  const deferredQuery = useDeferredValue(query)
+  const [retryCount, setRetryCount] = useState(0)
+  const [searchState, setSearchState] = useState<SearchState>({
+    status: 'idle',
+    query: '',
+    kind: 'all',
+    page: emptyPage,
+  })
   const search = useRef<HTMLInputElement>(null)
   const hitsList = useRef<HTMLUListElement>(null)
-  const page = useMemo(
-    () => searchGraphPage(searchIndex, deferredQuery, { kind, limit }),
-    [searchIndex, deferredQuery, kind, limit],
-  )
+  const searchSeq = useRef(0)
+  const pendingFocusFirstHit = useRef(false)
+
+  const syncPage = useMemo(() => {
+    if (!syncSearchIndex || !open) return null
+    return searchGraphPage(syncSearchIndex, query, { kind, limit })
+  }, [syncSearchIndex, open, query, kind, limit])
+
+  useEffect(() => {
+    if (syncSearchIndex || !open) return
+    let cancelled = false
+    const seq = ++searchSeq.current
+    setSearchState((prev) => ({
+      status: 'loading',
+      query,
+      kind,
+      // Retain hits only when extending limit for the same query & kind.
+      page: prev.query === query && prev.kind === kind && prev.status === 'ready' ? prev.page : emptyPage,
+    }))
+    searchCatalog(query, { kind, limit })
+      .then((page) => {
+        if (cancelled || seq !== searchSeq.current) return
+        setSearchState({ status: 'ready', query, kind, page })
+      })
+      .catch(() => {
+        if (cancelled || seq !== searchSeq.current) return
+        setSearchState({ status: 'error', query, kind, page: emptyPage })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [syncSearchIndex, open, query, kind, limit, retryCount])
+
+  const effectiveState: SearchState = syncPage
+    ? { status: 'ready', query, kind, page: syncPage }
+    : searchState
+  const isFreshTerm = effectiveState.query === query && effectiveState.kind === kind
+  const activePage = isFreshTerm ? effectiveState.page : emptyPage
+  const isLoading = !syncPage && open && (!isFreshTerm || effectiveState.status === 'loading')
+  const isError = !syncPage && open && isFreshTerm && effectiveState.status === 'error'
+  const isReadyEmpty =
+    open && isFreshTerm && effectiveState.status === 'ready' && activePage.items.length === 0
+
+  const focusHit = useCallback((index: number) => {
+    const links = hitsList.current?.querySelectorAll<HTMLAnchorElement>('a')
+    if (!links || !links.length) return
+    const clamped = Math.max(0, Math.min(links.length - 1, index))
+    links[clamped].focus()
+  }, [])
+
+  useEffect(() => {
+    if (!open || !pendingFocusFirstHit.current) return
+    if (!isFreshTerm || effectiveState.status !== 'ready') return
+    pendingFocusFirstHit.current = false
+    if (effectiveState.page.items.length > 0) {
+      const frame = requestAnimationFrame(() => focusHit(0))
+      return () => cancelAnimationFrame(frame)
+    }
+  }, [open, isFreshTerm, effectiveState, focusHit])
+
   function close(focusInput = false) {
+    searchSeq.current += 1
+    pendingFocusFirstHit.current = false
     setOpen(false)
     setQuery('')
     setKind('all')
@@ -67,6 +147,7 @@ function FindEntry({
     if (focusInput) search.current?.focus()
   }
   function searchFor(value: string) {
+    pendingFocusFirstHit.current = false
     setQuery(value)
     setOpen(true)
     setLimit(pageSize)
@@ -74,12 +155,6 @@ function FindEntry({
   function submit(e: FormEvent) {
     e.preventDefault()
     setOpen(true)
-  }
-  function focusHit(index: number) {
-    const links = hitsList.current?.querySelectorAll<HTMLAnchorElement>('a')
-    if (!links || !links.length) return
-    const clamped = Math.max(0, Math.min(links.length - 1, index))
-    links[clamped].focus()
   }
   function handleInputKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Escape' && open) {
@@ -89,8 +164,13 @@ function FindEntry({
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      if (!open) setOpen(true)
-      requestAnimationFrame(() => focusHit(0))
+      if (open && isFreshTerm && effectiveState.status === 'ready' && activePage.items.length > 0) {
+        pendingFocusFirstHit.current = false
+        requestAnimationFrame(() => focusHit(0))
+      } else {
+        pendingFocusFirstHit.current = true
+        if (!open) setOpen(true)
+      }
     }
   }
   function handleHitListKeyDown(e: KeyboardEvent<HTMLUListElement>) {
@@ -151,6 +231,7 @@ function FindEntry({
           onClick={() => {
             if (open) close()
             else {
+              pendingFocusFirstHit.current = false
               setOpen(true)
               search.current?.focus()
             }
@@ -168,7 +249,8 @@ function FindEntry({
               <select
                 value={kind}
                 onChange={(e) => {
-                  setKind(e.target.value as 'all' | 'concept' | 'lesson')
+                  pendingFocusFirstHit.current = false
+                  setKind(e.target.value as SearchKind)
                   setLimit(pageSize)
                 }}
               >
@@ -178,18 +260,33 @@ function FindEntry({
               </select>
             </label>
             <span role="status">
-              {page.hasMore
-                ? t(
-                    `Showing ${page.items.length} of ${page.total} results`,
-                    `已显示 ${page.items.length} / ${page.total} 项`,
-                  )
-                : t(`${page.total} results`, `共 ${page.total} 项`)}
+              {isLoading && activePage.items.length === 0
+                ? t('Searching…', '正在搜索…')
+                : isError
+                  ? t('Search failed', '搜索失败')
+                  : activePage.hasMore
+                    ? t(
+                        `Showing ${activePage.items.length} of ${activePage.total} results`,
+                        `已显示 ${activePage.items.length} / ${activePage.total} 项`,
+                      )
+                    : t(`${activePage.total} results`, `共 ${activePage.total} 项`)}
             </span>
           </div>
-          {page.items.length ? (
+          {isError ? (
+            <div className="atlas-search-error" role="alert">
+              <p>{t('Could not load the search index.', '未能载入搜索索引。')}</p>
+              <button
+                type="button"
+                className="atlas-more"
+                onClick={() => setRetryCount((n) => n + 1)}
+              >
+                {t('Try searching again', '重试搜索')}
+              </button>
+            </div>
+          ) : activePage.items.length > 0 ? (
             <>
               <ul ref={hitsList} className="atlas-hits" onKeyDown={handleHitListKeyDown}>
-                {page.items.map((entry) => (
+                {activePage.items.map((entry) => (
                   <li key={entry.id}>
                     <a
                       href={mapHref(entry.id)}
@@ -207,18 +304,30 @@ function FindEntry({
                   </li>
                 ))}
               </ul>
-              {page.hasMore && (
-                <button type="button" className="atlas-more" onClick={() => setLimit(limit + pageSize)}>
-                  {t('Show more results', '查看更多结果')} <Icon name="down" size={14} />
+              {activePage.hasMore && (
+                <button
+                  type="button"
+                  className="atlas-more"
+                  disabled={isLoading}
+                  onClick={() => setLimit((prev) => prev + pageSize)}
+                >
+                  {isLoading
+                    ? t('Loading more results…', '正在载入更多结果…')
+                    : t('Show more results', '查看更多结果')}{' '}
+                  <Icon name="down" size={14} />
                 </button>
               )}
             </>
-          ) : (
+          ) : isReadyEmpty ? (
             <p className="atlas-unmatched">
               {t(
                 'No matches. Try a shorter term in English or Chinese.',
                 '没有找到匹配项。可以尝试更短的中英文关键词。',
               )}
+            </p>
+          ) : (
+            <p className="atlas-search-status" role="status">
+              {t('Loading search index…', '正在载入搜索索引…')}
             </p>
           )}
         </div>
@@ -499,30 +608,69 @@ export default function KnowledgeMap({ entries }: { entries?: readonly GraphEntr
   const { locale, t } = useLanguage()
   const lang = locale === 'en' ? 0 : 1
   const [id, setId] = useState(() => mapSelection(location.hash))
+  const [asyncState, setAsyncState] = useState<NodeState>(() => ({ kind: 'loading', id }))
+  const [retryNonce, setRetryNonce] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
-  const { graph, searchIndex } = useMemo(
+  const loadSeqRef = useRef(0)
+  const pendingFocusRef = useRef(false)
+
+  const syncData = useMemo(
     () =>
       entries
         ? { graph: buildGraph(entries), searchIndex: makeSearchIndex(entries) }
-        : { graph: defaultGraph, searchIndex: defaultSearchIndex },
+        : null,
     [entries],
   )
-  const entry = graph.byId.get(id)
-  const outgoing = graph.outgoing.get(id) ?? []
-  const incoming = graph.incoming.get(id) ?? []
-  const related = graph.related.get(id) ?? []
-  function focusEntry() {
-    requestAnimationFrame(() => {
-      heading.current?.focus({ preventScroll: true })
-      heading.current?.scrollIntoView({ block: 'nearest' })
-    })
-  }
+
+  const syncState: NodeState | null = useMemo(() => {
+    if (!syncData) return null
+    const entry = syncData.graph.byId.get(id)
+    if (!entry) return { kind: 'missing', id }
+    return {
+      kind: 'ready',
+      id,
+      data: {
+        entry,
+        outgoing: syncData.graph.outgoing.get(id) ?? [],
+        incoming: syncData.graph.incoming.get(id) ?? [],
+        related: syncData.graph.related.get(id) ?? [],
+      },
+    }
+  }, [syncData, id])
+
+  useEffect(() => {
+    if (syncData) return
+    let cancelled = false
+    const seq = ++loadSeqRef.current
+    setAsyncState((prev) => (prev.kind === 'loading' && prev.id === id ? prev : { kind: 'loading', id }))
+    loadNeighborhood(id)
+      .then((data) => {
+        if (cancelled || seq !== loadSeqRef.current) return
+        setAsyncState(data ? { kind: 'ready', id, data } : { kind: 'missing', id })
+      })
+      .catch(() => {
+        if (cancelled || seq !== loadSeqRef.current) return
+        setAsyncState({ kind: 'error', id })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [syncData, id, retryNonce])
+
+  // Never render the previous node while a newly selected node is still loading.
+  const activeState: NodeState =
+    syncState ?? (asyncState.id === id ? asyncState : { kind: 'loading', id })
+
+  const requestFocus = useCallback(() => {
+    pendingFocusRef.current = true
+  }, [])
+
   useEffect(() => {
     const sync = () => {
       const next = mapSelection(location.hash)
       if (next) {
+        pendingFocusRef.current = true
         setId(next)
-        focusEntry()
       }
     }
     window.addEventListener('hashchange', sync)
@@ -532,14 +680,27 @@ export default function KnowledgeMap({ entries }: { entries?: readonly GraphEntr
       window.removeEventListener('popstate', sync)
     }
   }, [])
+
+  useEffect(() => {
+    if (!pendingFocusRef.current || activeState.kind === 'loading') return
+    pendingFocusRef.current = false
+    const frame = requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true })
+      heading.current?.scrollIntoView({ block: 'nearest' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [activeState.kind, id])
+
+  const entryTitle = activeState.kind === 'ready' ? activeState.data.entry.title[lang] : undefined
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      document.title = [entry?.title[lang], t('Knowledge map', '知识图谱'), t('How It Runs', '原理现场')]
+      document.title = [entryTitle, t('Knowledge map', '知识图谱'), t('How It Runs', '原理现场')]
         .filter(Boolean)
         .join(' · ')
     })
     return () => cancelAnimationFrame(frame)
-  }, [entry, lang, t])
+  }, [entryTitle, lang, t])
+
   return (
     <main className="atlas">
       <header className="atlas-heading">
@@ -551,32 +712,79 @@ export default function KnowledgeMap({ entries }: { entries?: readonly GraphEntr
           )}
         </p>
       </header>
-      <FindEntry activeId={id} choose={focusEntry} searchIndex={searchIndex} />
-      {entry ? (
+      <FindEntry
+        activeId={id}
+        choose={requestFocus}
+        syncSearchIndex={syncData?.searchIndex ?? null}
+      />
+      {activeState.kind === 'loading' ? (
+        <section className="atlas-loading" role="status" aria-live="polite">
+          <p>{t('Loading this map entry…', '正在载入这个图谱节点…')}</p>
+        </section>
+      ) : activeState.kind === 'error' ? (
+        <section className="atlas-error" role="alert">
+          <h2 ref={heading} tabIndex={-1}>
+            {t('Could not load this map entry', '未能载入这个图谱节点')}
+          </h2>
+          <p>
+            {t(
+              'The map shard failed to load. Check your connection and try again.',
+              '图谱分片加载失败。检查网络后可以重试或刷新页面。',
+            )}
+          </p>
+          <div className="atlas-error-actions">
+            <button
+              type="button"
+              className="atlas-open"
+              onClick={() => {
+                pendingFocusRef.current = true
+                setAsyncState({ kind: 'loading', id })
+                setRetryNonce((n) => n + 1)
+              }}
+            >
+              {t('Try loading again', '重试加载')}
+            </button>
+            <button type="button" className="atlas-more" onClick={() => window.location.reload()}>
+              {t('Reload page', '重新载入页面')}
+            </button>
+          </div>
+        </section>
+      ) : activeState.kind === 'ready' ? (
         <div
           className="atlas-workspace"
-          data-has-dependencies={outgoing.length > 0}
-          data-has-applications={incoming.length > 0}
-          data-has-related={related.length > 0}
+          data-has-dependencies={activeState.data.outgoing.length > 0}
+          data-has-applications={activeState.data.incoming.length > 0}
+          data-has-related={activeState.data.related.length > 0}
         >
-          <article key={entry.id} className="atlas-focus">
+          <article key={activeState.data.entry.id} className="atlas-focus">
             <div className="atlas-focus-meta">
-              <Icon name={entry.kind === 'lesson' ? 'book' : 'lab'} size={16} />
-              {entry.group[lang]}
+              <Icon name={activeState.data.entry.kind === 'lesson' ? 'book' : 'lab'} size={16} />
+              {activeState.data.entry.group[lang]}
             </div>
             <h2 ref={heading} tabIndex={-1}>
-              {entry.title[lang]}
+              {activeState.data.entry.title[lang]}
             </h2>
-            <p>{entry.summary[lang]}</p>
-            <a href={entry.href} className="atlas-open">
-              {entry.kind === 'lesson' ? t('Open lesson', '打开实验') : t('Run this experiment', '动手验证')}{' '}
+            <p>{activeState.data.entry.summary[lang]}</p>
+            <a href={activeState.data.entry.href} className="atlas-open">
+              {activeState.data.entry.kind === 'lesson'
+                ? t('Open lesson', '打开实验')
+                : t('Run this experiment', '动手验证')}{' '}
               <Icon name="arrow" size={16} />
             </a>
-            <ShareMapLink entry={entry} />
+            <ShareMapLink entry={activeState.data.entry} />
           </article>
-          <Branch key={id + '/needs'} center={entry} neighbors={outgoing} />
-          <Branch key={id + '/uses'} center={entry} neighbors={incoming} incoming />
-          <RelatedBranch key={id + '/related'} related={related} />
+          <Branch
+            key={id + '/needs'}
+            center={activeState.data.entry}
+            neighbors={activeState.data.outgoing}
+          />
+          <Branch
+            key={id + '/uses'}
+            center={activeState.data.entry}
+            neighbors={activeState.data.incoming}
+            incoming
+          />
+          <RelatedBranch key={id + '/related'} related={activeState.data.related} />
         </div>
       ) : (
         <section className="atlas-missing">
