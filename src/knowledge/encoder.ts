@@ -31,6 +31,18 @@ export function encodeText(text: string, table: WordTable) {
   return { tokens, counts, shares, vector }
 }
 
+/** Follow a prefix through the same vocabulary and v0 table used by the training example. */
+export function traceTagCounts(text: string, read: number, reversed: boolean) {
+  const { tokens } = encodeText(text, initialTable)
+  const prefix = tokens.slice(0, read)
+  const encoded = prefix.length ? encodeText(prefix.join(' '), initialTable) : null
+  const columns = vocabulary.map((word, i) => ({
+    word, count: encoded?.counts[i] ?? 0, point: initialTable[i],
+  }))
+  if (reversed) columns.reverse()
+  return { tokens, prefix, columns, vector: encoded?.vector }
+}
+
 const dot = (x: Point, y: Point) => x[0] * y[0] + x[1] * y[1]
 
 export function trainingSignal(table: WordTable) {
@@ -111,6 +123,18 @@ export const encoderNode: PaperNode = {
     p('Trained encoder + rebuilt index', '训练后编码器 + 重建索引'),
   ],
   needs: [
+    {
+      id: 'lookup', fromFrame: 0,
+      ask: p('How do the three counts for “rich” pick one row with two numbers?',
+        '训练样本 rich 的三个计数，怎样选出表里的两个数？'),
+      apply() {
+        const q = encodeText(training.query, initialTable)
+        return p(
+          'Back in the original vocabulary [rich, cocoa, berry], “rich” has counts ' + list(q.counts) + '. Only the rich row contributes. The initial table gives it ' + list(q.vector) + '.',
+          '回到原来的词表 [rich, cocoa, berry]，rich 的计数是 ' + list(q.counts) + '。只有 rich 那一行参与计算，从初始表中读出 ' + list(q.vector) + '。',
+        )
+      },
+    },
     {
       id: 'vec-embed-learn',
       ask: p(
@@ -201,28 +225,16 @@ export const encoderNode: PaperNode = {
     return {
       frames: [
         {
-          title: p('Read the tags and their training label', '读入标签文本与训练标注'),
+          title: p('Why does “rich” give [1, 0, 0]?', '为什么 rich 写成 [1, 0, 0]？'),
           detail: p(
-            'A human labels “cocoa” as relevant to the query “rich” and “berry” as less relevant. Tokenize on spaces, count each of the three tags, divide by the number of tags, then multiply these shares by the shared word table. Each one-word text selects one row.',
-            '人把 cocoa 标成查询 rich 的相关文档，把 berry 标成较不相关的文档。先按空格拆词，数三个标签各出现几次，除以总词数，再用这些份额加权词表各行。单词文本恰好选中一行。',
+            'For this example we chose three coffee tags and gave each one a slot. In the original order we count rich first, cocoa second and berry third. In the text “rich” those counts are one, zero and zero.',
+            '这个例子只选了三个咖啡标签，每个词占一格。原来的顺序是先数 rich，再数 cocoa，最后数 berry。输入只有 rich：它出现 1 次，另外两个词各出现 0 次。',
           ),
-          rows: [
-            row(
-              p(
-                'Text → counts [rich, cocoa, berry] → initial vector',
-                '文本 → 计数 [rich, cocoa, berry] → 初始向量',
-              ),
-              'rich → ' + list(t.q.counts) + ' → ' + list(t.q.vector),
-            ),
-            row(
-              p('Positive document', '正例文档'),
-              'cocoa → ' + list(t.p.counts) + ' → ' + list(t.p.vector),
-            ),
-            row(
-              p('Negative document', '负例文档'),
-              'berry → ' + list(t.n.counts) + ' → ' + list(t.n.vector),
-            ),
-          ],
+          rows: [{
+            label: p('Training example used in the next frame', '下一帧使用的训练样本'),
+            value: 'Query “rich” · a person marked “cocoa” relevant and “berry” less relevant.',
+            valueZh: '查询 rich；人工把 cocoa 标为相关，把 berry 标为较不相关。',
+          }],
         },
         {
           title: p('Score the triple before learning', '先算训练前的三个文本'),
