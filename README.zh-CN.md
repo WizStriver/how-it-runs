@@ -12,7 +12,7 @@
 
 ## 沿着知识图谱追问
 
-向量数据库里的数是谁算出来的？用查询词 *rich*、正例 *cocoa* 和负例 *berry* 训练一个二维文本编码器。冻结参数后，再给文档和查询算向量。沿用旧索引时，*berry* 仍排第一；用更新后的编码器重建索引，第一名变为 *cocoa*。遇到看不懂的一步，可以带着问题做一个更小的实验，再拿结果回原处验算。[打开从训练到检索的完整实验](https://wizstriver.github.io/how-it-runs/#concept/encoder-to-index) · [浏览知识图谱](https://wizstriver.github.io/how-it-runs/#knowledge-map)
+向量数据库里的数是谁算出来的？用查询词 *rich*、正例 *cocoa* 和负例 *berry* 训练一个二维文本编码器。冻结参数后，再给文档和查询算向量。沿用旧索引时，*berry* 仍排第一；用更新后的编码器重建索引，第一名变为 *cocoa*。遇到看不懂的一步，可以带着问题做一个更小的实验，再拿结果回原处验算。[打开从训练到检索的完整实验](https://wizstriver.github.io/how-it-runs/#concept/encoder-to-index) · [比较三组初始坐标的来源](https://wizstriver.github.io/how-it-runs/#concept/encoder-initialization) · [浏览知识图谱](https://wizstriver.github.io/how-it-runs/#knowledge-map)
 
 ![中文版知识图谱，展示学习编码器、生成文档向量和检索索引之间的联系。](docs/screenshots/zh-CN/knowledge-map.webp)
 

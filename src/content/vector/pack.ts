@@ -1,8 +1,9 @@
+import { encoderInitializationNode } from '../../knowledge/encoderInitialization'
 import { encoderNode } from '../../knowledge/encoder'
 import { vectorNodes, vectorEdges } from '../../knowledge/vector'
 import type { PackMetadata } from '../../knowledge/content'
 
-export const nodes = [encoderNode, ...vectorNodes]
+export const nodes = [encoderNode, encoderInitializationNode, ...vectorNodes]
 
 export default {
   group: ['Vector search', '向量检索'],
@@ -14,6 +15,9 @@ export default {
       '向量怎么生成',
       'where do vectors come from',
       'how do documents become vectors',
+    ],
+    'encoder-initialization': [
+      '初始坐标', '词向量初始值', '嵌入表初始化', 'initial coordinates', 'embedding initialization',
     ],
     'vec-embed-learn': [
       '训练如何改变向量',

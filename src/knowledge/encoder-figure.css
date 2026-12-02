@@ -296,3 +296,21 @@
     to { transform: translateY(0); }
   }
 }
+
+.encoder-start {
+  display: grid;
+  grid-template-columns: minmax(130px, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 20px;
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid #486657;
+  border-radius: 5px;
+}
+.encoder-start h4 { margin: 0; color: #eff6e9; }
+.encoder-start p { margin: 5px 0 9px; font-size: .89rem; line-height: 1.55; color: #d0dfd1; }
+.encoder-start .encoder-plane { max-height: 142px; }
+.encoder-midpoint-line { stroke: #adc2b2; stroke-width: 1.2; stroke-dasharray: 4 3; }
+@container (max-width: 510px) {
+  .encoder-start { grid-template-columns: 1fr; gap: 6px; }
+}

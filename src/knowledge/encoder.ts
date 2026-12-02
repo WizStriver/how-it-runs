@@ -3,7 +3,7 @@ import type { Pair, PaperNode } from './types'
 export type Point = readonly [number, number]
 export type WordTable = readonly Point[]
 
-const vocabulary = ['rich', 'cocoa', 'berry']
+export const encoderVocabulary: readonly string[] = ['rich', 'cocoa', 'berry']
 const training = { query: 'rich', positive: 'cocoa', negative: 'berry' }
 const documents = ['cocoa', 'berry', 'cocoa berry']
 export const initialTable: WordTable = [
@@ -17,9 +17,9 @@ const rate = 0.5
 export function encodeText(text: string, table: WordTable) {
   const tokens = text.trim().toLowerCase().split(/\s+/u).filter(Boolean)
   if (!tokens.length) throw new Error('Expected at least one tag')
-  const counts = vocabulary.map(() => 0)
+  const counts = encoderVocabulary.map(() => 0)
   for (const word of tokens) {
-    const i = vocabulary.indexOf(word)
+    const i = encoderVocabulary.indexOf(word)
     if (i < 0) throw new Error('Tag outside this teaching vocabulary: ' + word)
     counts[i]++
   }
@@ -36,7 +36,7 @@ export function traceTagCounts(text: string, read: number, reversed: boolean) {
   const { tokens } = encodeText(text, initialTable)
   const prefix = tokens.slice(0, read)
   const encoded = prefix.length ? encodeText(prefix.join(' '), initialTable) : null
-  const columns = vocabulary.map((word, i) => ({
+  const columns = encoderVocabulary.map((word, i) => ({
     word, count: encoded?.counts[i] ?? 0, point: initialTable[i],
   }))
   if (reversed) columns.reverse()
@@ -66,16 +66,16 @@ export function trainingSignal(table: WordTable) {
   return { q, p, n, positive, negative, loss, gradient }
 }
 
-export function traceEncoder(choice: number) {
-  const before = trainingSignal(initialTable)
-  const trained: WordTable = initialTable.map((w, i) => [
+export function traceEncoder(choice: number, startTable: WordTable = initialTable) {
+  const before = trainingSignal(startTable)
+  const trained: WordTable = startTable.map((w, i) => [
     w[0] - rate * before.gradient[i][0],
     w[1] - rate * before.gradient[i][1],
   ])
   const queryVersion = choice === 0 ? 0 : 1
   const indexVersion = choice === 2 ? 1 : 0
-  const queryTable = queryVersion ? trained : initialTable
-  const indexTable = indexVersion ? trained : initialTable
+  const queryTable = queryVersion ? trained : startTable
+  const indexTable = indexVersion ? trained : startTable
   const query = encodeText(training.query, queryTable)
   const stored = documents.map((text, index) => {
     const encoding = encodeText(text, indexTable)
@@ -103,6 +103,22 @@ const p = (en: string, zh: string): Pair => [en, zh]
 const f = (n: number) => String(Number(n.toFixed(3)))
 const list = (v: readonly number[]) => '[' + v.map(f).join(', ') + ']'
 const row = (label: Pair, value: string) => ({ label, value })
+
+export const initializationQuestion = {
+  id: 'encoder-initialization',
+  fromFrame: 0,
+  ask: p(
+    'If the word counts stay the same, could rich start at different coordinates?',
+    'rich 的计数保持不变，它能从另一对坐标开始吗？',
+  ),
+  apply() {
+    const query = encodeText(training.query, initialTable)
+    return p(
+      'Back in the coffee example, the author set the starting row for rich to ' + list(query.vector) + '. The counts ' + list(query.counts) + ' select that row. Training can now change its two entries.',
+      '回到咖啡示例，作者给 rich 填的起点是 ' + list(query.vector) + '。计数 ' + list(query.counts) + ' 选中这一行。接下来训练可以调整其中的两个数。',
+    )
+  },
+}
 
 export const encoderNode: PaperNode = {
   view: { figure: () => import('./EncoderFigure').then(m => m.EncoderFigure) },
@@ -135,6 +151,7 @@ export const encoderNode: PaperNode = {
         )
       },
     },
+    initializationQuestion,
     {
       id: 'vec-embed-learn',
       ask: p(
@@ -264,7 +281,7 @@ export const encoderNode: PaperNode = {
             '间隔还没满足时，查询行的梯度是 n − p，正例行是 −q，负例行是 q。先用旧表 v0 同时算出三个梯度，再让每行减去 0.5 倍的本行梯度。对照算出的新表 v1 与上方实际选用的版本。',
           ),
           rows: [
-            ...vocabulary.map((word, j) =>
+            ...encoderVocabulary.map((word, j) =>
               row(
                 label(word + ' · v0 → v1'),
                 list(initialTable[j]) +
@@ -299,7 +316,7 @@ export const encoderNode: PaperNode = {
                 doc.tokens.length === 1
                   ? list(doc.vector)
                   : '(' +
-                      doc.tokens.map((word) => list(table[vocabulary.indexOf(word)])).join(' + ') +
+                      doc.tokens.map((word) => list(table[encoderVocabulary.indexOf(word)])).join(' + ') +
                       ') ÷ ' +
                       doc.tokens.length +
                       ' = ' +

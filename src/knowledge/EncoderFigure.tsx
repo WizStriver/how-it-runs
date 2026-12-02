@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useLanguage } from '../i18n/Language'
-import { traceEncoder, type Point } from './encoder'
+import type { Explore } from './view'
+import { initializationQuestion, traceEncoder, type Point } from './encoder'
 import { TokenCountFigure } from './TokenCountFigure'
 import './encoder-figure.css'
 
@@ -28,7 +29,9 @@ function movement(start: Point, end: Point) {
   return `M${x + 5 * unitX} ${y + 5 * unitY} L${x + dx - 8 * unitX} ${y + dy - 8 * unitY}`
 }
 
-function CoordinatePlot({ pins, project }: { pins: Pin[]; project: boolean }) {
+function CoordinatePlot({ pins, project, showStartingLayout = false }: {
+  pins: Pin[]; project: boolean; showStartingLayout?: boolean
+}) {
   const arrowId = useId()
   return (
     <svg className="encoder-plane" viewBox="0 0 263 148" aria-hidden="true" focusable="false">
@@ -66,6 +69,11 @@ function CoordinatePlot({ pins, project }: { pins: Pin[]; project: boolean }) {
       <text className="encoder-axis-label" x="32" y="9">
         y
       </text>
+      {showStartingLayout && (
+        <line className="encoder-midpoint-line"
+          x1={chartX(pins[0].point[0])} y1={chartY(pins[0].point[1])}
+          x2={chartX(pins[1].point[0])} y2={chartY(pins[1].point[1])} />
+      )}
       {pins.map((pin) => (
         <g key={pin.word}>
           {project && pin.mark !== 'Q' && (
@@ -101,7 +109,7 @@ function CoordinatePlot({ pins, project }: { pins: Pin[]; project: boolean }) {
               y="-5"
               textAnchor={pin.point[0] > 0.7 ? 'end' : 'start'}
             >
-              {pin.mark}
+              {showStartingLayout ? pin.word : pin.mark}
             </text>
           </g>
         </g>
@@ -138,9 +146,8 @@ function ScoreBars({ trace }: { trace: Trace }) {
   )
 }
 
-export function EncoderFigure({ choice, step }: { choice: number; step: number }) {
+export function EncoderFigure({ choice, step, onExplore }: { choice: number; step: number; onExplore: Explore }) {
   const { t } = useLanguage()
-  if (step === 0) return <TokenCountFigure />
   const trace = traceEncoder(choice)
   const usingIndex = step >= 3,
     current = step === 2 ? trace.after : trace.before
@@ -169,6 +176,11 @@ export function EncoderFigure({ choice, step }: { choice: number; step: number }
         point: record.vector,
         old: step === 2 && trace.queryVersion === 1 ? old[i].vector : undefined,
       }))
+  if (step === 0) {
+    return <TokenCountFigure onCompare={() => onExplore(initializationQuestion.id, initializationQuestion.ask)}>
+      <CoordinatePlot pins={pins} project={false} showStartingLayout />
+    </TokenCountFigure>
+  }
   const caption = [
     t('Project both documents onto the query [1, 0]', '把两个文档投影到查询 [1, 0] 上'),
     t('Watch the shared table change', '观察共享词表发生的变化'),
