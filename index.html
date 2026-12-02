@@ -3,7 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f7f7f2" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f8f4" />
+    <script>
+      // Apply an explicit preference before the first paint. CSS otherwise follows the system.
+      try {
+        const saved = localStorage.getItem('how-it-runs.theme')
+        if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved
+      } catch {}
+    </script>
     <meta name="description" content="Inspect algorithms and computing systems through interactive, step-by-step experiments." />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <title>How It Runs</title>

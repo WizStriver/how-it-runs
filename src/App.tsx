@@ -11,6 +11,7 @@ import { useLanguage } from './i18n/Language'
 import { lessons } from './lessons/registry'
 import { LessonCatalog } from './ui/LessonCatalog'
 import { Icon } from './ui/Icon'
+import { ThemeToggle } from './ui/ThemeToggle'
 import { lessonRoute, studyPath } from './knowledge/routes'
 import { studyChanged } from './knowledge/studyHistory'
 import { CatalogSuspended, PlaybackSuspended } from './player/PlaybackSuspended'
@@ -120,6 +121,7 @@ export function App() {
             </span>
           </a>
           <nav aria-label={t('Main navigation', '主导航')}>
+            <ThemeToggle />
             <button
               className="language-switch"
               lang={locale === 'en' ? 'zh-CN' : 'en'}
