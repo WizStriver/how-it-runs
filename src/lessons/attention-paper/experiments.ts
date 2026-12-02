@@ -6,7 +6,11 @@ const number = (n: number | string): Pair => [String(n), String(n)]
 const row = (en: string, zh: string, value: string, magnitude?: number): Reading =>
   ({ label: [en, zh], value, magnitude })
 const frame = (title: Pair, detail: Pair, ...rows: Reading[]): Frame => ({ title, detail, rows })
-const need = (id: string, en: string, zh: string) => ({ id, ask: pair(en, zh) })
+function need(id: string, en: string, zh: string, apply: (choice: number) => Pair, choiceFor?: (choice: number) => number) {
+  return { id, ask: pair(en, zh), apply, choiceFor }
+}
+const referenceWord = (choice: number) => choice === 0 ? 'cat' : 'dog'
+const publishedScore = (choice: number) => [28.4, 41.0, 41.8][choice].toFixed(1)
 const fixed = (value: number, digits = 3) => value.toFixed(digits)
 
 const complexity: PaperNode = {
@@ -15,7 +19,12 @@ const complexity: PaperNode = {
   intro: pair('Let each token carry eight numbers. Change the sentence length and separate total work from waiting for earlier positions.', '每个词元携带 8 个数。改变句长，把总工作量和等待前一个位置的时间分开看。'),
   control: pair('Tokens in the sequence', '序列中的词元数'),
   options: [number(4), number(16)],
-  needs: [need('path-count', 'How many hops separate two distant tokens?', '两个相隔很远的词元要传递几次才能相遇？')],
+  needs: [need('path-count', 'How many relays separate the first and last tokens?', '首尾两个词元之间要传递几次？',
+    i => {
+      const n = [4, 16][i]
+      return pair('For your '+n+' tokens, a chain takes '+(n-1)+' hops from first to last. Full attention can connect them in one layer even when its arithmetic cost is greater.',
+        '你的序列有 '+n+' 个词元。逐个传递需要 '+(n-1)+' 步，全局注意力一层即可连通首尾，即使它的计算主项更大。')
+    })],
   run(i) {
     const n = [4, 16][i], d = 8, k = 2, r = 2
     const full = n * n * d, recurrent = n * d * d
@@ -72,11 +81,21 @@ const training: PaperNode = {
   control: pair('Reference token after “the”', '“the” 后的参考词元'),
   options: [pair('cat', 'cat（猫）'), pair('dog', 'dog（狗）')],
   needs: [
-    need('batching', 'What does one batch of paired translations contain?', '一批互译句子里究竟包含什么？'),
-    need('adam', 'How does Adam turn the slope into a weight update?', 'Adam 怎样把斜率变成一次权重更新？'),
-    need('schedule', 'Why does the step size rise and then fall?', '为什么步长会先增后减？'),
-    need('smoothing', 'What happens if the reference receives less than 100% of the target mass?', '如果把一部分目标概率分给参考词以外的词，会怎样？'),
-    need('dropout', 'Which signal survives when dropout blocks a branch?', '随机丢弃关掉一条支路时，什么信号还能通过？'),
+    need('batching', 'Where does the reference word for this update come from?', '这次更新所用的参考词来自哪里？',
+      i => pair('In your batch the paired reference translation contains “the '+referenceWord(i)+'”. The decoder receives “the” before it is asked to predict “'+referenceWord(i)+'”.',
+        '你的批次中，配对的参考译文含有 “the '+referenceWord(i)+'”。解码器先接收 the，再被要求预测 '+referenceWord(i)+'。')),
+    need('adam', 'How does Adam turn the slope into a weight update?', 'Adam 怎样把斜率变成一次权重更新？',
+      i => pair('Back at the first update, Adam’s corrected slope has sign '+(i ? '+' : '−')+'. With the toy rate of 0.2, subtracting the normalized slope moves w to '+(i ? '−0.2' : '+0.2')+'.',
+        '回到第一次更新，Adam 校正后的斜率符号是 '+(i ? '+' : '−')+'。示例步长取 0.2，减去归一化的斜率后，w 变为 '+(i ? '−0.2' : '+0.2')+'。')),
+    need('schedule', 'What would set the size of this move in the original model?', '在原模型中，这一步迈多大由什么决定？',
+      i => pair('The schedule supplies a positive rate, while the slope sets the sign. For reference “'+referenceWord(i)+'”, a different rate changes how far w moves in the same direction.',
+        '学习率调度提供正的步长，斜率决定方向。参考词为 '+referenceWord(i)+' 时，更换学习率会改变 w 沿当前方向移动的幅度。'), () => 1),
+    need('smoothing', 'What changes if the reference gets less than all of the target mass?', '如果不给参考词全部目标概率，斜率会怎样？',
+      i => pair('In your two-word vocabulary, moving 0.1 from “'+referenceWord(i)+'” to the other word changes the slope from '+(i ? '+0.5 to +0.4' : '−0.5 to −0.4')+' at the initial tie.',
+        '在你的双词表里，把 0.1 从 '+referenceWord(i)+' 分给另一个词时，起始平局位置的斜率从 '+(i ? '+0.5 变为 +0.4' : '−0.5 变为 −0.4')+'。'), () => 1),
+    need('dropout', 'When a branch is dropped, can the decoder still receive its input?', '丢弃子层支路后，解码器还能接收到原输入吗？',
+      i => pair('On the “'+referenceWord(i)+'” example, dropout can change hidden activations while the residual input survives. The paired reference and the rule for comparing the prediction to it stay fixed.',
+        '参考词为 '+referenceWord(i)+' 时，dropout 可以改变隐藏层活动，残差直连仍传递输入。配对参考词和比较预测与参考的规则保持相同。')),
   ],
   run(i) {
     const target = i === 0 ? 'cat' : 'dog'
@@ -130,7 +149,9 @@ const adam: PaperNode = {
   title: pair('How does Adam remember an earlier slope?', 'Adam 怎样记住上一步的斜率？'),
   intro: pair('Take two steps on a single parameter. Keep the first slope at +1 and reverse the second to see why a running average matters.', '只更新一个参数。第一步斜率固定为 +1，改变第二步的方向，看移动平均怎样留下上一步的痕迹。'),
   control: pair('Second slope', '第二步斜率'), options: [number('+1'), number('−1')],
-  needs: [need('gradient', 'How do I tell which direction lowers a loss?', '怎样判断往哪里走会让损失变小？')],
+  needs: [need('gradient', 'Which way would the newest slope alone move the weight?', '只看最新一次斜率，权重会往哪边走？',
+    i => pair('Your newest slope is '+(i ? '−1' : '+1')+', pointing downhill toward '+(i ? 'larger' : 'smaller')+' w. Adam also remembers the first +1 slope, so its second move is '+(i ? '+0.0053' : '−0.1000')+'.',
+      '你最新的斜率为 '+(i ? '−1' : '+1')+'，下坡方向是让 w '+(i ? '变大' : '变小')+'。Adam 还记得第一次的 +1，因此第二次移动量为 '+(i ? '+0.0053' : '−0.1000')+'。'), i => 1-i)],
   run(i) {
     const g = i === 0 ? 1 : -1
     const [one,two] = adamSteps([1,g], .1)
@@ -175,7 +196,10 @@ const batching: PaperNode = {
   id: 'batching', section: '§5.1–5.2',
   title: pair('Why group translations by length?', '为什么按长度组织翻译训练批次？'),
   intro: pair('A token is a piece of text, sometimes only part of a word. Parallel processing often pads shorter rows to a common length. Pack four source rows into two batches of two.', '词元是一小段文本，有时只是词的一部分。为并行计算，较短的行通常要填充到同样长。把四行原文分成两批，每批两行。'),
-  control: pair('Pairing rule', '分组规则'), options: [pair('Mix lengths', '混合长短句'), pair('Group similar lengths', '把相近长度分组')], needs: [],
+  control: pair('Pairing rule', '分组规则'), options: [pair('Mix lengths', '混合长短句'), pair('Group similar lengths', '把相近长度分组')],
+  needs: [need('subwords', 'When a batch counts tokens, must a token be an entire word?', '批次按词元计数时，一个词元必须是完整单词吗？',
+    i => pair('BPE merges create units smaller than or equal to words. The four source lengths here already count those units; the '+(i ? 'similar-length' : 'mixed-length')+' grouping changes padding, not these 18 real units.',
+      'BPE 合并得到的单位可以只是词的一部分。这里四句的长度已经按词元计数；'+(i ? '按相近长度' : '混合长短句')+'分组会改变填充量，18 个真实词元仍然相同。'))],
   run(i) {
     const groups = i === 0 ? [[2,6],[3,7]] : [[2,3],[6,7]]
     const padding = groups.map(([a,b]) => Math.abs(a-b))
@@ -200,7 +224,9 @@ const smoothing: PaperNode = {
   title:pair('What target does a less certain teacher give?', '降低参考答案的确定性后，学习目标变成什么？'),
   intro:pair('Use three possible next tokens. The first is the reference. Keep the model’s prediction fixed while changing the target it trains against.', '设下一个词元有三种可能，第一项是参考词。固定模型预测，只改它要逼近的目标。'),
   options:[number('ε = 0'),number('ε = 0.1')], control:pair('Label smoothing', '标签平滑'),
-  needs:[need('probability','How can several alternatives share one unit of probability?', '几个选项怎样分享总量为 1 的概率？')],
+  needs: [need('share', 'How should I split a fixed amount between equally likely alternatives?', '当两个备选词同等对待时，怎样平分一份固定的概率？',
+    i => pair('Your reference keeps '+(i ? '0.90' : '1.00')+'. Splitting the remaining '+(i ? '0.10' : '0.00')+' equally gives each alternative '+(i ? '0.05' : '0.00')+'.',
+      '你的参考词保留 '+(i ? '0.90' : '1.00')+'。余下 '+(i ? '0.10' : '0.00')+' 平分后，每个备选词得到 '+(i ? '0.05' : '0.00')+'。'), () => 2)],
   run(i) {
     const epsilon = i*.1, target=[1-epsilon,epsilon/2,epsilon/2], prediction=[.98,.01,.01]
     const loss = -target.reduce((s,t,j)=>s+t*Math.log(prediction[j]),0)
@@ -244,11 +270,21 @@ const evidence: PaperNode = {
   control:pair('Test set and edition', '测试集与版本'),
   options:[pair('EN→DE · 2017','英→德 · 2017'),pair('EN→FR · 2017','英→法 · 2017'),pair('EN→FR · arXiv v7','英→法 · arXiv v7')],
   needs:[
-    need('beam','Can a second-best first word yield the best complete translation?', '第一个词排名第二，整句还能排名第一吗？'),
-    need('bleu','How does BLEU count word order and penalize a short output?', 'BLEU 怎样考虑词序，又怎样惩罚太短的译文？'),
-    need('ablations','How much does one measured architecture change affect the development score?', '只看选定的一项结构改动，开发集指标偏移了多少？'),
-    need('parsing','How do we score a model that predicts phrase brackets instead of translated words?', '输出短语括号而非译词时，怎样评分？'),
-    need('head-evidence','Does a strong attention link guarantee a large contribution?', '注意力连线很强，就一定贡献很大吗？'),
+    need('beam', 'Which translations even reach the BLEU evaluation?', '哪些候选译文有机会进入 BLEU 评测？',
+      i => pair('The big-model score of '+publishedScore(i)+' BLEU was measured after beam-4 decoding with α = 0.6. Search changes the candidate sent to the evaluator, even with fixed model weights.',
+        '大模型的 '+publishedScore(i)+' 个 BLEU 点是在束宽 4、α = 0.6 解码后评得的。同一套权重下，搜索规则仍可改变送入评测的译文。'), () => 1),
+    need('bleu', 'How does BLEU count word order and penalize a short output?', 'BLEU 怎样考虑词序，又怎样惩罚太短的译文？',
+      i => pair('Read '+publishedScore(i)+' as a corpus score combining clipped 1–4-gram matches and a brevity penalty. It cannot be read as a percentage of correctly translated sentences.',
+        '把 '+publishedScore(i)+' 理解为综合截断 1–4 元匹配与长度惩罚的语料得分，不能把它当成译对的句子百分比。'), () => 1),
+    need('ablations', 'Does the test score reveal which design change helped?', '仅凭测试分数能看出是哪一项改动起了作用吗？',
+      i => pair('The '+publishedScore(i)+' score compares the whole big configuration. Use a matched development comparison to isolate a design setting; Table 3 uses newstest2013 rather than the test set used here.',
+        '这里的 '+publishedScore(i)+' 分对应整个大模型配置。要研究单一设置，要看控制条件的比较；表 3 使用 newstest2013 开发集，与此处的测试集不同。')),
+    need('parsing', 'What evidence comes from a task other than translation?', '除了翻译，论文还用什么任务检验这个思路？',
+      i => pair('Your '+publishedScore(i)+' is a translation BLEU. Parsing supplies separate evidence measured in labeled bracket F1 (91.3 and 92.7), using a four-layer model trained for that task.',
+        '当前 '+publishedScore(i)+' 是翻译 BLEU。另一项证据来自针对解析任务训练的四层模型，用带标签括号的 F1 计分（91.3 和 92.7）。')),
+    need('interpretation', 'Could an attention map alone explain the measured translation score?', '仅凭一张注意力图，能解释测到的翻译分数吗？',
+      i => pair('A head map can suggest a token dependency. The score of '+publishedScore(i)+' comes from complete translations across the test corpus, after mixing values and passing through all later layers.',
+        '某个头的图可以提示词之间的依赖。'+publishedScore(i)+' 分则来自测试语料上的完整译文，经历了值的混合以及后续所有层的计算。'), () => 1),
   ],
   run(i) {
     const base = i===0 ? 27.3 : 38.1, big = [28.4,41,41.8][i], difference=big-base
@@ -274,7 +310,13 @@ const beam: PaperNode = {
   title:pair('When does greedy decoding lose a translation?', '贪心解码什么时候会错过更好的整句？'),
   intro:pair('Decode a two-word toy translation of “il court”. Paths carry the product of their word probabilities. Every two-word path then ends with probability 1.', '解码法语 “il court” 的两词示例译文。路径概率等于沿途各词的条件概率相乘。每条两词路径之后都以概率 1 结束。'),
   control:pair('Paths to keep per step', '每步保留的路径数'),options:[number(1),number(2)],
-  needs:[need('probability','How does a score become a share of the next-token probability?', '分数怎样变成下一个词元的概率份额？')],
+  needs: [
+    need('length-penalty', 'Could a length penalty reverse the ranking of our completed candidates?', '长度惩罚会颠倒这里完整候选译文的排名吗？',
+      i => pair('All complete candidates in your width-'+(i+1)+' search contain two words, so the same positive length factor divides every log score. The ranking is unchanged.',
+        '你当前的束宽为 '+(i+1)+'，所有完整候选句都有两个词。每个对数分数都除以相同的正系数，因此排名不变。'), () => 1),
+    need('probability', 'How can the first two words divide the probability mass?', '第一步的两个候选词怎样瓜分概率？',
+    i => pair('Here the first row assigns 0.60 to he and 0.40 to it. With width '+(i+1)+', '+(i ? 'both probabilities become prefix factors.' : 'only the 0.60 prefix survives.'),
+      '这里第一行将 0.60 分给 he、0.40 分给 it。束宽为 '+(i+1)+' 时，'+(i ? '两个数都会成为后继路径概率的因子。' : '只有 0.60 的前缀能够继续。')))],
   run(i) {
     const {kept,expanded,winner}=beamTrace(i+1)
     return {
@@ -323,7 +365,16 @@ const ablations: PaperNode = {
     pair('One head', '单头'), pair('16 key dimensions', '键宽 16'), pair('Wider FFN', '更宽的前馈层'),
     pair('No dropout', '关闭随机丢弃'), pair('No smoothing', '关闭标签平滑'), pair('Learned positions', '学习位置编码'),
   ],
-  needs: [need('smoothing', 'How does changing the target change the loss of a confident prediction?', '改变目标分布，怎样影响同一个自信预测的损失？')],
+  needs: [
+    need('perplexity', 'What does a score in the PPL column actually measure?', 'PPL 这一列究竟量出了什么？',
+      i => {
+        const ppl = [5.29, 5.16, 4.75, 5.77, 4.67, 4.92][i]
+        return pair('The selected variant scores '+fixed(ppl,2)+' per wordpiece. Its geometric-mean probability for the observed pieces is approximately 1/'+fixed(ppl,2)+' = '+fixed(1/ppl,3)+'.',
+          '当前变体每个子词的 PPL 为 '+fixed(ppl,2)+'。它给实际子词分配的概率的几何平均约为 1/'+fixed(ppl,2)+' = '+fixed(1/ppl,3)+'。')
+      }),
+    need('smoothing', 'Why can a lower perplexity coexist with a lower BLEU?', '为什么困惑度降低，BLEU 也可能降低？',
+    i => pair('Smoothing changes how the model is trained to distribute probability. The no-smoothing row gives PPL 4.67 and BLEU 25.3 versus base 4.92 and 25.8. Read each metric separately in your selected '+['head','key-width','FFN','dropout','smoothing','position'][i]+' comparison.',
+      '平滑会改变目标概率分配。关闭平滑时 PPL 为 4.67、BLEU 为 25.3，基础行为 4.92、25.8。回到所选的'+['头数','键宽','前馈层','随机丢弃','平滑','位置编码'][i]+'比较，要分别解读这两个指标。'), () => 1)],
   run(i) {
     const settings = ['h: 8 → 1; dₖ,dᵥ: 64 → 512', 'dₖ: 64 → 16', 'dFF: 2048 → 4096', 'p: 0.1 → 0', 'ε: 0.1 → 0', 'sin/cos → Epos']
     const bleu = [24.9,25.1,26.2,24.6,25.3,25.7][i], ppl = [5.29,5.16,4.75,5.77,4.67,4.92][i]
@@ -368,29 +419,104 @@ const parsing: PaperNode = {
     }
   },
 }
-const headEvidence: PaperNode = {
-  id:'head-evidence',section:'arXiv v7 · Figs. 3–5',
-  title:pair('What does a dark attention link actually show?', '一条颜色深的注意力连线说明了什么？'),
-  intro:pair('The paper visualizes encoder heads with long-distance and pronoun-related patterns. Test what you can infer from a link weight alone using a fresh two-token example.', '论文展示了编码器中与长程依赖及代词相关的注意力图案。用一个新的双词元示例，检查仅凭连线权重能推断什么。'),
-  control:pair('Value coordinate on token A', '词元 A 的一个值坐标'),options:[number(0),number(4)],
-  needs:[need('mix','How do weights and carried values combine in a head?', '一个头怎样把注意力权重和传递的值结合起来？')],
+const subwords: PaperNode = {
+  id: 'subwords', section: '§5.1',
+  title: pair('How can two letters become a reusable token?', '两个字母怎样合成可复用的词元？'),
+  intro: pair('Learn one byte-pair encoding (BPE) merge on a tiny alphabet. Begin with separate letters inside each word. Increase the frequency of one word and watch which pair is merged first.',
+    '用一个小字母表学习一次字节对编码（BPE）合并。先拆开每个词内部的字母。改变一个词的出现次数，观察最先合并的相邻片段。'),
+  control: pair('Copies of “new”', 'new 的出现次数'),
+  options: [number(1), number(4)], needs: [],
   run(i) {
-    const a=i*4, ca=.8*a, cb=.2*2
+    const occurrences = [1, 4][i]
+    const words = [{word: 'low', count: 2}, {word: 'lower', count: 1}, {word: 'new', count: occurrences}]
+    const counts = new Map<string, number>()
+    for (const { word, count } of words) {
+      for (let j = 1; j < word.length; j++) {
+        const key = word.slice(j - 1, j + 1)
+        counts.set(key, (counts.get(key) ?? 0) + count)
+      }
+    }
+    // Stable sort preserves first encounter for ties.
+    const ranked = [...counts].sort((a, b) => b[1] - a[1])
+    const [winner, count] = ranked[0]
+    const example = i === 0 ? 'lower' : 'newer'
+    const pieces = [winner, ...example.slice(2)]
     return {
-      frames:[
-        frame(pair('Hold the attention row fixed', '固定同一行注意力'),pair('These are invented weights and values. In both cases token A gets the darkest link. Read the ranking, then inspect one value coordinate.', '权重和数值均为教学构造。两种条件下，A 的连线都最深。先读权重排名，再查看值向量的一个坐标。'),
-          row('Weight A','权重 A','0.8',.8),row('Weight B','权重 B','0.2',.2),row('A value / B value','A 的值 / B 的值',a+' / 2')),
-        frame(pair('Compute the contribution', '计算实际贡献'),pair('Multiply each weight by its value on this coordinate. A pattern in a head can suggest a linguistic hypothesis. Additional layers and the rest of the model determine a final prediction.', '将每个权重乘以该坐标的值。某个头的图案可以启发语言学假设；最终预测还受到其他层和其余路径的影响。'),
-          row('A · 0.8 × value','A · 0.8 × 值',fixed(ca,1),ca/3.2),row('B · 0.2 × 2','B · 0.2 × 2',fixed(cb,1),cb/3.2),row('Coordinate output','该坐标的输出',fixed(ca+cb,1))),
+      frames: [
+        frame(pair('Count adjacent symbol pairs', '数相邻符号对'),
+          pair('The training words are low × 2, lower × 1 and new × '+occurrences+'. Each occurrence votes once for each neighboring pair, inside that word only.',
+            '训练词为 low × 2、lower × 1、new × '+occurrences+'。每次出现都为词内的每一对相邻字母计数，不跨词计数。'),
+          ...ranked.slice(0,4).map(([key,value]) => row(key.split('').join(' + '),key.split('').join(' + '),String(value),value/count))),
+        frame(pair('Join the winning pair', '合并获胜的一对'),
+          pair('When counts tie, this example picks the first pair encountered in the listed words. Repeat such merges to build a vocabulary. Later tokenization applies the learned merge order.',
+            '若计数相同，本例选择按上述词序最先遇到的一对。反复合并就得到词表；之后切分文本时，按学得的合并顺序操作。'),
+          row('Merge', '合并', winner[0]+' + '+winner[1]+' → '+winner), row(example,example,pieces.join(' | '))),
       ],
-      question:pair('Which token contributes more to this output coordinate?', '哪个词元对这个输出坐标的贡献更大？'),
-      answers:[number('B'),number('A')],correct:i,
-      reason:pair('A contributes '+fixed(ca,1)+' and B contributes '+fixed(cb,1)+', even though the weight on A remains 0.8.', 'A 贡献 '+fixed(ca,1)+'，B 贡献 '+fixed(cb,1)+'，两种设置下 A 的权重始终为 0.8。'),
+      question: pair('Which pair becomes a new token in this round?', '这一轮哪一对会成为新词元？'),
+      answers: [number('lo'),number('ne')], correct:i,
+      reason:pair('The pair '+winner+' appears '+count+' times and wins under the tie rule. Applying it to '+example+' gives '+pieces.join(' | ')+'.',
+        winner+' 出现 '+count+' 次，根据平局规则胜出。对 '+example+' 应用它，得到 '+pieces.join(' | ')+'。'),
     }
   },
 }
-
+const perplexity: PaperNode = {
+  id: 'perplexity', section: '§6.2 · Table 3',
+  title: pair('How surprising were the reference tokens?', '模型遇到实际词元时有多意外？'),
+  intro: pair('Read the probabilities the model gave to two tokens that actually appeared. A smaller probability on the observed token makes it more surprising.',
+    '读出模型给两个实际出现的词元所分配的概率。实际词元得到的概率越小，它对模型来说越意外。'),
+  control: pair('Two reference probabilities', '两个实际词元的概率'),
+  options: [number('0.50 · 0.50'),number('0.75 · 0.25')], needs: [],
+  run(i) {
+    const [p,q] = i === 0 ? [.5,.5] : [.75,.25]
+    const typical = Math.sqrt(p*q), ppl = 1/typical
+    return {
+      frames: [
+        frame(pair('Combine the two prediction steps', '把两次预测结合起来'),
+          pair('These are successive conditional probabilities. Multiply to get the probability of observing the two-token continuation. The square root gives the geometric mean per token.',
+            '两项是连续两次预测的条件概率。相乘得到这段双词元续写出现的概率，再取平方根得到每个词元概率的几何平均。'),
+          row('Product', '乘积', fixed(p*q,4)), row('Square root of product', '乘积的平方根',fixed(typical,4),typical)),
+        frame(pair('Take its reciprocal', '取倒数'),
+          pair('Perplexity is the reciprocal of this geometric mean, equivalently exp(average negative log probability). Compare like units: tokenization changes both the probabilities and the count of prediction steps.',
+            '困惑度是该几何平均的倒数，也等于平均负对数概率的指数。比较时应使用相同单位：分词方式会同时改变预测概率和步数。'),
+          row('PPL', 'PPL', '1 / '+fixed(typical,4)+' ≈ '+fixed(ppl,2))),
+      ],
+      question: pair('What perplexity follows from these two observations?', '这两次观测得到的困惑度是多少？'),
+      answers: [number('2.00'),number('2.31')], correct:i,
+      reason:pair('Their geometric-mean probability is '+fixed(typical,4)+', so PPL is '+fixed(ppl,2)+'.',
+        '两者的概率几何平均为 '+fixed(typical,4)+'，因此困惑度为 '+fixed(ppl,2)+'。'),
+    }
+  },
+}
+const lengthPenalty: PaperNode = {
+  id:'length-penalty', section:'§6.1 · GNMT Eq. 14',
+  title:pair('How can length normalization change which sentence wins?', '长度归一化怎样改变译文排名？'),
+  intro:pair('Compare two completed candidates of different lengths. The paper uses the length term from Wu et al. (2016) in translation decoding.',
+    '比较两个已经生成完毕、长度不同的候选译文。论文在翻译解码中采用 Wu 等人（2016）的长度归一化项。'),
+  control:pair('Length-penalty exponent', '长度惩罚指数'),options:[number('α = 0'),number('α = 0.6')],needs:[],
+  run(i) {
+    const alpha = i === 0 ? 0 : .6
+    const candidates = [{len:1, p:.30}, {len:5, p:.25}]
+    const factors = candidates.map(({len}) => ((5+len)/6)**alpha)
+    const scores = candidates.map(({p},j) => Math.log(p)/factors[j])
+    return {
+      frames:[
+        frame(pair('Start with sequence probabilities', '从整句概率开始'),
+          pair('Each additional word multiplies the sequence probability by a number at most one. The natural logarithm preserves the ranking and turns these products into sums.',
+            '每增加一个词，整句概率就乘以一个不超过 1 的数。自然对数保持排名不变，同时把连乘变为连加。'),
+          ...candidates.map(({len,p}) => row(len+' tokens · probability → log',len+' 个词元 · 概率 → 对数',fixed(p,2)+' → '+fixed(Math.log(p))))),
+        frame(pair('Divide each log score by its length factor', '各自除以长度因子'),
+          pair('Use ((5 + length) / 6) raised to α. When α is positive, a longer candidate gets a larger denominator. Dividing a negative log score by it moves the score closer to zero; higher wins.',
+            '长度因子为 ((5 + 长度) / 6) 的 α 次方。α 为正时，长译文的分母更大。负的对数分数除以后更接近零，较大的分数胜出。'),
+          ...scores.map((s,j)=>row(candidates[j].len+' tokens · factor / score',candidates[j].len+' 个词元 · 因子 / 分数',fixed(factors[j])+' / '+fixed(s)))),
+      ],
+      question:pair('Which completed candidate wins under this scoring rule?', '按当前评分规则，哪个已完成候选胜出？'),
+      answers:[pair('One token','一个词元'),pair('Five tokens','五个词元')],correct:i,
+      reason:pair('Scores are '+fixed(scores[0])+' and '+fixed(scores[1])+'. The candidate with '+candidates[i].len+' token(s) has the higher normalized log score.',
+        '两个分数是 '+fixed(scores[0])+' 和 '+fixed(scores[1])+'。含 '+candidates[i].len+' 个词元的候选归一化对数分数较大。'),
+    }
+  },
+}
 export const experimentNodes: PaperNode[] = [
   complexity, pathCount, training, batching, adam, gradient, schedule, smoothing, dropout,
-  evidence, beam, bleu, ablations, parsing, headEvidence,
+  evidence, beam, bleu, ablations, parsing, subwords, perplexity, lengthPenalty,
 ]

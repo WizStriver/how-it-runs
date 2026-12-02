@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { experimentNodes } from './experiments'
 import { adamSteps, beamTrace, corpusBleu, learningRate, spanScore } from './experimental-math'
 
 test('warmup increases linearly and inverse-square-root decay halves at four times the peak step', () => {
@@ -40,4 +41,42 @@ test('bracket scoring requires both the label and the boundaries', () => {
   assert.equal(actual.precision, 1 / 3)
   assert.equal(actual.recall, 1 / 2)
   assert.equal(actual.f1, 2 / 5)
+})
+
+test('every paper experiment returns finite readings and bilingual, applicable answers', () => {
+  for (const node of experimentNodes) {
+    for (const [choice] of node.options.entries()) {
+      const run = node.run(choice)
+      assert.ok(run.frames.length >= 2, node.id)
+      assert.ok(run.answers[run.correct]?.every(Boolean), node.id)
+      assert.ok(run.reason.every(Boolean), node.id)
+      for (const { rows } of run.frames) {
+        assert.ok(rows.length > 0, node.id)
+        for (const { value, magnitude } of rows) {
+          assert.doesNotMatch(value, /undefined|NaN|Infinity/, node.id)
+          if (magnitude !== undefined) assert.ok(magnitude >= 0 && magnitude <= 1, node.id)
+        }
+      }
+      for (const edge of node.needs) assert.ok(edge.apply?.(choice).every(Boolean), node.id+' → '+edge.id)
+    }
+  }
+})
+
+test('both paper editions and their evaluation splits are distinguished', () => {
+  const find = (id: string) => experimentNodes.find(node => node.id === id)!
+  const testSet = find('evidence')
+  assert.match(testSet.run(1).reason[0], /41\.0 − 38\.1 = 2\.9/)
+  assert.match(testSet.run(2).reason[0], /41\.8 − 38\.1 = 3\.7/)
+  assert.match(testSet.run(1).frames[2].detail[0], /§6\.1 prose still gives 41\.0/)
+  assert.match(find('ablations').run(3).reason[0], /newstest2013/)
+  assert.match(find('parsing').section, /arXiv v7/)
+})
+
+test('the displayed BLEU answers are computed for the supplied candidate and reference', () => {
+  const bleu = experimentNodes.find(node => node.id === 'bleu')!
+  for (const [choice, candidate] of bleu.options.entries()) {
+    const { score } = corpusBleu([{candidate: candidate[0].split(' '), reference: 'the black bird flies home'.split(' ')}])
+    const run = bleu.run(choice)
+    assert.equal(run.answers[run.correct][0], score.toFixed(1))
+  }
 })
