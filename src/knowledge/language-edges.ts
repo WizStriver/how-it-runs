@@ -55,6 +55,11 @@ export const languageEdges: LessonEdges = {
   ],
   'before-transformer-recurrent': [
     edge(
+      'lstm-memory',
+      'If this memory had a separate output gate, how much could it reveal?',
+      '如果为这份记忆单独加一个输出门，能读出多少？',
+    ),
+    edge(
       'lang-squash',
       'How does this reader squeeze an unbounded sum into one memory coordinate?',
       '这个读者怎样把一个没有上下界的和压进一个记忆坐标？',
@@ -72,6 +77,11 @@ export const languageEdges: LessonEdges = {
   ],
   'before-transformer-translation': [
     edge(
+      'seq2seq-chain',
+      'What probability does this decoder assign to the words it just followed?',
+      '沿当前解码路径走过的这些词，联合概率是多少？',
+    ),
+    edge(
       'lang-carry',
       'How many coordinates are available to remember the whole source?',
       '模型用多少个坐标记住整句原文？',
@@ -83,6 +93,16 @@ export const languageEdges: LessonEdges = {
     ),
   ],
   'before-transformer-alignment': [
+    edge(
+      'bahdanau-credit',
+      'If the score for noir rises, how does this mixed context change?',
+      '只提高 noir 的得分，这一步混出的上下文会怎样变化？',
+    ),
+    edge(
+      'luong-global',
+      'If this state used a dot score, how well would it match noir?',
+      '如果改用点积评分，这个状态与 noir 的匹配分数是多少？',
+    ),
     edge(
       'probability',
       'Which source word gets the biggest share in this alignment row?',
@@ -141,6 +161,11 @@ export const languageEdges: LessonEdges = {
     ),
   ],
   'transformer-attention': [
+    edge(
+      'luong-global',
+      'Which raw dot product do global dot attention and this head share before scaling?',
+      '全局点积注意力和本头在缩放前共用哪个点积计算？',
+    ),
     edge(
       'causal-attention',
       'Which keys can this reading position use after masking?',

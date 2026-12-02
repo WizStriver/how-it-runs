@@ -4,7 +4,13 @@ import { languageEdges, languageNodes } from './language'
 import { outcomeAt } from './language-sampling'
 import { foundationQuestions } from '../lessons/foundations/questions'
 import { basics } from '../lessons/foundations/first'
-import { historyLessons } from '../lessons/foundations/history'
+import {
+  historyLessons,
+  runTranslation,
+  runRecurrent,
+  runAlignment,
+  SEQ2SEQ_TARGET_CANDIDATES,
+} from '../lessons/foundations/history'
 import { outline as foundations, routeFor as foundationRoute } from '../lessons/foundations/catalog'
 import { transformerQuestions } from '../lessons/transformer/questions'
 import { defaultPrompts, forward } from '../lessons/transformer/model'
@@ -139,4 +145,55 @@ test('a recurrent detour answers for the exact word selected in the trace', () =
     first.check.answers[first.check.correct][0],
     last.check.answers[last.check.correct][0],
   )
+})
+
+test('historical paper returns use the actual parent path, cell coordinate and alignment scores', () => {
+  const selected = (qs: LiveQuestion[], id: string) => {
+    const check = qs.find((q) => q.id === id)!.check
+    return Number(check.answers[check.correct][0])
+  }
+  const rounded = (n: number) => Number(n.toFixed(3))
+  for (const mode of [0, 1])
+    for (const source of [0, 1, 2]) {
+      const run = runTranslation(source, 0.5)
+      let score = 1
+      for (const s of run.steps) {
+        const token = mode === 0 ? s.goldToken : s.predFree
+        score *= (mode === 0 ? s.probsTeacher : s.probsFree)[
+          SEQ2SEQ_TARGET_CANDIDATES.indexOf(token)
+        ]
+        if (token === '<end>') break
+      }
+      assert.equal(
+        selected(foundationQuestions('translation', 1, [source, mode, 0.5]), 'seq2seq-chain'),
+        rounded(score),
+      )
+    }
+  const hidden = runRecurrent(['dog', 'bites', 'cat'], 0.6)
+  for (const position of [1, 2, 3])
+    assert.equal(
+      selected(foundationQuestions('recurrent', 1, [0, 0.6, 0.2], position), 'lstm-memory'),
+      rounded(0.25 * Math.tanh(hidden.states[position][0])),
+    )
+  for (const position of [0, 1, 2]) {
+    const model = runAlignment(1.5, 0.8),
+      state = model.steps[position],
+      n = model.annotations[2]
+    assert.equal(
+      selected(foundationQuestions('alignment', 0, [position, 1.5, 0.8]), 'luong-global'),
+      rounded(n[0] * state.decoderState[0] + n[1] * state.decoderState[1]),
+    )
+    const mix = (delta: number) => {
+      const mass = state.scores.map((s, i) => Math.exp(s + (i === 2 ? delta : 0)))
+      return (
+        mass.reduce((v, m, i) => v + m * model.annotations[i][0], 0) /
+        mass.reduce((v, m) => v + m, 0)
+      )
+    }
+    const eps = 1e-5
+    assert.equal(
+      selected(foundationQuestions('alignment', 2, [position, 1.5, 0.8]), 'bahdanau-credit'),
+      rounded((mix(eps) - mix(-eps)) / (2 * eps)),
+    )
+  }
 })

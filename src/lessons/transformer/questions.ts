@@ -261,6 +261,27 @@ export function transformerQuestions(input: TransformerInputs): LiveQuestion[] {
       ]
     }
     case 'attention': {
+      if (step === 0) {
+        const q = h.q[row],
+          k = h.k[keyIndex],
+          raw = q[0] * k[0] + q[1] * k[1]
+        return [
+          question(
+            origin,
+            'luong-global',
+            text(
+              `Before scaling or masking, what dot score would head ${head + 1} assign to “${word}” and “${tokens[keyIndex]}”?`,
+              `还没缩放或遮挡时，头 ${head + 1} 中 ${word} 与 ${tokens[keyIndex]} 的点积是多少？`,
+            ),
+            same(fmt(raw)),
+            [same(fmt(raw / Math.sqrt(q.length))), same(fmt(q[0] * k[0])), same(fmt(raw + 1))],
+            text(
+              `Like the dot variant of Luong global attention, multiply corresponding coordinates and add: ${list(q)} · ${list(k)} ≈ ${fmt(raw)}. This Transformer head then scales by √${q.length}, giving ${fmt(raw / Math.sqrt(q.length))}.`,
+              `与 Luong 全局注意力的点积变体一样，先把坐标对应相乘再加总：${list(q)} · ${list(k)} ≈ ${fmt(raw)}。当前 Transformer 头还会除以 √${q.length}，得到 ${fmt(raw / Math.sqrt(q.length))}。`,
+            ),
+          ),
+        ]
+      }
       if (step < 2)
         return [
           question(

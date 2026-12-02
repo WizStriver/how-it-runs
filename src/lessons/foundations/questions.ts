@@ -4,6 +4,7 @@ import { examples, embeddings, endings, nouns, predict, trainOne } from './predi
 import {
   ALIGNMENT_SOURCE_TOKENS,
   RECURRENT_SENTENCES,
+  SEQ2SEQ_TARGET_CANDIDATES,
   runAlignment,
   runRecurrent,
   runTranslation,
@@ -385,6 +386,7 @@ export function foundationQuestions(
       const index = Math.max(1, Math.min(words.length, memoryPosition))
       const input = trace.sums[index - 1][0],
         stored = trace.states[index][0]
+      const exposed = 0.25 * Math.tanh(stored)
       return [
         question(
           origin,
@@ -412,6 +414,21 @@ export function foundationQuestions(
               '，传给下一步。',
           ),
           input < -0.5 ? 0 : input > 0.5 ? 2 : 1,
+        ),
+        question(
+          origin,
+          'lstm-memory',
+          text(
+            `Your reader stores ${fmt(stored)} after “${words[index - 1]}”. If that value were c in an LSTM with output gate 0.25, what would h be?`,
+            `读到 ${words[index - 1]} 后，当前读者存下 ${fmt(stored)}。若用它作为 LSTM 的 c，并设输出门为 0.25，h 应是多少？`,
+          ),
+          same(fmt(exposed)),
+          [same(fmt(stored)), same(fmt(Math.tanh(stored))), same('0.25')],
+          text(
+            `This reader passes its own state ${fmt(stored)} forward. In the LSTM comparison, c keeps that number while h = 0.25 × tanh(c) ≈ ${fmt(exposed)}.`,
+            `当前读者直接传递状态 ${fmt(stored)}。在假设的 LSTM 对照中，c 保留这个数，h = 0.25 × tanh(c) ≈ ${fmt(exposed)}。`,
+          ),
+          3,
         ),
       ]
     }
@@ -476,6 +493,38 @@ export function foundationQuestions(
   }
   if (slug === 'translation') {
     const run = runTranslation(a, c)
+    if (step === 1) {
+      const words: string[] = [],
+        factors: number[] = []
+      for (const s of run.steps) {
+        const token = b === 0 ? s.goldToken : s.predFree
+        const probs = b === 0 ? s.probsTeacher : s.probsFree
+        words.push(token)
+        factors.push(probs[SEQ2SEQ_TARGET_CANDIDATES.indexOf(token)])
+        if (token === '<end>') break
+      }
+      const path = words.join(' '),
+        product = factors.reduce((acc, x) => acc * x, 1)
+      const factorsText = factors.map(fmt).join(' × ')
+      const complete = words.at(-1) === '<end>'
+      return [
+        question(
+          origin,
+          'seq2seq-chain',
+          text(
+            `From “${run.source.join(' ')}”, your path follows “${path}” with factors ${factorsText}. What is the probability of reaching it?`,
+            `原句为 ${run.source.join(' ')}，当前路径是 ${path}，逐步因子为 ${factorsText}。走到这里的概率是多少？`,
+          ),
+          same(fmt(product)),
+          [same(fmt(factors.at(-1)!)), same(fmt(factors[0])), same('1')],
+          text(
+            `Multiply the unrounded factors to get ${fmt(product)}. ${complete ? 'This path includes its end token and is a complete sentence.' : 'The three displayed steps contain no end token, so this is the probability of a prefix that can still continue.'}`,
+            `把未舍入的各步因子相乘得到 ${fmt(product)}。${complete ? '这条路径已包含结束符，得到完整句子的概率。' : '三步内还没读到结束符，这是仍可继续的前缀概率。'}`,
+          ),
+          b === 0 ? 0 : 1,
+        ),
+      ]
+    }
     if (step === 0 || step === 3)
       return [
         question(
@@ -547,6 +596,27 @@ export function foundationQuestions(
   const run = runAlignment(b, c),
     current = run.steps[a],
     highest = current.weights.indexOf(Math.max(...current.weights))
+  if (step === 0) {
+    const q = current.decoderState,
+      k = run.annotations[2],
+      score = q[0] * k[0] + q[1] * k[1]
+    return [
+      question(
+        origin,
+        'luong-global',
+        text(
+          `While writing “${current.targetWord}”, replace only the scorer with Luong dot. What raw score do ${list(q)} and noir’s ${list(k)} give?`,
+          `写 ${current.targetWord} 时，仅把评分换成 Luong 点积。状态 ${list(q)} 与 noir 的 ${list(k)} 会给多少原始分？`,
+        ),
+        same(fmt(score)),
+        [same(fmt(current.scores[2])), same(percent(current.weights[2])), same(fmt(score + 1))],
+        text(
+          `Multiply matching coordinates and add: ${fmt(q[0] * k[0])} + ${fmt(q[1] * k[1])} = ${fmt(score)}. The original additive scorer on this same frame yields ${fmt(current.scores[2])}.`,
+          `对应坐标相乘相加，${fmt(q[0] * k[0])} + ${fmt(q[1] * k[1])} = ${fmt(score)}。本帧原本使用的加法评分为 ${fmt(current.scores[2])}。`,
+        ),
+      ),
+    ]
+  }
   if (step < 2)
     return [
       question(
@@ -576,8 +646,26 @@ export function foundationQuestions(
         ),
       ),
     ]
-  if (step === 2)
+  if (step === 2) {
+    const noirShare = current.weights[2],
+      noirValue = run.annotations[2][0]
+    const mixture = current.readout[0],
+      sensitivity = noirShare * (noirValue - mixture)
     return [
+      question(
+        origin,
+        'bahdanau-credit',
+        text(
+          `For “${current.targetWord}”, hold the source notes fixed. How sensitive is the first context coordinate to a small change in noir’s score?`,
+          `写 ${current.targetWord} 时固定源笔记。对 noir 的得分作微小改动，上下文的第一坐标对它的局部斜率是多少？`,
+        ),
+        same(fmt(sensitivity)),
+        [same(fmt(noirShare)), same(fmt(noirValue)), same(fmt(mixture + 1))],
+        text(
+          `A higher score shifts probability toward noir and away from the other notes. The slope is its share × (its coordinate − the current mixture): ${fmt(noirShare)} × (${fmt(noirValue)} − ${fmt(mixture)}) ≈ ${fmt(sensitivity)}.`,
+          `得分升高会把别的词的一部分份额移给 noir。局部斜率等于它的份额 ×（它的坐标 − 当前混合坐标）：${fmt(noirShare)} × (${fmt(noirValue)} − ${fmt(mixture)}) ≈ ${fmt(sensitivity)}。`,
+        ),
+      ),
       question(
         origin,
         'mix',
@@ -601,6 +689,7 @@ export function foundationQuestions(
         ),
       ),
     ]
+  }
   return [
     question(
       origin,
