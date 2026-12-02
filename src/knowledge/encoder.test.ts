@@ -5,6 +5,7 @@ import {
   encoderNode,
   initialTable,
   traceEncoder,
+  traceTagCounts,
   trainingSignal,
   type Point,
 } from './encoder'
@@ -18,6 +19,18 @@ test('encoding starts with actual normalized word counts and pools a held-out co
   assert.ok(Math.abs(sample.vector[1] - 5 / 6) < 1e-12)
   assert.throws(() => encodeText('tropical', initialTable), /outside/)
   assert.throws(() => encodeText('  ', initialTable), /at least one/)
+})
+
+test('each input word increments its named column and reordering keeps coordinates paired with words', () => {
+  const trace = (n: number, reversed = false) => traceTagCounts('rich rich cocoa', n, reversed)
+  for (const [n, counts] of [[0, [0, 0, 0]], [1, [1, 0, 0]], [2, [2, 0, 0]], [3, [2, 1, 0]]] as const)
+    assert.deepEqual(trace(n).columns.map(col => col.count), counts)
+  assert.equal(trace(0).vector, undefined)
+  const reverse = trace(1, true)
+  assert.deepEqual(reverse.columns.map(col => [col.word, col.count]), [['berry', 0], ['cocoa', 0], ['rich', 1]])
+  assert.deepEqual(reverse.columns[2].point, initialTable[0])
+  assert.deepEqual(reverse.vector, [1, 0])
+  assert.deepEqual(trace(3, true).vector, [2 / 3, 1 / 3])
 })
 
 test('each of the six shared encoder gradients agrees with a numerical perturbation of the ranking loss', () => {

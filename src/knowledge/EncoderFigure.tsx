@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useLanguage } from '../i18n/Language'
 import { traceEncoder, type Point } from './encoder'
+import { TokenCountFigure } from './TokenCountFigure'
 import './encoder-figure.css'
 
 type Trace = ReturnType<typeof traceEncoder>
@@ -139,6 +140,7 @@ function ScoreBars({ trace }: { trace: Trace }) {
 
 export function EncoderFigure({ choice, step }: { choice: number; step: number }) {
   const { t } = useLanguage()
+  if (step === 0) return <TokenCountFigure />
   const trace = traceEncoder(choice)
   const usingIndex = step >= 3,
     current = step === 2 ? trace.after : trace.before
@@ -168,12 +170,11 @@ export function EncoderFigure({ choice, step }: { choice: number; step: number }
         old: step === 2 && trace.queryVersion === 1 ? old[i].vector : undefined,
       }))
   const caption = [
-    t('Three labeled texts in the initial word table', '初始词表中的三个标注文本'),
     t('Project both documents onto the query [1, 0]', '把两个文档投影到查询 [1, 0] 上'),
     t('Watch the shared table change', '观察共享词表发生的变化'),
     t('Compare the query with what is actually stored', '对照查询与实际存储的向量'),
     t('Rank the stored documents for this query', '按当前查询的得分排列已存文档'),
-  ][step]
+  ][step - 1]
   return (
     <figure className="encoder-figure">
       <figcaption>{caption}</figcaption>
