@@ -27,8 +27,8 @@ type FocusRequest = { hash: string; checkpoint: boolean }
 export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
   const [route, refresh] = useReaderLocation(readRoute)
   const focus = useRef<FocusRequest | null>(null)
-  const { nodes, ready, retry } = useConcepts([...route.path, ...idsForTrail(route.saved)], localNodes)
-  if (!ready) return <main className="loading"><LoadStatus retry={retry}/></main>
+  const { nodes, ready, failed } = useConcepts([...route.path, ...idsForTrail(route.saved)], localNodes)
+  if (!ready) return <main className="loading"><LoadStatus failed={failed}/></main>
   const fromUrl = trailFromPath('#transformer-paper/' + route.path.join('/'), nodes)
   const trail = route.saved?.length === fromUrl.length ? route.saved : fromUrl
   return <PaperReader lesson={lesson} trail={trail} nodes={nodes} refresh={refresh} focus={focus}/>

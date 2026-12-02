@@ -20,7 +20,7 @@ function readRoute() {
 export default function Standalone() {
   const { t, locale } = useLanguage()
   const [route, refresh] = useReaderLocation(readRoute)
-  const { nodes, ready, retry } = useConcepts([...route.path, ...idsForTrail(route.saved)])
+  const { nodes, ready, failed } = useConcepts([...route.path, ...idsForTrail(route.saved)])
   let trail = route.saved ?? [visit(route.id)]
   if (ready) {
     const fromUrl = trailFromPath('#transformer-paper/' + route.path.join('/'), nodes)
@@ -30,7 +30,7 @@ export default function Standalone() {
   useEffect(() => {
     if (current) document.title = current.title[locale === 'en' ? 0 : 1] + ' · ' + t('How It Runs', '原理现场')
   }, [current, locale, t])
-  if (!ready) return <main className="loading"><LoadStatus retry={retry}/></main>
+  if (!ready) return <main className="loading"><LoadStatus failed={failed}/></main>
   if (!nodes.has(route.id)) return <main className="loading">
     <h1>{t('Concept not found', '未找到这个知识点')}</h1>
     <a href="#knowledge-map">{t('Knowledge map', '知识图谱')}</a>

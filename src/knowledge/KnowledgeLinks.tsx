@@ -54,7 +54,7 @@ export function KnowledgeLinks({
     }
   }, [origin])
   const linkedQuestion = !entry && questions.find(q => q.id === requested[0])
-  const { nodes, ready, retry } = useConcepts(linkedQuestion ? requested : [])
+  const { nodes, ready, failed } = useConcepts(linkedQuestion ? requested : [])
   useEffect(() => {
     if (entry || !requested.length) {
       attempted.current = ''
@@ -184,7 +184,7 @@ export function KnowledgeLinks({
               </p>
             </section>
           )}
-          {linkedQuestion && !ready && <LoadStatus retry={retry}/>}
+          {linkedQuestion && !ready && <LoadStatus failed={failed}/>}
           {!entry && ready && requested.length > 0 && (
             <p className="knowledge-reopen">
               {t(

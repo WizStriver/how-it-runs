@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { ConceptNode } from './model'
 import type { NodeIndex, Trail } from '../lessons/attention-paper/notebook'
 
@@ -21,22 +21,22 @@ export function idsForTrail(trail?: Trail): string[] {
 export function useConcepts(ids: readonly string[], local: NodeIndex = empty) {
   const key = JSON.stringify([...new Set(ids)].sort())
   const selection = useMemo(() => JSON.parse(key) as string[], [key])
-  const [attempt, retry] = useReducer(n => n + 1, 0)
   const version = useSyncExternalStore(subscribe, snapshot)
-  const [failed, setFailed] = useState<{ key: string; attempt: number }>()
+  const [failedKey, setFailedKey] = useState<string>()
   useEffect(() => {
     const missing = selection.filter(id => !local.has(id) && !loaded.has(id))
     if (!missing.length) return
     let active = true
+    setFailedKey(undefined)
     import('./catalog').then(catalog => catalog.getConcepts(missing)).then(result => {
       const fresh = missing.filter(id => !loaded.has(id))
       if (!fresh.length) return
       for (const id of fresh) loaded.set(id, result.get(id))
       revision++
       listeners.forEach(listener => listener())
-    }, () => { if (active) setFailed({ key, attempt }) })
+    }, () => { if (active) setFailedKey(key) })
     return () => { active = false }
-  }, [key, selection, local, attempt])
+  }, [key, selection, local])
   const { nodes, ready } = useMemo(() => {
     const found = new Map(local)
     for (const id of selection) {
@@ -45,5 +45,5 @@ export function useConcepts(ids: readonly string[], local: NodeIndex = empty) {
     }
     return { nodes: found, ready: selection.every(id => local.has(id) || loaded.has(id)) }
   }, [local, selection, version])
-  return { nodes, ready, retry: failed?.key === key && failed.attempt === attempt ? retry : undefined }
+  return { nodes, ready, failed: failedKey === key }
 }

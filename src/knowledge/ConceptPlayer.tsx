@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType } from 'react'
+import { useEffect, useReducer, useState, type ComponentType } from 'react'
 import { useLanguage } from '../i18n/Language'
 import { Playback, type Player } from '../player/Playback'
 import type { Visit } from '../lessons/attention-paper/notebook'
@@ -10,7 +10,7 @@ import { LoadStatus } from './LoadStatus'
 const resolvedViews = new WeakMap<object, unknown>()
 
 function ViewSlot<P extends object>({ load, props }: { load: ViewLoader<P>; props: P }) {
-  const [generation, setGeneration] = useState(0)
+  const [, refreshView] = useReducer(n => n + 1, 0)
   const [failure, setFailure] = useState<ViewLoader<P> | null>(null)
   const View = resolvedViews.get(load) as ComponentType<P> | undefined
   useEffect(() => {
@@ -18,15 +18,12 @@ function ViewSlot<P extends object>({ load, props }: { load: ViewLoader<P>; prop
     let active = true
     load().then(component => {
       resolvedViews.set(load, component)
-      if (active) setGeneration(n => n + 1)
+      if (active) refreshView()
     }, () => { if (active) setFailure(() => load) })
     return () => { active = false }
-  }, [load, generation, View])
+  }, [load, View])
   if (View) return <View {...props}/>
-  return <LoadStatus retry={failure === load ? () => {
-    setFailure(null)
-    setGeneration(n => n + 1)
-  } : undefined}/>
+  return <LoadStatus failed={failure === load}/>
 }
 
 type Props = {

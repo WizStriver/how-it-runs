@@ -31,8 +31,8 @@ type Props = {
 export default function Study(props: Props) {
   const catalogOpen = useContext(CatalogSuspended)
   const { t } = useLanguage()
-  const { nodes, ready, retry } = useConcepts(idsForTrail(props.trail))
-  if (!ready) return <LoadStatus retry={retry}/>
+  const { nodes, ready, failed } = useConcepts(idsForTrail(props.trail))
+  if (!ready) return <LoadStatus failed={failed}/>
   if (!nodes.has(props.trail.at(-1)!.id)) return <div role="alert">
     <p>{t('Concept not found', '未找到这个知识点')}</p>
     {props.trail.length > 1 && <button onClick={() => props.change(props.trail.slice(0, -1), true)}>{t('Return to your question', '回到上一个问题')}</button>}
