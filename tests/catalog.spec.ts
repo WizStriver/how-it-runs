@@ -38,6 +38,7 @@ test('a narrow catalog can find a topic across series and keep its close button 
   await dialog.getByRole('button', { name: '清除搜索' }).click()
   await expect(search).toBeFocused()
   await search.fill('backpropagation')
+  await expect(dialog.getByRole('link', { name: /一次预测误差怎样分到每个权重/ })).toBeVisible()
   const match = dialog.getByRole('link', { name: /反向传播究竟省去了哪些重复计算/ })
   await expect(match).toBeVisible()
   await dialog.getByRole('checkbox', { name: '显示简介' }).check()

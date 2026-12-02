@@ -6,6 +6,7 @@ import {
   type Bilingual,
 } from './transformer/outline'
 import {
+  chapterNames,
   courseEntries,
   courseName as bookName,
   routeFor as bookRoute,
@@ -112,16 +113,12 @@ export const lessons: RegisteredLesson[] = [
   }),
   ...courseEntries.map((unit): RegisteredLesson => {
     function copy(i: 0 | 1) {
+      const chapter = unit.chapter === 7
+        ? ['Appendix', '附录']
+        : [`Chapter ${unit.chapter}`, `第 ${unit.chapter} 章`]
       return {
         category: i === 0 ? 'Deep learning' : '深度学习',
-        topic:
-          unit.chapter === 7
-            ? i === 0
-              ? 'Appendix'
-              : '附录'
-            : i === 0
-              ? 'Chapter ' + unit.chapter
-              : '第 ' + unit.chapter + ' 章',
+        topic: chapter[i] + ' · ' + chapterNames[unit.chapter - 1][i],
         title: unit.title[i],
         summary: unit.intro[i],
       }

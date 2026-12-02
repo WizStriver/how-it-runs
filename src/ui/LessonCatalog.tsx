@@ -79,7 +79,7 @@ export function LessonCatalog({ dialogRef, open, current, onClose }: Props) {
           onChange={(e) => changeQuery(e.target.value)} />
         <div className="catalog-tools">
           <span role="status">{filtering
-            ? t(`${matches.length} matches`, `匹配 ${matches.length} 篇`)
+            ? t(matches.length === 1 ? '1 match' : `${matches.length} matches`, `匹配 ${matches.length} 篇`)
             : t(`${lessons.length} lessons`, `共 ${lessons.length} 篇`)}</span>
           <label><input type="checkbox" checked={showSummaries}
             onChange={(e) => setShowSummaries(e.target.checked)} />{t('Show summaries', '显示简介')}</label>
