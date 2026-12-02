@@ -61,7 +61,7 @@ export function ConceptPlayer({ node, current, run, player, update, explore }: P
         aria-current={current.frame === i ? 'step' : undefined} title={f.title[lang]}
         aria-label={f.title[lang]} onClick={() => player.seek(i)}>{i + 1}</button>)}</div>
       <Trace frame={run.frames[current.frame] ?? run.frames[0]} lang={lang}>
-        {view?.figure && <ViewSlot load={view.figure} props={{ choice: current.choice, step: current.frame }}/>}
+        {view?.figure && <ViewSlot load={view.figure} props={{ choice: current.choice, step: current.frame, onExplore: explore }}/>}
       </Trace>
       <Playback player={player}/>
     </div>

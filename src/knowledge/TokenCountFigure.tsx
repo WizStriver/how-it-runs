@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useLanguage } from '../i18n/Language'
 import { traceTagCounts, type Point } from './encoder'
 import { useLessonState } from './useLessonState'
@@ -5,7 +6,7 @@ import { useLessonState } from './useLessonState'
 const examples = ['rich', 'cocoa', 'berry', 'rich rich', 'rich cocoa', 'rich rich cocoa']
 const point = (v: Point) => '[' + v.map(n => Number(n.toFixed(3))).join(', ') + ']'
 
-export function TokenCountFigure() {
+export function TokenCountFigure({ children, onCompare }: { children: ReactNode; onCompare: () => void }) {
   const { t } = useLanguage()
   const [probe, setProbe] = useLessonState('encoder-count-probe', {
     text: 'rich', read: 1, reversed: false,
@@ -63,11 +64,29 @@ export function TokenCountFigure() {
             {columns.map(col => <td key={col.word} data-used={col.count > 0}>{col.count}/{tokens.length}</td>)}
           </tr>}
           <tr>
-            <th scope="row">{t('Initial (x, y)', '初始坐标 (x, y)')}</th>
+            <th scope="row">{t('Hand-set start (x, y)', '手填起点 (x, y)')}</th>
             {columns.map(col => <td key={col.word} data-used={col.count > 0}>{point(col.point)}</td>)}
           </tr>
         </tbody>
       </table>
+
+      <div className="encoder-start">
+        {children}
+        <div>
+          <h4>{t('Who chose these starting coordinates?', '这三个起点是怎么定的？')}</h4>
+          <p>{t(
+            'We chose two adjustable numbers per word so we could draw the starting table. We put rich one unit right of the origin at [1, 0] and cocoa one unit up at [0, 1]. We put berry halfway between them at [0.5, 0.5] to make the first scores easy to calculate.',
+            '为了把词画在平面上，我们给每个词留了两个可调整的数。从原点往右一格放 rich，就是 [1, 0]。往上一格放 cocoa，就是 [0, 1]。为了让第一轮打分好算，我们特意把 berry 放在连线中点，横、纵坐标便各是 0.5。',
+          )}</p>
+          <p>{t(
+            'The axes have no assigned flavor meanings. With rich at [1, 0], the score is 1 × x + 0 × y. That puts berry (0.5) ahead of cocoa (0). The human label asks for cocoa to rank higher.',
+            '这两条轴没有指定的风味含义。用 rich 查询时，候选词的得分是 1 × x + 0 × y。berry 得 0.5，排在得 0 分的 cocoa 前面。人工标注希望 cocoa 在前，这就是训练要纠正的排序。',
+          )}</p>
+          <button type="button" onClick={onCompare}>
+            {t('Try the same word with different starting coordinates', '用同一个词，换一组起点试试')} →
+          </button>
+        </div>
+      </div>
 
       <div className="encoder-count-result" aria-live="polite" aria-atomic="true">
         <div><span>{t('Count vector', '计数向量')}</span><strong>{counts}</strong>
@@ -84,12 +103,10 @@ export function TokenCountFigure() {
           </div>
         </> : <p>{t('Read the next word and add one in the column with its name.', '读下一个词，在同名的那一列加 1。')}</p>}
       </div>
-      <figcaption>
-        {probe.reversed && t('The words and their coordinate pairs moved together, so the same text still produces the same point. ',
-          '调换顺序时，每个词带着自己的坐标一起移动，同一段文本仍然得到同一个点。')}
-        {t('We chose two coordinates per word and set their starting values by hand for this example. The x and y axes have no assigned flavor names. Frame 3 shows how training moves the points.',
-          '为了方便手算，本例给每个词指定了两个初值。x 和 y 轴没有预设的风味含义。第 3 帧会演示训练怎样移动这些点。')}
-      </figcaption>
+      {probe.reversed && <figcaption>{t(
+        'Each word kept its coordinates when the columns moved. The same text still produces the same point.',
+        '调换顺序时，每个词带着自己的坐标一起移动，同一段文本仍然得到同一个点。',
+      )}</figcaption>}
     </figure>
   )
 }

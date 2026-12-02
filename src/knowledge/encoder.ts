@@ -104,6 +104,22 @@ const f = (n: number) => String(Number(n.toFixed(3)))
 const list = (v: readonly number[]) => '[' + v.map(f).join(', ') + ']'
 const row = (label: Pair, value: string) => ({ label, value })
 
+export const initializationQuestion = {
+  id: 'encoder-initialization',
+  fromFrame: 0,
+  ask: p(
+    'If the word counts stay the same, could rich start at different coordinates?',
+    'rich 的计数保持不变，它能从另一对坐标开始吗？',
+  ),
+  apply() {
+    const query = encodeText(training.query, initialTable)
+    return p(
+      'Back in the coffee example, the author set the starting row for rich to ' + list(query.vector) + '. The counts ' + list(query.counts) + ' select that row. Training can now change its two entries.',
+      '回到咖啡示例，作者给 rich 填的起点是 ' + list(query.vector) + '。计数 ' + list(query.counts) + ' 选中这一行。接下来训练可以调整其中的两个数。',
+    )
+  },
+}
+
 export const encoderNode: PaperNode = {
   view: { figure: () => import('./EncoderFigure').then(m => m.EncoderFigure) },
   id: 'encoder-to-index',
@@ -135,6 +151,7 @@ export const encoderNode: PaperNode = {
         )
       },
     },
+    initializationQuestion,
     {
       id: 'vec-embed-learn',
       ask: p(

@@ -7,7 +7,7 @@ export type ViewLoader<Props extends object> = () => Promise<ComponentType<Props
 
 /** Optional slots owned by the concept module. The default trace needs no registration. */
 export type ExperimentView = {
-  figure?: ViewLoader<{ choice: number; step: number }>
+  figure?: ViewLoader<{ choice: number; step: number; onExplore: Explore }>
   controls?: ViewLoader<{ choice: number; change: (choice: number) => void }>
   /** A custom scene may present its prerequisite at the step where the question arises. */
   questionsInScene?: boolean
