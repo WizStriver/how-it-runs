@@ -155,10 +155,6 @@ export function computeLuongGlobal(choice: number) {
   const idx = clampChoice(choice, LUONG_SCORE_MODES.length)
   const mode = LUONG_SCORE_MODES[idx]
 
-  // Fixed Seq2Seq bottleneck reference: always reads final encoder state h̄_3 ("noir") only
-  const fixedWeights = [0, 0, 1] as const
-  const fixedContext: [number, number] = [...LUONG_HS[2]]
-
   const qGeneral: [number, number] = [
     LUONG_HT[0] * LUONG_WA[0][0] + LUONG_HT[1] * LUONG_WA[1][0],
     LUONG_HT[0] * LUONG_WA[0][1] + LUONG_HT[1] * LUONG_WA[1][1],
@@ -200,8 +196,6 @@ export function computeLuongGlobal(choice: number) {
     mode,
     ht: LUONG_HT,
     qGeneral,
-    fixedWeights,
-    fixedContext,
     scores,
     weights,
     context,
@@ -378,25 +372,22 @@ const luongGlobalNode: PaperNode = {
     const dotRun = computeLuongGlobal(0)
     const genRun = computeLuongGlobal(1)
     const catRun = computeLuongGlobal(2)
-    const fixedVsGlobal = heatmap(
-      [
-        p('Fixed Seq2Seq (end h̄₃)', '固定句尾读取 (仅末词 h̄₃)'),
-        p(`Luong global (${r.mode})`, `Luong 全局 (${r.mode})`),
-      ],
+    const globalWeights = heatmap(
+      [tokPair('dot'), tokPair('general'), tokPair('concat')],
       ALIGNMENT_SOURCE_TOKENS.map(tokPair),
-      [[...r.fixedWeights], r.weights],
+      [dotRun.weights, genRun.weights, catRun.weights],
     )
     const formulaLineEn =
       r.idx === 0
-        ? `Plain dot hₜᵀ h̄ₛ compares unrotated hₜ = ${fmtVec(r.ht, 1)} with source axes directly, misaligning onto "le"!`
+        ? `Plain dot hₜᵀ h̄ₛ compares hₜ = ${fmtVec(r.ht, 1)} with source axes directly; "le" gets the highest score for these coordinates.`
         : r.idx === 1
-          ? `Matrix Wₐ rotates hₜ into query hₜᵀ Wₐ = ${fmtVec(r.qGeneral, 2)}, flipping peak weight cleanly onto source "noir"!`
+          ? `The teaching matrix Wₐ maps hₜ into query hₜᵀ Wₐ = ${fmtVec(r.qGeneral, 2)}, giving source "noir" the highest weight in this example.`
           : `Concat feeds [hₜ; h̄ₛ] through tanh(W_c·) before dotting vₐ, scoring all three positions nonlinearly.`
     const formulaLineZh =
       r.idx === 0
-        ? `直接点积 hₜᵀ h̄ₛ 未做空间旋转，当前状态 hₜ = ${fmtVec(r.ht, 1)} 误匹配到了首词 "le"！`
+        ? `直接点积 hₜᵀ h̄ₛ 使用当前状态 hₜ = ${fmtVec(r.ht, 1)}，这组坐标让首词 "le" 得分最高。`
         : r.idx === 1
-          ? `学习矩阵 Wₐ 先把 hₜ 旋转为 ${fmtVec(r.qGeneral, 2)} 再和源隐状态点积，成功将峰值对齐到 "noir"！`
+          ? `本例的矩阵 Wₐ 先把 hₜ 映射为 ${fmtVec(r.qGeneral, 2)} 再和源隐状态点积，此时 "noir" 的权重最高。`
           : `Concat 把 [hₜ; h̄ₛ] 拼接后经 W_c 与 tanh 非线性，再乘 vₐ 算出各原词匹配分。`
 
     return {
@@ -416,10 +407,10 @@ const luongGlobalNode: PaperNode = {
         {
           title: p('2 · Dynamic global cₜ vs fixed last-state bottleneck', '2 · 动态全局加权 cₜ 对比固定句尾 h̄₃ 瓶颈'),
           detail: p(
-            formulaLineEn + ` Notice fixed Seq2Seq locks 100% on h̄₃, while dynamic cₜ = ${fmtVec(r.context, 3)} updates at every step.`,
-            formulaLineZh + ` 固定句尾 Seq2Seq 每步只能死守末词 h̄₃ = [-1.1, 0.8]，而动态 cₜ = ${fmtVec(r.context, 3)} 随当前步骤重算。`,
+            formulaLineEn + ` The fixed-context encoder hands off a summary of the full source once. Luong computes a fresh mix cₜ = ${fmtVec(r.context, 3)} for this target state. Each heatmap row uses a different scoring rule on the same inputs.`,
+            formulaLineZh + ` 定长编码器一次交接整句的摘要。Luong 用当前译文状态重新混合源状态，得到 cₜ = ${fmtVec(r.context, 3)}。热图三行是同一输入、三种打分的结果。`,
           ),
-          heatmap: fixedVsGlobal,
+          heatmap: globalWeights,
           rows: [
             { label: p(`Top alignment ("${r.topSource}")`, `当前对齐峰值 ("${r.topSource}")`), value: `${fmt(r.weights[r.topSourceIdx] * 100, 1)}%`, magnitude: r.weights[r.topSourceIdx] },
             { label: p('Dynamic cₜ (Luong)', '动态上下文 cₜ'), value: fmtVec(r.context, 3), magnitude: clamp01((r.context[0] + 1.2) / 2.4) },
@@ -429,12 +420,12 @@ const luongGlobalNode: PaperNode = {
         {
           title: p('3 · From Luong Wₐ & raw h̄ₛ to Transformer Q, K, V', '3 · 从 Luong 走向 Transformer 的 Q、K、V 来源'),
           detail: p(
-            'Luong uses one RNN state h̄ₛ for both matching scores AND weighted readout, still running RNN steps sequentially. Vaswani et al. (2017) drop the recurrence and split projections: Q = X W^Q generalizes query hₜᵀWₐ, while K = Y W^K (matching) and V = Y W^V (readout) decouple the overloaded source h̄ₛ—plus 1/√dₖ scaling.',
-            'Luong 中同一份源隐状态 h̄ₛ 同时承担“匹配打分”和“混合读取内容”，且仍依赖序列循环产生 hₜ。Transformer（Vaswani 等 2017）去掉循环并把单矩阵 Wₐ 拆成三路独立线性投影：Q = X W^Q 对应被投影的查询，K = Y W^K 与 V = Y W^V 把原词的匹配键与内容值彻底解耦，并除以 √dₖ。',
+            'Luong uses one RNN state h̄ₛ for both matching scores AND weighted readout, still running RNN steps sequentially. Vaswani et al. (2017) drop the recurrence and split projections: target rows provide Q = X W^Q, and the source rows provide K = Y W^K for matching and V = Y W^V for readout. Per head, scores are scaled by 1/√dₖ.',
+            'Luong 中同一份源隐状态 h̄ₛ 同时承担“匹配打分”和“混合读取内容”，且仍依赖序列循环产生 hₜ。Transformer 交叉注意力从译文行算 Q = X W^Q，从原文行分别算匹配键 K = Y W^K 和内容值 V = Y W^V。每个头将 Q 与 K 的点积除以 √dₖ 后再做 softmax。',
           ),
           rows: [
-            { label: p('Query origin', 'Q 的由来'), value: `hₜᵀ Wₐ = ${fmtVec(r.idx === 1 ? r.qGeneral : r.ht, 2)} → Q = X W^Q` },
-            { label: p('Key vs Value split', 'K 与 V 解耦来源'), value: `shared h̄ₛ → K = Y W^K, V = Y W^V` },
+            { label: p('Query origin', 'Q 的由来'), value: `hₜ = ${fmtVec(r.ht, 2)} → Q = X W^Q` },
+            { label: p('Key vs Value split', 'K 与 V 解耦来源'), value: `h̄ₛ → K = Y W^K, V = Y W^V` },
             { label: p(`Peak under ${r.mode}`, `${r.mode} 峰值占比`), value: `${r.topSource} (${fmt(r.weights[r.topSourceIdx] * 100, 1)}%)`, magnitude: r.weights[r.topSourceIdx] },
           ],
         },
@@ -444,8 +435,8 @@ const luongGlobalNode: PaperNode = {
         `在相同输入 hₜ = [0.9, 0.2] 与源状态 h̄ₛ 下，Luong「${r.mode}」把最高权重分给了哪个原词？`,
       ),
       answers: [
-        p(`"${dotRun.topSource}" (${fmt(dotRun.weights[dotRun.topSourceIdx] * 100, 1)}% · unrotated dot misaligns)`, `原词 "${dotRun.topSource}"（${fmt(dotRun.weights[dotRun.topSourceIdx] * 100, 1)}% · 未旋转直接点积）`),
-        p(`"${genRun.topSource}" (${fmt(genRun.weights[genRun.topSourceIdx] * 100, 1)}% · general Wₐ aligns)`, `原词 "${genRun.topSource}"（${fmt(genRun.weights[genRun.topSourceIdx] * 100, 1)}% · general 矩阵 Wₐ 对齐）`),
+        p(`"${dotRun.topSource}" (${fmt(dotRun.weights[dotRun.topSourceIdx] * 100, 1)}% · dot)`, `原词 "${dotRun.topSource}"（${fmt(dotRun.weights[dotRun.topSourceIdx] * 100, 1)}% · 未旋转直接点积）`),
+        p(`"${genRun.topSource}" (${fmt(genRun.weights[genRun.topSourceIdx] * 100, 1)}% · general)`, `原词 "${genRun.topSource}"（${fmt(genRun.weights[genRun.topSourceIdx] * 100, 1)}% · general 矩阵 Wₐ 对齐）`),
         p(`"${catRun.topSource}" (${fmt(catRun.weights[catRun.topSourceIdx] * 100, 1)}% · concat + tanh score)`, `原词 "${catRun.topSource}"（${fmt(catRun.weights[catRun.topSourceIdx] * 100, 1)}% · concat 非线性打分）`),
       ],
       correct: r.idx,
@@ -470,17 +461,17 @@ const luongGlobalNode: PaperNode = {
     },
     {
       id: 'affine',
-      ask: p('How does multiplying hₜ by a matrix Wₐ rotate query axes before scoring keys?', '矩阵 Wₐ 怎样把查询向量 hₜ 旋转变换后再去和源状态匹配？'),
+      ask: p('How does multiplying hₜ by a matrix Wₐ transform query coordinates before scoring source states?', '矩阵 Wₐ 怎样把查询向量 hₜ 变换后再去和源状态匹配？'),
       choiceFor: () => 0,
       apply(parentChoice) {
         const r = computeLuongGlobal(parentChoice)
         return p(
           r.idx === 1
             ? `In "general", multiplying hₜ = [0.9, 0.2] by Wₐ transforms it to ${fmtVec(r.qGeneral, 2)}, lifting "noir" to ${fmt(r.weights[2] * 100, 1)}% (prefiguring Transformer W^Q/W^K).`
-            : `In "${r.mode}", omitting the clean bilinear hₜᵀWₐ rotation leaves "${r.topSource}" at ${fmt(r.weights[r.topSourceIdx] * 100, 1)}%, whereas bilinear Wₐ transforms queries cleanly toward [−1.13, 1.08].`,
+            : `In "${r.mode}", the chosen scoring rule puts "${r.topSource}" at ${fmt(r.weights[r.topSourceIdx] * 100, 1)}%, whereas bilinear Wₐ maps the same query to [−1.13, 1.08].`,
           r.idx === 1
             ? `在 general 模式中，矩阵 Wₐ 先将 hₜ=[0.9, 0.2] 映射到 ${fmtVec(r.qGeneral, 2)}，才使 "noir" 占 ${fmt(r.weights[2] * 100, 1)}%（这正对应后来 Transformer 的 W^Q/W^K 投影）。`
-            : `当前在「${r.mode}」下峰值在 "${r.topSource}"（${fmt(r.weights[r.topSourceIdx] * 100, 1)}%）；如果经矩阵 Wₐ 旋转成 ${fmtVec(r.qGeneral, 2)} 就能对齐反向坐标轴。`,
+            : `当前在「${r.mode}」下峰值在 "${r.topSource}"（${fmt(r.weights[r.topSourceIdx] * 100, 1)}%）；换用 general 时，Wₐ 会把同一个查询映射到 ${fmtVec(r.qGeneral, 2)}。`,
         )
       },
     },
@@ -491,8 +482,8 @@ const luongGlobalNode: PaperNode = {
       apply(parentChoice) {
         const r = computeLuongGlobal(parentChoice)
         return p(
-          `Softmax converts "${r.mode}" scores ${fmtVec(r.scores, 2)} into weights [${r.weights.map((w) => fmt(w * 100, 1) + '%').join(', ')}], replacing static [0%, 0%, 100%] end-state bottleneck.`,
-          `Softmax 把「${r.mode}」的得分 ${fmtVec(r.scores, 2)} 归一化为动态份额 [${r.weights.map((w) => fmt(w * 100, 1) + '%').join(', ')}]，取代固定句尾 [0%, 0%, 100%]。`,
+          `Softmax converts "${r.mode}" scores ${fmtVec(r.scores, 2)} into weights [${r.weights.map((w) => fmt(w * 100, 1) + '%').join(', ')}]. Each source state contributes in proportion to its weight.`,
+          `Softmax 把「${r.mode}」的得分 ${fmtVec(r.scores, 2)} 归一化为动态份额 [${r.weights.map((w) => fmt(w * 100, 1) + '%').join(', ')}]，每个原文状态按相应份额进入混合。`,
         )
       },
     },

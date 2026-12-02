@@ -198,7 +198,6 @@ test('independent math & finite-difference gradient check for bahdanau-credit an
   assert.equal(lGen.topSource, 'noir')
   assertClose(lGen.weights.reduce((a, b) => a + b, 0), 1, 1e-12)
   assert.ok(lGen.weights[2] > 0.7)
-  // Fixed Seq2Seq reads only last encoder token [0, 0, 1]
-  assert.deepEqual(lGen.fixedWeights, [0, 0, 1])
-  assert.notDeepEqual(lGen.context, lGen.fixedContext)
+  const global = alignmentPaperNodes.find(node => node.id === 'luong-global')!
+  assert.deepEqual(global.run(1).frames[1].heatmap?.cells, [lDot.weights, lGen.weights, computeLuongGlobal(2).weights])
 })
