@@ -2,6 +2,7 @@ import { useCallback, useId, useState } from 'react'
 import { useLanguage } from '../../i18n/Language'
 import { Playback, usePlayback } from '../../player/Playback'
 import type { Pair } from './types'
+import type { Progress, Explore } from '../../knowledge/view'
 import {
   sourcePhrases, traceJourney,
   type JourneyChoice, type JourneyProgress,
@@ -92,6 +93,12 @@ export function Journey({ onExplore, progress, onProgress }: Props) {
       onExplore(question.id, question.ask, scene.application)
     }}><span aria-hidden="true">↳</span>{t(...question.ask)}</button>
   </section>
+}
+
+export function JourneyScene({ progress, onProgress, onExplore }: {
+  progress: Progress; onProgress: (next: Progress) => void; onExplore: Explore
+}) {
+  return <Journey progress={{ frame: progress.frame, choice: progress.choice === 1 ? 1 : 0 }} onProgress={onProgress} onExplore={onExplore}/>
 }
 
 export default Journey

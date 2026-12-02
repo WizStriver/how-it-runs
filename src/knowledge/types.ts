@@ -1,6 +1,6 @@
-import type { Pair } from '../lessons/attention-paper/types'
+import type { Pair } from './model'
 
-export type { PaperNode, Pair } from '../lessons/attention-paper/types'
+export type { ConceptNode, PaperNode, Pair } from './model'
 
 /** A prerequisite concept ID and the concrete question this lesson takes there. */
 export type Bridge = { id: string; ask: Pair }

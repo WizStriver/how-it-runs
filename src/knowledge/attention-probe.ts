@@ -73,6 +73,7 @@ const options = [
 ]
 
 export const attentionProbeNode: PaperNode = {
+  view: { controls: () => import('./AttentionProbeControls').then(m => m.AttentionProbeControls) },
   id: 'attention-mask-probe', section: '§3.1 · §3.2.2–3',
   title: pair('Can changing tomorrow’s word change today’s prediction?', '只换后面的词，会改变前面的预测吗？'),
   intro: pair('Keep the prefix “BOS the” fixed. Replace the later noun and watch the earlier row under two attention heads. This miniature self-attention layer has two input coordinates and one value per head. Its projections are fixed teaching weights.',

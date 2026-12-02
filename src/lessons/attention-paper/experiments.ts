@@ -53,6 +53,7 @@ const complexity: PaperNode = {
   },
 }
 const pathCount: PaperNode = {
+  view: { figure: () => import('./ExperimentFigure').then(m => m.SeatPath) },
   id: 'path-count', section: '§2, §4',
   title: pair('How far can one message travel in a step?', '一步能把消息传多远？'),
   intro: pair('Eight people stand in a line. Person 1 has a message for person 8. Tokens face the same question when a later word needs earlier information.', '八个人排成一列，第 1 人要给第 8 人传话。后面的词想用到前面的词时，也会遇到这个问题。'),
@@ -171,6 +172,7 @@ const adam: PaperNode = {
   },
 }
 const schedule: PaperNode = {
+  view: { figure: () => import('./ExperimentFigure').then(m => m.RatePlot) },
   id: 'schedule', section: '§5.3 · Eq. 3',
   title: pair('Which limit sets the learning rate?', '究竟是哪一项决定学习率？'),
   intro: pair('The learning rate sets the size of the optimizer’s move. Track two competing limits as training progresses.', '学习率决定优化器迈多大一步。随训练进行，跟踪两个相互制约的上限。'),
@@ -308,6 +310,7 @@ const evidence: PaperNode = {
   },
 }
 const beam: PaperNode = {
+  view: { figure: () => import('./ExperimentFigure').then(m => m.BeamTree) },
   id:'beam', section:'§6.1',
   title:pair('When does greedy decoding lose a translation?', '贪心解码什么时候会错过更好的整句？'),
   intro:pair('Decode a two-word toy translation of “il court”. Paths carry the product of their word probabilities. Every two-word path then ends with probability 1.', '解码法语 “il court” 的两词示例译文。路径概率等于沿途各词的条件概率相乘。每条两词路径之后都以概率 1 结束。'),

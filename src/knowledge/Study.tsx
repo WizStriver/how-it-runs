@@ -1,7 +1,8 @@
+import { ConceptPlayer } from './ConceptPlayer'
 import { papers, sourcesByConcept } from '../lessons/reading/route'
 import { useCallback, useContext, useRef } from 'react'
 import { useLanguage } from '../i18n/Language'
-import { Playback, usePlayback } from '../player/Playback'
+import { usePlayback } from '../player/Playback'
 import {
   CatalogSuspended,
   PlaybackSuspended,
@@ -12,12 +13,8 @@ import {
   type Trail,
   type Visit,
 } from '../lessons/attention-paper/notebook'
-import Journey from '../lessons/attention-paper/Journey'
 import { Icon } from '../ui/Icon'
 import { concepts } from './library'
-import { EncoderFigure } from './EncoderFigure'
-import { AttentionProbeControls } from './AttentionProbeControls'
-import { Trace } from './Trace'
 import type { Pair } from './types'
 import '../lessons/attention-paper/paper.css'
 import './study.css'
@@ -104,70 +101,8 @@ function Experiment({ trail, change, finish, leave, standalone }: Props) {
         {node.title[l]}
       </Heading>
       <p className="paper-intro">{node.intro[l]}</p>
-      {node.id === 'translation' ? (
-        <Journey
-          progress={{
-            choice: current.choice === 1 ? 1 : 0,
-            frame: current.frame,
-          }}
-          onProgress={({ choice, frame }) =>
-            update(
-              choice === current.choice
-                ? { frame }
-                : { choice, frame, answer: null, evidence: [] },
-            )
-          }
-          onExplore={explore}
-        />
-      ) : (
-        <>
-          {node.id === 'attention-mask-probe' ? (
-            <AttentionProbeControls choice={current.choice} change={choice => {
-              player.seek(current.frame)
-              update({ choice, answer: null, evidence: [] })
-            }} />
-          ) : <label className="paper-control">
-            {node.control[l]}{' '}
-            <select
-              value={current.choice}
-              onChange={(e) => {
-                const choice = Number(e.target.value)
-                player.seek(0)
-                update({ choice, frame: 0, answer: null, evidence: [] })
-              }}
-            >
-              {node.options.map((o, i) => (
-                <option key={i} value={i}>
-                  {o[l]}
-                </option>
-              ))}
-            </select>
-          </label>}
-          <div className="paper-trace">
-            <div className="paper-film">
-              {run.frames.map((f, i) => (
-                <button
-                  key={i}
-                  aria-current={current.frame === i ? 'step' : undefined}
-                  title={f.title[l]}
-                  aria-label={f.title[l]}
-                  onClick={() => player.seek(i)}
-                >
-                  {i + 1}
-                </button>
-              ))}
-            </div>
-            <Trace
-              frame={run.frames[current.frame] ?? run.frames[0]}
-              lang={l}
-              visit={current}
-            >
-              {current.id === 'encoder-to-index' && (
-                <EncoderFigure choice={current.choice} step={current.frame} />
-              )}
-            </Trace>
-            <Playback player={player} />
-          </div>
+      <ConceptPlayer node={node} current={current} run={run} player={player} update={update} explore={explore}/>
+      {!node.view?.scene && <>
           {!!node.needs.length && (
             <div className="paper-needs">
               <h4>{t('What needs another step?', '哪一步还想拆开看？')}</h4>
@@ -183,8 +118,7 @@ function Experiment({ trail, change, finish, leave, standalone }: Props) {
               </ul>
             </div>
           )}
-        </>
-      )}
+        </>}
       <section
         className="paper-check"
         aria-label={t('Concept prediction', '知识点验算')}

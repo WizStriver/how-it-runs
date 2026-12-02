@@ -93,6 +93,7 @@ const list = (v: readonly number[]) => '[' + v.map(f).join(', ') + ']'
 const row = (label: Pair, value: string) => ({ label, value })
 
 export const encoderNode: PaperNode = {
+  view: { figure: () => import('./EncoderFigure').then(m => m.EncoderFigure) },
   id: 'encoder-to-index',
   section: 'Vector search · Encoder',
   title: p(

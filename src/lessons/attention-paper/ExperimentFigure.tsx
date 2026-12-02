@@ -1,6 +1,5 @@
 import { useLanguage } from '../../i18n/Language'
 import { beamTrace, learningRate, pathFrontier, scheduleSteps } from './experimental-math'
-import { NormOrderFigure } from './NormOrderFigure'
 import './experiment-figure.css'
 
 type FigureState = { choice: number; step: number }
@@ -19,7 +18,7 @@ function scheduleLine(start: number, end: number, samples: number) {
 const rising = scheduleLine(0, warmup, 1)
 const falling = scheduleLine(warmup, lastStep, 80)
 
-function RatePlot({ choice, step }: FigureState) {
+export function RatePlot({ choice, step }: FigureState) {
   const { t } = useLanguage()
   const selected = scheduleSteps[choice]
   const rate = learningRate(selected)
@@ -59,7 +58,7 @@ function ForkLines({ forks }: { forks: Fork[] }) {
   </svg>
 }
 
-function BeamTree({ choice, step }: FigureState) {
+export function BeamTree({ choice, step }: FigureState) {
   const { t } = useLanguage()
   const width = choice + 1
   const { kept, expanded, winner } = beamTrace(width)
@@ -100,7 +99,7 @@ function BeamTree({ choice, step }: FigureState) {
   </figure>
 }
 
-function SeatPath({ choice, step }: FigureState) {
+export function SeatPath({ choice, step }: FigureState) {
   const { t } = useLanguage()
   const { hops, reachable } = pathFrontier(choice, step)
   const seats = [1,2,3,4,5,6,7,8]
@@ -125,12 +124,4 @@ function SeatPath({ choice, step }: FigureState) {
       {choice === 0 ? t('Only the next seat can hear each send.', '每次只有下一个座位能听到。') :
         t('Every seat can hear the first sender.', '所有座位都能直接听到第一个人。')}</div>
   </figure>
-}
-
-export function ExperimentFigure({ id, choice, step }: FigureState & { id: string }) {
-  if (id === 'norm-order') return <NormOrderFigure choice={choice} step={step}/>
-  if (id === 'schedule') return <RatePlot choice={choice} step={step}/>
-  if (id === 'beam') return <BeamTree choice={choice} step={step}/>
-  if (id === 'path-count') return <SeatPath choice={choice} step={step}/>
-  return null
 }

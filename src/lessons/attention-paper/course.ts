@@ -14,6 +14,7 @@ import type { Pair, PaperNode } from './types'
 const p = (en: string, zh: string): Pair => [en, zh]
 
 export const translation: PaperNode = {
+  view: { scene: () => import('./Journey').then(m => m.JourneyScene) },
   id: 'translation', section: '§1–3 · Fig. 1',
   title: p('Where does the next translated word come from?', '译文里的下一个词从哪里来？'),
   intro: p('The French prefix is already “encre” (ink). Change one word in the English source and trace the next French word through the encoder and decoder.',

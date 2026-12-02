@@ -18,6 +18,7 @@ export const normalizationSources = {
   norm: 'https://arxiv.org/abs/1607.06450',
 }
 const normOrder: PaperNode = {
+  view: { figure: () => import('./NormOrderFigure').then(m => m.NormOrderFigure) },
   id: 'norm-order',
   section: '§3.1 · Add & Norm',
   title: p(

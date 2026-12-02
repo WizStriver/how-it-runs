@@ -1,16 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { ExperimentFigure } from '../lessons/attention-paper/ExperimentFigure'
-import type { Visit } from '../lessons/attention-paper/notebook'
 import type { Frame } from '../lessons/attention-paper/types'
 export function Trace({
   frame,
   lang,
-  visit,
   children,
 }: {
   frame: Frame
   lang: 0 | 1
-  visit: Visit
   children?: ReactNode
 }) {
   const map = frame.heatmap
@@ -19,11 +15,6 @@ export function Trace({
       <h3>{frame.title[lang]}</h3>
       <p>{frame.detail[lang]}</p>
       {children}
-      <ExperimentFigure
-        id={visit.id}
-        choice={visit.choice}
-        step={visit.frame}
-      />
       {frame.dials && (
         <div className="paper-dials">
           {frame.dials.map((dial) => (
