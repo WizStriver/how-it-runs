@@ -48,7 +48,7 @@ The same subject can lead to different choices. “Which B-tree key moved up?”
 
 ## Fit the design to this repository
 
-For a standalone topic, start with the contributor tutorial’s `src/lessons/<topic>/Lesson.tsx` and register its ID. Use the shared typography, colors and focus styles. Extend the foundations or Nielsen outline when contributing a chapter to that series. [Lesson registry](../src/lessons/registry.ts) · [Base styles](../src/base.css)
+For a standalone topic, start with the contributor tutorial’s `src/lessons/<topic>/Lesson.tsx` and register its ID. Use the shared typography, colors and focus styles. Extend the foundations or Nielsen outline when contributing a chapter to that series. [Content architecture](content-architecture.md) · [Base styles](../src/base.css)
 
 | If the lesson needs… | Where to start |
 | --- | --- |

@@ -76,7 +76,7 @@ npm run dev
 
 | 模块 | 职责 |
 | --- | --- |
-| [实验注册表](src/lessons/registry.ts) | 维护目录条目、稳定的访问 ID，以及按需加载的实验视图。 |
+| [知识内容架构](docs/content-architecture.zh-CN.md) | 添加主题包、复用跨课程依赖、扩展图谱和实验视图。 |
 | [共用播放器](src/player/Playback.tsx) | 为不同主题提供当前步骤与播放控件。 |
 | [向量检索实验](src/lessons/vector/) | 一篇完整的参考实现，包括计算过程、步骤数据、SVG 视图与正确性测试。 |
 

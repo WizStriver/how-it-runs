@@ -1,0 +1,65 @@
+# Content architecture
+
+**English** · [简体中文](content-architecture.zh-CN.md) · [Contributor tutorial](../CONTRIBUTING.md#add-a-lesson)
+
+## Where an addition belongs
+
+| Contribution | Authoring location | What the site derives |
+| --- | --- | --- |
+| Another question in an existing lesson | The lesson’s `defineLessonQuestions` definitions | The map edge, visible question, deep-link frame and return check |
+| A reusable experiment | A `ConceptNode` in its subject module, exported in the pack’s `nodes` | A stable concept URL and a loadable experiment for every referring subject |
+| A new course or subject | `src/content/<subject>/pack.ts`; add `lessons.ts` when there are catalog entries | Subject discovery, ordered lesson navigation, ownership index and production chunks |
+| An alternative view or source | Optional `view.figure`, `view.controls`, `view.scene` and `sources` on the node | The same reader renders the custom view on demand |
+
+`lessons.ts` exports a numeric `order` and a `RegisteredLesson[]` named `lessons`. Keep the lesson view behind `lazy(() => import(...))`. Ties between packs sort by directory name. A pack with only concepts needs one entry file. Moving an existing node between packs preserves links and history when its ID and public route stay the same. Preserve the meaning of existing input choices and frame numbers used by saved visits. [Vector pack](../src/content/vector/pack.ts) · [Lesson manifest](../src/content/vector/lessons.ts) · [Concept model](../src/knowledge/model.ts)
+
+## Connect a lesson to another subject
+
+Suppose a linear scan has examined one or two of three items. The existing `share` experiment belongs to another subject. This declaration uses it from the scan.
+
+```ts
+// src/content/search/questions.ts
+import { defineLessonQuestions } from '../../knowledge/lesson-questions'
+
+export const scanQuestions = defineLessonQuestions<{ compared: number }>([{
+  id: 'share',
+  ask: ['What fraction of the three items have we checked?', '三个元素已经检查了几分之几？'],
+  when: ({ compared }) => compared > 0,
+  resolve: ({ compared }) => ({
+    check: {
+      question: ['How much of this list have we checked?', '这次扫描已经检查了几分之几？'],
+      answers: [['1/3', '1/3'], ['2/3', '2/3'], ['3/3', '3/3']],
+      correct: compared - 1,
+      reason: [`Checked ${compared} of 3 items.`, `已检查 3 个元素中的 ${compared} 个。`],
+    },
+  }),
+}])
+```
+
+```ts
+// src/content/search/pack.ts
+import type { PackMetadata } from '../../knowledge/content'
+import { scanQuestions } from './questions'
+
+export const nodes = []
+export default {
+  group: ['Algorithms', '算法'],
+  questions: { 'linear-search': scanQuestions.edges },
+} satisfies PackMetadata
+```
+
+Pass `scanQuestions.at({ compared: step.index + 1 })` to the lesson’s `KnowledgeLinks`. To open a question from the map, use `scanQuestions.locate(id, steps.length, i => ({ compared: i + 1 }))` and seek the returned frame when it is nonnegative. One declaration supplies the searchable question and the calculation the reader returns to. Check the second comparison explicitly: its answer is 2/3. [Working integration](../src/lessons/vector/Workbench.tsx)
+
+## Choose the relationship
+
+- **Prerequisite** means the reader needs an answer to proceed. The course declares a current-frame question and return check. A concept declares its child in `needs`, with the starting preset and an `apply` calculation using the parent’s input. Every prerequisite must lead toward a foundation. The build reports cycles and missing targets.
+- **Topic** puts a chapter inside a course. List chapter IDs with bilingual labels in `topics[lessonId]`. A topic edge opens the chapter.
+- **Related** links a comparison, evolution, analogy or extension. Put a namespaced source and target in `related` with a bilingual reason. The graph supports cycles and reverse discovery, so one declaration can explain the connection from both ends. The vector pack connects retrieval training to Bahdanau alignment. Follow a related link when you want a comparison. [Live example](https://wizstriver.github.io/how-it-runs/#knowledge-map/concept/vec-embed-learn)
+
+Lesson and concept IDs use lowercase words separated by hyphens. The graph distinguishes `lesson/<id>` and `concept/<id>`. Choose an existing foundation by its stable ID and give each parent its own question. A concept becomes reachable through a course or prerequisite chain; a related link alone cannot provide that teaching path.
+
+## Build and delivery
+
+The indexer scans `src/content/*`, validates all references together and writes reproducible indexes under `src/knowledge/generated/`. The lesson manifest opens the site, a map link loads the hash bucket containing the selected node and its neighbors, and the owner lookup loads executable nodes by subject. Requests for the same pack share a promise; a failed load can be retried. The dev server regenerates the indexes on source changes. `npm test` and `npm run build` generate them before running. `npm run content:index` runs only discovery and validation. [Indexer](../scripts/generate-content.ts) · [Graph rules](../src/knowledge/graph.ts)
+
+GitHub Actions tests and builds each change. On the main branch, a passing browser suite releases that tested static artifact to GitHub Pages. The builder splits crowded map buckets by the next digit of a stable hash. Each bucket holds up to 32 focus entries unless their full hashes collide. Opening a node loads its bucket with its incoming, outgoing and related links. Starting a search loads all searchable metadata in a Web Worker. Search preserves global ranking and returns a page of matches to the UI. Measure first-search download size and the neighborhood of popular concepts as the catalog grows. If either dominates on phones, partition the search index or page very large adjacency lists at build time. Course IDs and authored questions can stay stable. [Deployment workflow](../.github/workflows/ci.yml)

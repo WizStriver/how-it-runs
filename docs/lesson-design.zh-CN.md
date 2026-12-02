@@ -48,7 +48,7 @@
 
 ## 怎样接入现有代码
 
-独立主题可以从贡献教程中的 `src/lessons/<topic>/Lesson.tsx` 起步，注册课程 ID，沿用全站字体、颜色与焦点样式。给基础课或 Nielsen 系列新增章节时，再扩充对应系列的大纲。[课程注册表](../src/lessons/registry.ts) · [基础样式](../src/base.css)
+独立主题可以从贡献教程中的 `src/lessons/<topic>/Lesson.tsx` 起步，注册课程 ID，沿用全站字体、颜色与焦点样式。给基础课或 Nielsen 系列新增章节时，再扩充对应系列的大纲。[知识内容架构](content-architecture.zh-CN.md) · [基础样式](../src/base.css)
 
 | 实验需要什么？ | 从哪里开始？ |
 | --- | --- |

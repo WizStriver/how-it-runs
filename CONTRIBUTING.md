@@ -71,10 +71,14 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
 }
 ```
 
-**2. Append the following entry to the `lessons` array.** The ID becomes part of the URL, so keep it unique and stable. Supply both language entries. The catalog and direct route share this registration, and switching languages preserves the lesson ID. [Lesson registry](src/lessons/registry.ts)
+**2. Create the lesson manifest in `src/content/search/lessons.ts`.** Export its order and bilingual lesson entries. The catalog uses the stable ID as the route. Step 3 completes the subject pack. [Vector lesson manifest](src/content/vector/lessons.ts)
 
 ```tsx
-{
+import { lazy } from 'react'
+import type { RegisteredLesson } from '../../lessons/definition'
+
+export const order = 60
+export const lessons: RegisteredLesson[] = [{
   id: 'linear-search',
   copy: {
     en: {
@@ -88,11 +92,11 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
       summary: '在一个短数组中观察每次比较。',
     },
   },
-  View: lazy(() => import('./linear-search/Lesson')),
-},
+  View: lazy(() => import('../../lessons/linear-search/Lesson')),
+}]
 ```
 
-Open `/#linear-search` on the dev server. The first frame compares 7 with 2. **Next step** finds 2 at index 1. **Previous step** restores the first comparison. Reload that URL to check that the lesson also works as a direct entry.
+After completing step 3, open `/#linear-search` on the dev server. The first frame compares 7 with 2. **Next step** finds 2 at index 1. **Previous step** restores the first comparison. Reload that URL to check that the lesson also works as a direct entry.
 
 For a larger lesson, move trace generation to a pure function and test it with a small, independently verifiable answer. Put the algorithm tests directly under `src/lessons/<topic>/` as `*.test.ts` so `npm test` discovers them. The vector lesson separates [trace generation](src/lessons/vector/lessonData.ts), [step types](src/lessons/vector/scene.ts), [drawing](src/lessons/vector/Space.tsx), and [algorithm tests](src/lessons/vector/trace.test.ts).
 
@@ -100,9 +104,7 @@ For a multi-part course, give each part its own stable lesson ID and register a 
 
 To extend the Nielsen companion, add a bilingual entry to the [book catalog](src/lessons/nielsen/catalog.ts) and define the calculations and frames in its chapter module. Drive the figure, formula and prose from the same computed values. The [unit contract](src/lessons/nielsen/types.ts) describes controls and figure shapes, and the [chapter 4 construction](src/lessons/nielsen/ch4.ts) is a small worked example. The app also reads the four-column practice tables in both languages. Preserve each offline locator and route, then run the course tests to check the translations agree. [Exercise index](docs/lessons/nielsen-practice.md)
 
-**3. Connect the unfamiliar operation.** For the scan above, a beginner might ask “What fraction of the list have we checked?” Register a bridge from `linear-search` to the existing `share` concept in the knowledge library, using that question in both languages. In the lesson, pass the same bridge and a `check` to `<KnowledgeLinks origin={lesson.id} questions={...}/>`. Derive the correct answer from `(step.index + 1) / values.length`: the first comparison inspects one third, the second two thirds. A static map edge and an in-lesson question use the same ID and wording.
-
-When the question belongs to a later frame, provide `locate` to seek the first frame that offers it. Store changeable inputs in `useLessonState` and compute each return answer from those inputs. The library tests check that all registered lessons declare their dependencies, that every concept is reachable, and that each prerequisite edge has a valid calculation on return. [Knowledge library](src/knowledge/library.ts) · [Question types](src/knowledge/types.ts) · [Working lesson integration](src/lessons/vector/Workbench.tsx)
+**3. Connect the scan to the fraction experiment.** Create `questions.ts` and `pack.ts` in the same content pack. Declare the bilingual question, applicable frame and return calculation for the existing `share` concept. The lesson uses `.at(...)` and the map uses `.edges` from that same definition. Verify that the second comparison gives 2/3. [Complete integration example](docs/content-architecture.md#connect-a-lesson-to-another-subject)
 
 ## Check the change
 

@@ -76,7 +76,7 @@ A lesson turns its inputs into a sequence of algorithm states. Its view draws th
 
 | Part | Responsibility |
 | --- | --- |
-| [Lesson registry](src/lessons/registry.ts) | Defines the catalog entry, stable URL ID and lazy-loaded view for each lesson. |
+| [Content architecture](docs/content-architecture.md) | Add a subject pack, reuse prerequisites across courses and extend graph links or experiment views. |
 | [Shared player](src/player/Playback.tsx) | Exposes the current step and playback controls independently of the subject. |
 | [Vector lesson](src/lessons/vector/) | A working example of the calculation, step data, SVG view and correctness tests. |
 

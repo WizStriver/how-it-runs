@@ -71,10 +71,14 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
 }
 ```
 
-**2. 把下列条目追加到 `lessons` 数组。** ID 会出现在链接中，应当唯一并保持稳定。同时提供英中两版课程信息。实验目录和直接访问共用这条注册记录，切换语言时保留实验 ID。[实验注册表](src/lessons/registry.ts)
+**2. 在 `src/content/search/lessons.ts` 创建课程清单。** 导出排序值与双语课程条目。目录使用稳定 ID 生成访问入口。第 3 步会为新主题提供配套的内容包。[向量课清单](src/content/vector/lessons.ts)
 
 ```tsx
-{
+import { lazy } from 'react'
+import type { RegisteredLesson } from '../../lessons/definition'
+
+export const order = 60
+export const lessons: RegisteredLesson[] = [{
   id: 'linear-search',
   copy: {
     en: {
@@ -88,11 +92,11 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
       summary: '在一个短数组中观察每次比较。',
     },
   },
-  View: lazy(() => import('./linear-search/Lesson')),
-},
+  View: lazy(() => import('../../lessons/linear-search/Lesson')),
+}]
 ```
 
-打开开发服务器上的 `/#linear-search`。第一帧比较 7 和目标值 2，点击「下一步」在下标 1 找到 2，点击「上一步」还原第一次比较。刷新该地址，检查直接进入实验的路径。
+完成第 3 步后，打开开发服务器上的 `/#linear-search`。第一帧比较 7 和目标值 2，点击「下一步」在下标 1 找到 2，点击「上一步」还原第一次比较。刷新该地址，检查直接进入实验的路径。
 
 扩展为正式实验时，可以把步骤生成提取为纯函数，用能独立验算的小例子测试。算法测试放在 `src/lessons/<topic>/` 目录下，文件名以 `*.test.ts` 结尾，`npm test` 会自动发现它们。向量检索实验分别提供了[步骤生成](src/lessons/vector/lessonData.ts)、[步骤类型](src/lessons/vector/scene.ts)、[画布](src/lessons/vector/Space.tsx)和[算法测试](src/lessons/vector/trace.test.ts)。
 
@@ -100,9 +104,7 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
 
 扩展 Nielsen 课程时，在[课程目录](src/lessons/nielsen/catalog.ts)定义双语标题、简介和稳定路由，在相应的 `chN.ts` 中定义计算和分帧。每帧的图、公式与正文共用同一组计算结果。图形和可调参数的类型在[实验接口](src/lessons/nielsen/types.ts)中；第四章的[曲线构造](src/lessons/nielsen/ch4.ts)提供了一个可手算的例子。两份练习索引中的四列表格同时供页面读取，变更时保留离线位置与实验路由，并运行课程测试核对两种语言。[中文练习索引](docs/lessons/nielsen-practice.zh-CN.md)
 
-**3. 连接陌生的运算。** 对上面的扫描，初学者可能会问「已经检查了清单的多少？」。在知识库中登记从 `linear-search` 到现有 `share` 实验的依赖，写出英中两个版本的问题。在课程内把同一条边和 `check` 传给 `<KnowledgeLinks origin={lesson.id} questions={...}/>`。由当前的 `(step.index + 1) / values.length` 算答案：第一次比较检查了三分之一，第二次检查了三分之二。静态图谱和课内入口共用同一知识点 ID 和提问。
-
-若问题出现在靠后的步骤，提供 `locate` 以跳到第一个能验证它的帧。用 `useLessonState` 保存可变输入，回程答案从这些输入实时计算。知识库测试会检查课程已登记依赖、知识点能够抵达，以及每条前置边都能把结论应用于原输入。[知识库](src/knowledge/library.ts) · [问题数据结构](src/knowledge/types.ts) · [已运行的接入示例](src/lessons/vector/Workbench.tsx)
+**3. 把扫描课程接到分数实验。** 在同一内容包中建立 `questions.ts` 和 `pack.ts`。为现有知识点 `share` 声明一次双语问题、适用帧与回程验算。把这组定义的 `.at(...)` 传给课堂界面，把 `.edges` 导出给图谱。跑到第二次比较，用原来的输入验算答案为 2/3。完整代码见[接入示例](docs/content-architecture.zh-CN.md#把课程接到另一个学科)。
 
 ## 验证改动
 
