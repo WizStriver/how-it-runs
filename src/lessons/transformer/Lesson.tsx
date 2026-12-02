@@ -117,6 +117,7 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
               {entry.short[locale]}
             </a>
           ))}
+          <a href="#transformer-paper"><Icon name="book" size={14} />{t('Paper companion', '原论文研读')}</a>
         </nav>
       </aside>
       <main className="tf-main">
@@ -134,6 +135,7 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
                 {i + 1} / {outline.length} · {entry.short[locale]}
               </option>
             ))}
+            <option value="paper">{t('Original paper', '原论文研读')}</option>
           </select>
         </label>
         <div className="tf-crumb">
@@ -398,8 +400,8 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
               {t('Next lesson', '下一篇')} · {next.short[locale]} →
             </a>
           ) : (
-            <a href={'#' + routeFor('tokens')}>
-              {t('Return to the first lesson', '回到系列第一篇')} ↺
+            <a href="#transformer-paper">
+              {t('Read the original paper through experiments', '带着问题读原论文')} →
             </a>
           )}
         </nav>

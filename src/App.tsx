@@ -15,7 +15,8 @@ import './base.css'
 
 const repository = 'https://github.com/WizStriver/how-it-runs'
 function readLessonId() {
-  return window.location.hash.slice(1) || lessons[0].id
+  const hash = window.location.hash.slice(1)
+  return hash.startsWith('transformer-paper/') ? 'transformer-paper' : hash || lessons[0].id
 }
 
 class LessonBoundary extends Component<
@@ -61,13 +62,15 @@ export function App() {
   useEffect(() => {
     const change = () => {
       catalog.current?.close()
-      setId(readLessonId())
+      const next = readLessonId()
+      if (next === id) return
+      setId(next)
       document.getElementById('main-content')?.focus({ preventScroll: true })
       window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
-  }, [])
+  }, [id])
   useEffect(() => {
     document.title =
       (lesson?.copy[locale].title || t('Lesson catalog', '实验目录')) +

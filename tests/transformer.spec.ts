@@ -14,7 +14,7 @@ test('the catalog opens a complete bilingual series with reversible steps and wo
   await page.goto('/')
   await page.getByRole('button', { name: 'Lesson catalog' }).click()
   await page.locator('[data-series="transformer"] summary').click()
-  await expect(page.locator('[data-series="transformer"] a')).toHaveCount(outline.length)
+  await expect(page.locator('[data-series="transformer"] a')).toHaveCount(outline.length + 1)
   await page.locator('[data-series="transformer"] a').first().click()
   await page.getByLabel('Example sentence').selectOption('the dog ran')
   for (const [i, chapter] of outline.entries()) {
