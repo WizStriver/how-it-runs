@@ -81,7 +81,7 @@ export function studyHref(
   if (relation !== 'prerequisite' || target.kind !== 'concept' || questionCount !== 1) return null
   const child = target.id.slice('concept/'.length)
   if (source.kind === 'lesson') return source.href + '?study=' + child
-  if (source.href.startsWith('#transformer-paper/')) return source.href + '/' + child
+  if (!source.href.startsWith('#concept/')) return source.href.replace(/\/$/, '') + '/' + child
   return source.href + '?study=' + source.id.slice('concept/'.length) + '/' + child
 }
 
