@@ -50,6 +50,26 @@ export const outline = [
 export type Topic = typeof outline[number]['slug']
 export const routeFor = (slug: Topic) => 'transformer-' + slug
 
+export const transformerSections = {
+  core: { id: 'core', name: text('Core lessons', '核心课程') },
+  paper: { id: 'paper', name: text('Paper readings', '论文研读') },
+} as const
+
+export const paperReadings = [
+  {
+    slug: 'reading-path',
+    id: 'transformer-reading-path',
+    short: text('Paper reading path', '论文阅读路线'),
+  },
+  {
+    slug: 'paper',
+    id: 'transformer-paper',
+    short: text('Original paper', '原论文研读'),
+  },
+] as const
+
+export const transformerSeriesCount = outline.length + paperReadings.length
+
 export const transformerSeries = {
   id: 'transformer', name: courseName,
   description: {
