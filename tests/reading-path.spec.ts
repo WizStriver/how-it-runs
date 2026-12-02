@@ -29,6 +29,12 @@ test('a Nielsen reader can trace a longer translation, investigate alignment and
     .click()
   await expect(receipt).toContainText(q.check.reason[1])
   await expect(page.locator('.reading-predict > b')).toHaveText('dorment')
+  await expect(page.locator('.tf-crumb')).toContainText('从零理解 Transformer')
+  await expect(page.locator('.tf-crumb')).toContainText('论文研读 · 第 9 篇，共 10 篇')
+  await expect(page.locator('.reading-intro')).not.toContainText('读 Transformer 之前')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.getByRole('combobox', { name: '选择系列篇目' }).selectOption('architectures')
+  await expect(page).toHaveURL(/#transformer-architectures$/)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
@@ -36,6 +42,13 @@ test('a cold mask question selects the right paper and the normalization fork li
   page,
 }) => {
   await page.goto('/#transformer-reading-path?study=attention-mask-probe')
+  await expect(page.locator('.tf-crumb')).toContainText('Transformer, step by step')
+  await expect(page.locator('.tf-crumb')).toContainText('Paper readings · Part 9 of 10')
+  await expect(page.locator('.reading-intro')).not.toContainText('Before the Transformer')
+  await expect(page.locator('.tf-outline a[href="#transformer-reading-path"]')).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
   await expect(page.locator('.knowledge-title')).toHaveText(
     (await getConcept('attention-mask-probe'))!.title[0],
   )

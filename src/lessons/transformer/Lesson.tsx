@@ -12,7 +12,15 @@ import { EmbeddingScene, QueryScene, TokenScene } from './InputScenes'
 import { GenerationScene, LearningScene } from './OutputScenes'
 import { defaultPrompts, forward, vocab } from './model'
 import { ReadingNote, Recap } from './ReadingNote'
-import { courseName, outline, routeFor } from './outline'
+import {
+  courseName,
+  outline,
+  paperReadings,
+  routeFor,
+  transformerSections,
+  transformerSeriesCount,
+} from './outline'
+import { TransformerMobileOutline, TransformerOutline } from './SeriesNav'
 import { stories } from './story'
 import './course.css'
 
@@ -112,50 +120,16 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
         }
   return (
     <div className="tf-layout">
-      <aside className="tf-outline">
-        <span className="tf-side-title">
-          <Icon name="book" />
-          {courseName[locale]}
-        </span>
-        <nav aria-label={t('Series chapters', '系列篇目')}>
-          {outline.map((entry, i) => (
-            <a
-              key={entry.slug}
-              aria-current={i === part ? 'page' : undefined}
-              href={'#' + routeFor(entry.slug)}
-            >
-              <small>{String(i + 1).padStart(2, '0')}</small>
-              {entry.short[locale]}
-            </a>
-          ))}
-          <a href="#transformer-paper"><Icon name="book" size={14} />{t('Paper companion', '原论文研读')}</a>
-        </nav>
-      </aside>
+      <TransformerOutline currentId={lesson.id} />
       <main className="tf-main">
-        <label className="tf-mobile-outline">
-          {t('Series chapters', '系列篇目')}
-          <select
-            aria-label={t('Choose a series chapter', '选择系列篇目')}
-            value={topic}
-            onChange={(e) => {
-              window.location.hash = 'transformer-' + e.target.value
-            }}
-          >
-            {outline.map((entry, i) => (
-              <option key={entry.slug} value={entry.slug}>
-                {i + 1} / {outline.length} · {entry.short[locale]}
-              </option>
-            ))}
-            <option value="paper">{t('Original paper', '原论文研读')}</option>
-          </select>
-        </label>
+        <TransformerMobileOutline currentValue={topic} />
         <div className="tf-crumb">
           <Icon name="layers" size={16} />
           {courseName[locale]}
-          <i />{' '}
+          <i /> {transformerSections.core.name[locale]} ·{' '}
           {t(
-            `Part ${part + 1} of ${outline.length}`,
-            `第 ${part + 1} 篇，共 ${outline.length} 篇`,
+            `Part ${part + 1} of ${transformerSeriesCount}`,
+            `第 ${part + 1} 篇，共 ${transformerSeriesCount} 篇`,
           )}
         </div>
         <h1>{lesson.title}</h1>
@@ -412,8 +386,12 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
               {t('Next lesson', '下一篇')} · {next.short[locale]} →
             </a>
           ) : (
-            <a href="#transformer-paper">
-              {t('Read the original paper through experiments', '带着问题读原论文')} →
+            <a href={'#' + paperReadings[0].id}>
+              {t(
+                `Continue to ${transformerSections.paper.name.en}`,
+                `进入${transformerSections.paper.name['zh-CN']}`,
+              )}{' '}
+              · {paperReadings[0].short[locale]} →
             </a>
           )}
         </nav>

@@ -10,6 +10,11 @@ async function solve(page: Page, id: string, choice: number, language: 0 | 1) {
 
 test('return from three levels with the original source, frame, question and numerical evidence', async ({ page }) => {
   await page.goto('/#transformer-paper')
+  await expect(page.locator('.paper-header .tf-crumb')).toContainText('Transformer, step by step')
+  await expect(page.locator('.paper-header .tf-crumb')).toContainText('Paper readings · Part 10 of 10')
+  const desktopSeries = page.getByRole('combobox', { name: 'Choose a series chapter' })
+  await expect(desktopSeries).toHaveValue('paper')
+  await expect(desktopSeries.locator('option')).toHaveCount(10)
   await page.getByRole('button', { name: 'blue ink', exact: true }).click()
   await page.getByRole('button', { name: '4 Read source' }).click()
   const sourceQuestion = page.getByRole('button', { name: /How do weights turn the two source rows/ })
@@ -94,4 +99,7 @@ test('a narrow catalog opens the paper and its masked connections remain readabl
   await expect(page.getByText('Future slot → Query').locator('..')).toContainText('0.0%')
   await expect(page.getByRole('button', { name: /How does the decoder compare/ })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await page.getByRole('combobox', { name: 'Choose a series chapter' }).selectOption('reading-path')
+  await expect(page).toHaveURL(/#transformer-reading-path$/)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
