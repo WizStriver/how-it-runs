@@ -83,6 +83,13 @@ export const attentionProbeNode: PaperNode = {
   control: pair('Causal mask and future input', '因果遮罩与未来输入'),
   options,
   needs: [
+    { id: 'lang-shift', fromFrame: 0, choiceFor: () => 1,
+      ask: pair('Why does the row for “the” have the following word as its training label?', '为什么 the 这一行要用后面那个词作为训练标签？'),
+      apply(i) {
+        const r = traceAttentionProbe(i)
+        return pair('Back at the middle row, the given prefix is “BOS the” and its training label is “' + r.word + '”. The mask determines whether that row can see the label as a later input.',
+          '回到中间行，输入前缀是 BOS the，它的训练标签是 ' + r.word + '。这个标签也在后面的输入行里，能否提前看到它由遮罩决定。')
+      } },
     { id: 'probability', ask: pair('How do the visible scores turn into shares?', '可见的分数怎样分成总和为一的份额？'),
       apply(i) {
         const r = traceAttentionProbe(i)

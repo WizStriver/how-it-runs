@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { allNodes, chapters, nodes } from './course'
 import { descend, pathFor, takeEvidenceBack, trailFromPath, visit } from './notebook'
+import { getConcept } from '../../knowledge/catalog'
 import type { Pair } from './types'
 
 test('every paper experiment is reachable from a reading stop, with no prerequisite cycles', () => {
@@ -12,14 +13,14 @@ test('every paper experiment is reachable from a reading stop, with no prerequis
     const node = nodes.get(id)
     assert.ok(node, 'missing experiment ' + id)
     if (reached.has(id)) return
-    for (const edge of node.needs) walk(edge.id,[...parents,id])
+    for (const edge of node.needs) if (nodes.has(edge.id)) walk(edge.id,[...parents,id])
     reached.add(id)
   }
   chapters.forEach(chapter => walk(chapter.id, []))
   assert.deepEqual([...reached].sort(), [...nodes.keys()].sort())
 })
 
-test('every preset has a bilingual prediction, legible steps and a valid result', () => {
+test('every preset has a bilingual prediction, legible steps and a valid result', async () => {
   function bilingual(pair: Pair) {
     assert.equal(pair.length, 2)
     for (const text of pair) {
@@ -59,7 +60,8 @@ test('every preset has a bilingual prediction, legible steps and a valid result'
       }
       for (const edge of node.needs) {
         bilingual(edge.ask)
-        const target = nodes.get(edge.id)!
+        const target = nodes.get(edge.id) ?? await getConcept(edge.id)
+        assert.ok(target, node.id + ' → ' + edge.id)
         const choice = edge.choiceFor?.(index) ?? 0
         assert.ok(target.options[choice], node.id + ' → ' + edge.id)
         assert.ok(edge.apply, node.id + ' → ' + edge.id + ' missing return explanation')
