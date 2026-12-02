@@ -30,6 +30,8 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: validate
+    outputs:
+      page_url: ${{ steps.pages.outputs.page_url }}
     runs-on: ubuntu-24.04
     permissions:
       pages: write
@@ -41,4 +43,20 @@ jobs:
       - name: Deploy to GitHub Pages
         id: pages
         uses: actions/deploy-pages@v4
-
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Check published lesson interactions
+        env:
+          PUBLISHED_SITE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          test -n "$PUBLISHED_SITE_URL"
+          npx playwright test --grep '@published' --retries=2

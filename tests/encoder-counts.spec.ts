@@ -49,9 +49,10 @@ test('a reader counts rich by name, reorders the slots and carries a lookup back
   await expect(output).toHaveText('≈ [0.667, 0.333]')
 })
 
-test('a reader can trace the hand-set coordinates, try another start, and return with the original input', async ({ page }) => {
+test('a reader can trace the hand-set coordinates, try another start, and return with the original input', { tag: '@published' }, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 })
-  await page.goto('/#vector-search?study=encoder-to-index')
+  const version = encodeURIComponent(process.env.GITHUB_SHA || 'local')
+  await page.goto('./?release=' + version + '#vector-search?study=encoder-to-index')
   const main = page.locator('.encoder-count')
   await expect(main.getByRole('row', { name: /Hand-set start/ }).getByRole('cell'))
     .toHaveText(['[1, 0]', '[0, 1]', '[0.5, 0.5]'])
@@ -65,6 +66,9 @@ test('a reader can trace the hand-set coordinates, try another start, and return
   await expect(row).toContainText('[1, 0]')
   await preset.selectOption('1')
   await expect(row).toContainText('[-0.39, 0.62]')
+  await expect(experiment.getByText(/In this table, berry starts/)).toContainText('[-0.68, 0.53]')
+  await experiment.locator('.paper-film button').nth(1).click()
+  await expect(experiment.getByText(/max\(0, 0\.5 −/)).toHaveText('max(0, 0.5 − 0.3305 + 0.5938) = 0.7633')
   await page.locator('.language-switch').click()
   await expect(preset).toHaveValue('1')
   await experiment.locator('.paper-film button').nth(2).click()
