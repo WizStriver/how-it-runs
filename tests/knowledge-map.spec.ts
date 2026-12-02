@@ -23,7 +23,7 @@ test('the knowledge map connects a novice query to its experiment and the lesson
   await expect(page.locator('.atlas-open')).toHaveAttribute('href','#concept/encoder-to-index')
   await page.locator('.atlas-open').click()
   await expect(page.locator('.knowledge-experiment')).toBeVisible()
-  await expect(page.getByRole('heading',{level:1})).toContainText('知识点')
+  await expect(page.getByRole('heading',{level:1})).toContainText('文档向量')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 

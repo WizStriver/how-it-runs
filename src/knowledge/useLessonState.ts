@@ -12,8 +12,14 @@ export function flushLessonInputs() {
   pending = undefined
   if (!update || update.scope !== scope()) return
   const previous = history.state?.lessonInputs as InputSnapshot | undefined
-  const values = { ...(previous?.scope === update.scope ? previous.values : {}), ...update.values }
-  history.replaceState({ ...history.state, lessonInputs: { scope: update.scope, values } }, '')
+  const values = {
+    ...(previous?.scope === update.scope ? previous.values : {}),
+    ...update.values,
+  }
+  history.replaceState(
+    { ...history.state, lessonInputs: { scope: update.scope, values } },
+    '',
+  )
 }
 
 /** Keep the original controls with this browser history entry, including a reload during a detour. */
@@ -21,7 +27,8 @@ export function useLessonState<T>(key: string | null, initial: T | (() => T)) {
   const origin = useRef(scope()).current
   function saved(): { value: T } | undefined {
     const entry = history.state?.lessonInputs as InputSnapshot | undefined
-    if (key && entry?.scope === origin && Object.hasOwn(entry.values, key)) return { value: entry.values[key] as T }
+    if (key && entry?.scope === origin && Object.hasOwn(entry.values, key))
+      return { value: entry.values[key] as T }
   }
   const [value, setValue] = useState<T>(() => {
     const existing = saved()
@@ -46,4 +53,3 @@ export function useLessonState<T>(key: string | null, initial: T | (() => T)) {
   }, [origin, key])
   return [value, setValue] as const
 }
-

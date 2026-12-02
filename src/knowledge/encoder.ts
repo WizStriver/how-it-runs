@@ -91,8 +91,8 @@ export const encoderNode: PaperNode = {
   id: 'encoder-to-index',
   section: 'Vector search · Encoder',
   title: p(
-    'How does a trained text encoder put a document into the index?',
-    '训练好的文本编码器怎样把一篇文档放进向量索引？',
+    'Where do the document vectors in a search index come from?',
+    '向量索引里存的文档向量是怎么来的？',
   ),
   intro: p(
     'Follow a coffee-tag query from labeled examples to stored numbers. One trainable table encodes both queries and documents. You can inspect each of its six parameters.',

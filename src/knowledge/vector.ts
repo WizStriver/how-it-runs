@@ -347,7 +347,7 @@ export function computeVecAnnRecall(choice: number) {
 
 const vecVocabNode: PaperNode = {
   id: 'vec-vocab',
-  title: p('Word Lookup, Repeats & Unseen Words', '词表切分、重复加权与未登录词盲点'),
+  title: p('Which words actually contribute to the query vector?', '哪些词真正参与了查询向量的计算？'),
   section: 'Vector · §1',
   intro: p(
     'This lab scores text by matching flavor keywords from a 12-word coffee vocabulary and averaging their pairs. Switch queries to see what repeated words add and what unseen words (including negation!) drop.',
@@ -447,7 +447,7 @@ const vecVocabNode: PaperNode = {
 
 const vecDistanceNode: PaperNode = {
   id: 'vec-distance',
-  title: p('Euclidean vs Cosine vs Dot Product', '欧氏距离、余弦与点积的排名分歧'),
+  title: p('Why can three similarity measures rank the same items differently?', '同一批文档，为什么换种度量就换了排名？'),
   section: 'Vector · §2',
   intro: p(
     'Hold query vector [4.5, 0.75] and the same three real coffee beans fixed—only change the similarity rule. Notice how unnormalized vector length can flip dot-product winners.',
@@ -565,7 +565,7 @@ const vecDistanceNode: PaperNode = {
 
 const vecEmbedLearnNode: PaperNode = {
   id: 'vec-embed-learn',
-  title: p('How Contrastive Pairs Can Shape Embeddings (1-Step Toy)', '可学习嵌入：正负对比对怎样拉动参数（单步玩具演示）'),
+  title: p('How can a positive and a negative example move a vector?', '一正一负两个样本怎样改变向量的坐标？'),
   section: 'Vector · §1b',
   intro: p(
     'Starting values here are hand-set initial numbers. One common training objective for semantic retrieval encoders uses positive and negative pairs to pull matches closer and push mismatches away: updates change the encoder parameters (or toy table entry), whereas a vector DB stores only inference vectors—indexing records is not training.',
@@ -654,7 +654,7 @@ const vecEmbedLearnNode: PaperNode = {
 
 const vecSameEncoderNode: PaperNode = {
   id: 'vec-same-encoder',
-  title: p('Why Query & Database Need a Compatible Space & Metric', '为什么查询与资料库必须落入兼容空间并使用匹配度量？'),
+  title: p('When are query and document vectors comparable?', '查询和文档的坐标在什么条件下可以比较？'),
   section: 'Vector · §1c',
   intro: p(
     'Query and database vectors must enter a compatible space with a matching metric—dual-tower encoders may use two different encoders if jointly trained and aligned (sharing one hand-set lookup table is simply this lesson’s toy example). Test what breaks when alignment fails.',
@@ -749,7 +749,7 @@ const vecSameEncoderNode: PaperNode = {
 
 const vecDocPoolingNode: PaperNode = {
   id: 'vec-doc-pooling',
-  title: p('From Token Vectors to One Document Vector', '从多个词元向量到一条文档向量（反驳直觉误区）'),
+  title: p('How do several token vectors become one document vector?', '多个词元向量怎样汇成一个文档向量？'),
   section: 'Vector · §1d',
   intro: p(
     'Knowing single-word vectors is NOT knowing real document vectors: real encoders handle [PAD] masks, choose a pooling rule (mean pooling is just one design choice), reshape tokens by context/objective, and do not "understand" meaning.',
@@ -871,7 +871,7 @@ const vecDocPoolingNode: PaperNode = {
 
 const vecExactVsGraphNode: PaperNode = {
   id: 'vec-exact-vs-graph',
-  title: p('Exact Scan vs Greedy Graph Walk', '精确逐条扫描 vs 图索引贪心游走'),
+  title: p('Which distances can an index skip?', '沿图搜索能省去哪几次距离计算？'),
   section: 'Vector · §3–4',
   intro: p(
     'Compare scanning all 12 coffee records vs spending a budget of 8 comparisons starting from fixed graph entry E (Honey Cold Brew). Switch presets to see when 8 hops catch all 3 vs miss one.',
@@ -966,7 +966,7 @@ const vecExactVsGraphNode: PaperNode = {
 
 const vecAnnRecallNode: PaperNode = {
   id: 'vec-ann-recall',
-  title: p('Search Budget, Recall@3 & Witness Edge', '搜索预算、Recall@3 召回率与下一跳见证'),
+  title: p('Which neighbor does the search budget leave out?', '预算用完时，漏掉了哪个近邻？'),
   section: 'Vector · §5',
   intro: p(
     'Fix query to "Coffee with citrus, berry, and floral notes" (true Top-3: Citrus Drip B, Berry Natural D, Berry Honey K) and sweep the graph search budget to watch Recall@3 climb.',

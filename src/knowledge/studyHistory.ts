@@ -14,18 +14,30 @@ export type StudyRecord = {
 
 export function storedStudy(origin: string): StudyRecord | undefined {
   const data = history.state?.knowledgeStudy
-  return data?.version === 1 && data.origin === origin && Array.isArray(data.trail) ? data : undefined
+  return data?.version === 1 &&
+    data.origin === origin &&
+    Array.isArray(data.trail)
+    ? data
+    : undefined
 }
 
-export function recordStudy(origin: string, record: StudyRecord, method: 'pushState' | 'replaceState') {
+export function recordStudy(
+  origin: string,
+  record: StudyRecord,
+  method: 'pushState' | 'replaceState',
+) {
   flushLessonInputs()
-  const path = record.trail.map(v => v.id).join('/')
+  const path = record.trail.map((v) => v.id).join('/')
   const url = '#' + origin + (path ? '?study=' + path : '')
   history[method]({ ...history.state, knowledgeStudy: record }, '', url)
   if (method === 'pushState') window.dispatchEvent(new Event(studyChanged))
 }
 
 export function sameProblem(a: LiveQuestion, b: LiveQuestion) {
-  return a.id === b.id && a.ask[0] === b.ask[0] && JSON.stringify(a.check) === JSON.stringify(b.check) && a.choice === b.choice
+  return (
+    a.id === b.id &&
+    a.ask[0] === b.ask[0] &&
+    JSON.stringify(a.check) === JSON.stringify(b.check) &&
+    a.choice === b.choice
+  )
 }
-
