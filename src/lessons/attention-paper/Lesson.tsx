@@ -48,7 +48,7 @@ function readRoute() {
   return { hash, path, saved }
 }
 
-type FocusRequest = { hash: string; checkpoint: boolean }
+type FocusRequest = { hash: string; target: 'question' | 'checkpoint' | 'step' }
 export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
   const [route, refresh] = useReaderLocation(readRoute)
   const focus = useRef<FocusRequest | null>(null)
@@ -68,6 +68,7 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
   live.current = trail
   const stage = useRef<HTMLHeadingElement>(null)
   const check = useRef<HTMLHeadingElement>(null)
+  const work = useRef<HTMLElement>(null)
   const current = trail.at(-1)!
   const node = nodes.get(current.id)!
   const run = node.run(current.choice)
@@ -96,21 +97,23 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
     const hash = pathFor(result)
     history.pushState({ ...history.state, paperReader: { version: 1, trail: result, hash } }, '', hash)
     live.current = result
-    focus.current = { hash, checkpoint: focusCheck }
+    focus.current = { hash, target: focusCheck ? 'checkpoint' : 'question' }
     refresh()
   }
   useEffect(() => {
     const request = focus.current
     if (!request || request.hash !== location.hash) return
     focus.current = null
-    const heading = request.checkpoint ? check.current : stage.current
-    heading?.focus({ preventScroll: true })
-    heading?.scrollIntoView({ block: 'start' })
+    const step = request.target === 'step'
+      ? work.current?.querySelector<HTMLButtonElement>('button[aria-current="step"]')
+      : null
+    const target = step ?? (request.target === 'checkpoint' ? check.current : stage.current)
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'start' })
   }, [trail, focus])
   function review() {
+    focus.current = { hash: location.hash, target: 'step' }
     player.seek(reviewIndex, frameCount)
-    stage.current?.focus({ preventScroll: true })
-    stage.current?.scrollIntoView({ block: 'start' })
   }
   function explore(id: string, ask: Pair, application?: Pair) {
     const edge = node.needs.find(need => need.id === id && need.ask[0] === ask[0])
@@ -145,7 +148,7 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
         {start && <a className="paper-reading-link" href={'#' + paperReadings[0].id}>{t('Read Seq2Seq and Bahdanau before this paper','从 Seq2Seq 和 Bahdanau 追到这篇论文')} →</a>}
         {start && <p className="paper-lead">{lesson.summary}</p>}
       </header>
-      <section className="paper-work" aria-labelledby="paper-question">
+      <section className="paper-work" aria-labelledby="paper-question" ref={work}>
         <div className="paper-location"><span>{node.section}</span>
           {trail.length > 1 && <span>{t('Prerequisite','前置问题')} · {trail.length-1}</span>}</div>
         {current.asked && <div className="paper-carried"><Icon name="route"/><div>

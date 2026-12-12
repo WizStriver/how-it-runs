@@ -18,7 +18,7 @@
 .paper-lead, .paper-intro { color: var(--muted); line-height: 1.65; max-width: 76ch; }
 .paper-location { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 15px; font-size: .78rem; }
 .paper-work > h2 { font-size: clamp(1.45rem, 2.45vw, 2.1rem); line-height: 1.18; margin: 10px 0; letter-spacing: -.025em; }
-.paper-work h2, .paper-check h3 { scroll-margin-top: 20px; }
+.paper-work h2, .paper-check h3, .paper-work button[aria-current='step'] { scroll-margin-top: 20px; }
 .paper-intro { margin: 0 0 18px; }
 .paper-carried, .paper-receipt { display: flex; align-items: baseline; gap: 12px; }
 .paper-carried svg, .paper-receipt svg { flex-shrink: 0; align-self: flex-start; margin-top: 3px; }
