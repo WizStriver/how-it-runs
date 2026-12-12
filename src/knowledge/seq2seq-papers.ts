@@ -83,8 +83,8 @@ const chain: PaperNode = {
     '连同句尾，一整句译文的概率是多少？',
   ),
   intro: p(
-    'The French source “viens vite” means “come quickly”. Trace one English word at a time. Sutskever, Vinyals and Le (2014, §2) obtained each next-word distribution from an LSTM and a softmax. This finite teaching tree supplies those distributions directly so that every branch can be checked by hand.',
-    '法语 viens vite 意为“快来”。逐个追踪英文输出词。Sutskever、Vinyals 与 Le 的 2014 年论文第 2 节用 LSTM 和 softmax 给出下一词的概率分布；这个有限教学树直接给出分布，便于手算每个分支。',
+    '“Viens vite” means “come quickly”. Imagine 1,000 tries. How many would say “come now” and stop right there? We supply the chances at each fork so you can count by hand. In the 2014 paper an LSTM and softmax produce them.',
+    '法语 viens vite 是“快来”。想象翻译 1,000 次，预计有多少次恰好说完 come now 就停？这里直接给出每个路口的比例，方便手算。2014 年的论文用 LSTM 和 softmax 算出这些比例。',
   ),
   control: p('Source and decoding path', '原句与解码路径'),
   options: chainCases.map((c) => c.label),
@@ -127,15 +127,15 @@ const chain: PaperNode = {
       factors = t.steps.map((s) => f(s.factor)).join(' × ')
     const frames = [
       frame(
-        p('Fix the source and start with an empty target', '固定原句，译文从空前缀开始'),
+        p('Start with all 1,000 tries', '先把 1,000 次机会都留下'),
         t.reference
           ? p(
-              'Score a supplied sequence by feeding each reference token into the following prediction. Training raises the log probability of reference translations. You can also use the same calculation to compare a different candidate.',
-              '按给定序列逐词打分，每个参考词都成为下一步的输入。训练会提高参考译文的对数概率；同一算法也能为另一条候选译文打分。',
+              'Follow the supplied answer even if another word has a higher chance. No words have been ruled out yet, so 1,000 out of 1,000 tries remain. That is why the starting chance is 1.',
+              '照着给定答案逐词走，哪怕别的词更有可能。还没选第一个词，1,000 次机会全在，起始概率就是 1,000 ÷ 1,000 = 1。',
             )
           : p(
-              'Generate from the model’s own prefix. Here the greedy rule chooses the largest probability at each fork. The 2014 experiments also used beam search to keep more than one candidate alive.',
-              '模型沿自己生成的前缀前进。这里用贪心规则，每次取本行概率最大的候选。2014 年论文还使用束搜索，同时保留多个候选。',
+              'Pick the biggest chance at every turn. This is called greedy decoding. We start at 1 because all 1,000 tries still qualify. The paper also tries keeping several alternatives open at a time.',
+              '每次都走概率最大的一条路，叫贪心生成。开始时 1,000 次机会都符合要求，所以概率是 1。原论文也试过同时保留好几条路。',
             ),
         row(p('Encoded source x', '已编码原句 x'), t.source),
         row(p('Initial prefix probability', '空前缀概率'), '1', 1),
@@ -143,12 +143,14 @@ const chain: PaperNode = {
     ]
     for (const s of t.steps) {
       const prefix = s.prefix.join(' ') || '∅'
+      const tries = Math.round(s.previous * 1000)
+      const remaining = Math.round(s.score * 1000)
       frames.push(
         frame(
           p(`After ${prefix}, select ${s.token}`, `在前缀 ${prefix} 后选 ${s.token}`),
           p(
-            `Read the row conditioned on both “${t.source}” and “${prefix}”. ${t.reference ? 'The supplied sequence selects' : 'The greedy rule picks'} ${s.token}. Multiply the probability of reaching this prefix by this one conditional probability.`,
-            `用原句 ${t.source} 和已有前缀 ${prefix} 一起确定本行。${t.reference ? '给定的序列指定' : '贪心规则选中'} ${s.token}。到达前缀的概率，再乘上本次所选分支的条件概率。`,
+            `Of the ${tries} tries reaching this point, ${f(100 * s.factor)}% choose ${s.token}. Expect about ${remaining} to remain. The chances here depend on the original and the words already chosen. ∅ means none yet.`,
+            `预计走到这里的 ${tries} 次里，有 ${f(100 * s.factor)}% 会选 ${s.token}，还剩约 ${remaining} 次。这一行的比例取决于原句和已经选过的词，∅ 表示一个词都没选。`,
           ),
           ...Object.entries(s.distribution).map(([w, prob]) =>
             row(unit('P(' + w + ' | x, ' + prefix + ')'), f(prob), prob),
@@ -165,8 +167,8 @@ const chain: PaperNode = {
       frame(
         p('Stop at the first EOS', '读到第一个 EOS 就停'),
         p(
-          `A prefix such as “${last.prefix.join(' ')}” may still continue. Its probability is ${f(last.previous)}. Ending here is a separate event with probability ${f(last.factor)} given this prefix. The end marker is scored once and is never fed onward.`,
-          `前缀 ${last.prefix.join(' ')} 还可以继续，走到它的概率为 ${f(last.previous)}。恰好在此结束是另一件事，在这条前缀下的条件概率为 ${f(last.factor)}。结束符计分一次，随后停止。`,
+          `Reaching “${last.prefix.join(' ')}” still leaves a choice. Only ${f(last.factor * 100)}% of those paths end here. Count EOS once. Expect ${Math.round(t.score * 1000)} out of 1,000 tries to match the whole sentence, including its ending.`,
+          `说完 ${last.prefix.join(' ')} 还能继续。走到这里的路径中，只有 ${f(last.factor * 100)}% 在这里停。把 EOS 算一次，1,000 次里预计有 ${Math.round(t.score * 1000)} 次刚好说完这句就停。`,
         ),
         row(p('Completed translation', '完整译文'), path),
         row(p('Words before EOS', 'EOS 前的词数'), String(t.tokens.length - 1)),
@@ -232,8 +234,8 @@ const lstm: PaperNode = {
     'LSTM 怎样把记住的内容和读出来的内容分开？',
   ),
   intro: p(
-    'Follow one cell through a cue, a distraction and a later read. In the scalar version of Graves (2013, §2.1, eqs. 7–11), c is stored memory and h is the exposed output. Here the direct cell-to-gate weights are zero, the previous output feeds the new candidate, and all weights are fixed. The original 1997 LSTM used input and output gates; the forget gate was added later.',
-    '一个记忆单元依次接收线索、干扰和下一次读取。取 Graves（2013，第 2.1 节，式 7–11）的一维特例，c 是内部存储，h 是对外输出。这里细胞到门的直接连接权重为零，上一次输出会反馈给新的候选内容，所有权重固定。1997 年初版使用输入门和输出门，遗忘门是后来的扩展。',
+    'Imagine a notebook with a small window. You can cover the window without erasing a line. Does showing less change what you remember now? What about a moment later? We use a one-number LSTM with fixed settings from a simplified version of Graves (2013, §2.1).',
+    '想象一本带小窗的笔记本。遮住窗口，里面的字仍在。少露一点，会改变当下记住的内容吗？下一刻呢？这里把 Graves（2013，第 2.1 节）的 LSTM 简化成只存一个数的版本，各项参数固定。',
   ),
   control: p('Change one gate at the distraction', '只改变干扰步的一扇门'),
   options: gateCases,
@@ -275,8 +277,8 @@ const lstm: PaperNode = {
         frame(
           p('Write the first cue', '写入第一条线索'),
           p(
-            'Start at c₀ = h₀ = 0. The cue opens input and output gates to 0.75. Its candidate tanh(ln 3) = 0.8. Multiply to store c₁, then expose only a gated reading of that memory.',
-            '从 c₀ = h₀ = 0 开始。线索令输入门、输出门各开放 0.75，候选内容 tanh(ln 3) = 0.8。先相乘存下 c₁，再由输出门读出其中一部分。',
+            'Start with a blank page. The first clue is worth 0.8. Keep three quarters, so 0.6 goes in the notebook (c). The window shows a fraction of a softened reading (h). We picked ln 3 because tanh(ln 3) gives exactly 0.8.',
+            '从空白页开始。第一条线索值 0.8，写进四分之三，纸上就记下了 0.6，记作 c。窗口显示的 h 是把 c 压缩后再取一部分。这里特意选 ln 3 作输入，因为 tanh(ln 3) 正好等于 0.8。',
           ),
           row(unit('c₁ = 0.75 × 0.8'), f(a.c)),
           row(unit('h₁ = 0.75 × tanh(c₁)'), f(a.h)),
@@ -284,8 +286,8 @@ const lstm: PaperNode = {
         frame(
           p('Set the three gate openings', '设置三扇门的开度'),
           p(
-            'The distraction supplies four input coordinates. The first three go through σ(z) = 1/(1+exp(−z)). An input of ln 3 gives 0.75, and −ln 3 gives 0.25. Change one coordinate with the selector.',
-            '干扰步输入四个坐标。前三个经过 σ(z) = 1/(1+exp(−z))。输入 ln 3 得 0.75，输入 −ln 3 得 0.25。用上方控件单独改变一个坐标。',
+            'Three sliders decide how much to keep, write and show. A gate turns an input into a fraction using σ(z) = 1/(1 + exp(−z)). Try ln 3 and −ln 3. You get 1/(1 + ⅓) = ¾ and 1/(1 + 3) = ¼.',
+            '三个开关分别控制留多少、写多少、露多少。每个开关都用 σ(z) = 1/(1 + exp(−z)) 把输入变成比例。代入 ln 3 和 −ln 3，正好得到 1/(1 + ⅓) = ¾ 和 1/(1 + 3) = ¼。',
           ),
           row(
             p('Forget f · keep old memory', '遗忘门 f · 保留旧记忆'),
@@ -306,18 +308,18 @@ const lstm: PaperNode = {
         frame(
           p('Keep a fraction of the old cell', '先留下旧记忆的一部分'),
           p(
-            'Only the old-memory path is multiplied by f. The output h₁ also returns on a different wire to help form the new candidate. The candidate can be negative.',
-            '旧记忆路径乘以 f。上一步的对外输出 h₁ 则走另一条路径，参与形成新候选，候选内容可以为负。',
+            `Save ${f(b.forget * 100)}% of the old 0.6 first. Separately, a distracting signal of −ln 3 mixes with half of the last window reading. We chose one half as a simple fixed weight. The new suggestion is negative.`,
+            `原有的 0.6 先留下 ${f(b.forget * 100)}%。另起一行，把干扰信号 −ln 3 加上上一次窗口读数的一半。这里的一半是演示设定的固定权重。算出来的新内容是个负数。`,
           ),
           row(unit('f₂ × c₁'), `${f(b.forget)} × ${f(a.c)} = ${f(b.kept)}`, b.kept),
           row(unit('zᵍ₂ = −ln 3 + 0.5 h₁'), f(b.zg)),
           row(unit('g₂ = tanh(zᵍ₂)'), f(b.candidate)),
         ),
         frame(
-          p('Add the gated write to get stored memory', '把门控写入量加到保留量上'),
+          p('How much does the distraction erase?', '干扰会抵消掉多少？'),
           p(
-            'The same candidate reaches all four runs. A larger input gate writes more of its negative value. Add this signed write to the kept part to obtain c₂.',
-            '四种设置的候选内容相同。输入门开得越大，写入的负数绝对值越大。把这个带符号的写入量加到保留量上，就得到 c₂。',
+            `Write ${f(b.write * 100)}% of the suggestion. Because it is negative, adding it lowers the number on the page. Open the input gate wider and check how much more it cancels.`,
+            `写入新内容的 ${f(b.write * 100)}%。它是负数，加上去会抵消一部分旧记忆。把输入门开大些，看看会多抵消多少。`,
           ),
           row(unit('i₂ × g₂'), `${f(b.write)} × (${f(b.candidate)}) ≈ ${f(b.written)}`),
           row(unit('c₂ = f₂ c₁ + i₂ g₂'), `${f(b.kept)} + (${f(b.written)}) ≈ ${f(b.c)}`),
@@ -325,8 +327,8 @@ const lstm: PaperNode = {
         frame(
           p('Read the cell through a separate gate', '从独立的输出门读出'),
           p(
-            'The output gate scales tanh(c₂). Reducing only this gate changes the number sent outward while preserving the stored c₂ at this instant.',
-            '输出门缩放 tanh(c₂)。只调小这扇门，本步传给外部的数会改变，而此刻内部存下的 c₂ 相同。',
+            `Now the page holds ${f(b.c)}. The window shows ${f(b.read * 100)}% of tanh(${f(b.c)}). Try closing just the output gate. The page stays the same this turn, even as the reading changes.`,
+            `纸上现在记着 ${f(b.c)}。窗口显示 tanh(${f(b.c)}) 的 ${f(b.read * 100)}%。试试只关小输出门。这一步窗口读数会变，纸上的数原封不动。`,
           ),
           row(p('Stored memory c₂', '存下的 c₂'), f(b.c)),
           row(unit('h₂ = o₂ tanh(c₂)'), `${f(b.read)} × ${f(Math.tanh(b.c))} ≈ ${f(b.h)}`),
@@ -334,8 +336,8 @@ const lstm: PaperNode = {
         frame(
           p('Carry both quantities into the next step', '把两个量带入下一步'),
           p(
-            'Apply the same final input in every run. The next cell keeps 0.75 of c₂. With candidate input zero, its write still depends on the previous output through 0.5 h₂.',
-            '四种设置最后都接收同一个输入。下一步留下 0.75 份 c₂。此时外部给候选内容的输入为零，但候选仍会通过 0.5 h₂ 读到上一步输出。',
+            'The next turn sees both the page and the window. It keeps ¾ of the page and uses half the window reading to suggest a new entry. Even if two pages matched a moment ago, they can now differ.',
+            '下一步既读纸面，也读窗口。纸面留下四分之三，窗口读数的一半用来生成新内容。所以上一步纸面一样，这一步也可能不同。',
           ),
           row(unit('g₃ = tanh(0.5 h₂)'), f(d.candidate)),
           row(unit('c₃ = 0.75 c₂ + 0.25 g₃'), f(d.c)),
