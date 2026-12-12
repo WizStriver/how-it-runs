@@ -2,6 +2,8 @@
 
 import { useLanguage } from '../../i18n/Language'
 import { notes } from './notes'
+import { FirstGuess } from '../../ui/FirstGuess'
+import { lessonLooks } from '../../content/vector/firstLook'
 import { useCallback, useMemo, useState } from 'react'
 import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
 import { useLessonState } from '../../knowledge/useLessonState'
@@ -287,6 +289,7 @@ export function Workbench({
           <h1>{lesson.title}</h1>
           <p>{lesson.summary}</p>
         </div>
+        <FirstGuess item={lessonLooks[lesson.id]} />
         <div className="studio">
           <section
             className="canvas-card"

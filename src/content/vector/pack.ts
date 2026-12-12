@@ -3,7 +3,10 @@ import { encoderNode } from '../../knowledge/encoder'
 import { vectorNodes, vectorEdges } from '../../knowledge/vector'
 import type { PackMetadata } from '../../knowledge/content'
 
-export const nodes = [encoderNode, encoderInitializationNode, ...vectorNodes]
+import { withFirstLooks } from '../../knowledge/firstLook'
+import { firstLooks } from './firstLook'
+
+export const nodes = withFirstLooks([encoderNode, encoderInitializationNode, ...vectorNodes], firstLooks)
 
 export default {
   group: ['Vector search', '向量检索'],

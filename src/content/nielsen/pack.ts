@@ -1,7 +1,10 @@
 import { bookNodes, bookEdges } from '../../knowledge/book'
 import type { PackMetadata } from '../../knowledge/content'
 
-export const nodes = bookNodes
+import { withFirstLooks } from '../../knowledge/firstLook'
+import { firstLooks } from './firstLook'
+
+export const nodes = withFirstLooks(bookNodes, firstLooks)
 
 export default {
   group: ['Neural networks', '神经网络'],

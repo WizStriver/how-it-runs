@@ -4,7 +4,10 @@ import { seq2seqPaperNodes } from '../../knowledge/seq2seq-papers'
 import { bidirectionalNode } from '../../knowledge/bidirectional'
 import type { PackMetadata } from '../../knowledge/content'
 
-export const nodes = [bidirectionalNode, ...seq2seqPaperNodes, ...alignmentPaperNodes]
+import { withFirstLooks } from '../../knowledge/firstLook'
+import { firstLooks } from './firstLook'
+
+export const nodes = withFirstLooks([bidirectionalNode, ...seq2seqPaperNodes, ...alignmentPaperNodes], firstLooks)
 
 export default {
   group: ['Before the Transformer', '读 Transformer 之前'],

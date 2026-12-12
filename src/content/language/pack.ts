@@ -1,7 +1,10 @@
 import { languageNodes, languageEdges } from '../../knowledge/language'
 import type { PackMetadata } from '../../knowledge/content'
 
-export const nodes = languageNodes
+import { withFirstLooks } from '../../knowledge/firstLook'
+import { firstLooks } from './firstLook'
+
+export const nodes = withFirstLooks(languageNodes, firstLooks)
 
 export default {
   group: ['Language models', '语言模型'],

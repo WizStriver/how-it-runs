@@ -11,14 +11,14 @@ export const lessons: RegisteredLesson[] = [
         topic: 'Vector search',
         title: 'How does a vector database find similar items?',
         summary:
-          'Follow a coffee query from words to coordinates, then watch the search find its three nearest neighbors.',
+          'A café has twelve coffees. Describe a cup you like. Can we find the three closest matches without checking every bag?',
       },
       'zh-CN': {
         category: '数据库',
         topic: '向量检索',
         title: '向量数据库怎样找到相似内容？',
         summary:
-          '跟随一条咖啡风味查询，看文字变成坐标，再观察数据库如何找到最相似的三条记录。',
+          '咖啡店有十二款豆子。说说你想喝什么口味。能不能少看几袋，也找出最合口味的三款？',
       },
     },
     View: lazy(() => import('../../lessons/vector/Lesson')),
