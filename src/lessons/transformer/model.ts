@@ -146,6 +146,14 @@ const W_LM: readonly (readonly number[])[] = [
   [0, -0.5, 0.5, -1, 1, 0],
 ]
 
+// Expose the same coefficients the model uses for the worked examples in the player.
+export const workedColumns = {
+  projected: WO.map((row) => row[2]),
+  hidden: FFN_W1.map((row) => row[0]),
+  hiddenBias: FFN_B1[0],
+  home: W_LM.map((row) => row[vocab.indexOf('home')]),
+}
+
 function clampNearZero(value: number): number {
   return Math.abs(value) < ZERO_CLAMP_EPS ? 0 : value
 }

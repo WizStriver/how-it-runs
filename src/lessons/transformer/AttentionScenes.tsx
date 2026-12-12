@@ -1,3 +1,4 @@
+import { workedColumns } from './model'
 import { ValueFlow } from './ValueFlow'
 import { useLanguage } from '../../i18n/Language'
 import { Caption, Formula, num, pct, Vector, type SceneProps } from './Figures'
@@ -166,6 +167,11 @@ export function BlockScene({ run, tokens, step, row }: SceneProps) {
             label={t('Head 1 joined with head 2', '头 1 拼接头 2')}
             values={run.concat[row]}
           />
+          <Formula>
+            {t('Third number', '第三个数')} ≈{' '}
+            {run.concat[row].map((x, i) => `(${num(x)} × ${workedColumns.projected[i]})`).join(' + ')}
+            {' ≈ '}{num(run.projected[row][2])}
+          </Formula>
           <Vector
             accent
             label={t('Output projection', '输出投影')}
@@ -179,6 +185,9 @@ export function BlockScene({ run, tokens, step, row }: SceneProps) {
             label={t('Original input', '原输入')}
             values={run.input[row]}
           />
+          <Formula>
+            {t('First number after adding', '相加后的第一个数')} ≈ {num(run.input[row][0])} + ({num(run.projected[row][0])}) ≈ {num(run.residual[row][0])}
+          </Formula>
           <Vector
             label={t('Input + projection', '输入 + 投影')}
             values={run.residual[row]}
@@ -192,6 +201,11 @@ export function BlockScene({ run, tokens, step, row }: SceneProps) {
       )}
       {step === 3 && (
         <>
+          <Formula>
+            {t('First unit', '第一个单元')} ≈ max(0,{' '}
+            {run.norm1[row].map((x, i) => `(${num(x)} × ${workedColumns.hidden[i]})`).join(' + ')}
+            {' + ('}{workedColumns.hiddenBias})) ≈ {num(run.hidden[row][0])}
+          </Formula>
           <Vector
             label={t('Hidden units after ReLU', 'ReLU 后的隐藏单元')}
             values={run.hidden[row]}
@@ -209,6 +223,9 @@ export function BlockScene({ run, tokens, step, row }: SceneProps) {
             label={t('Previous normalized row', '上一次归一化的行')}
             values={run.norm1[row]}
           />
+          <Formula>
+            {t('First number after adding', '相加后的第一个数')} ≈ {num(run.norm1[row][0])} + ({num(run.ff[row][0])}) ≈ {num(run.residual2[row][0])}
+          </Formula>
           <Vector
             label={t('Row + feed-forward update', '原行 + 前馈更新量')}
             values={run.residual2[row]}
