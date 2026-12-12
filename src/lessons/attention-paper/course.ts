@@ -17,8 +17,8 @@ export const translation: PaperNode = {
   view: { scene: () => import('./Journey').then(m => m.JourneyScene), questionsInScene: true },
   id: 'translation', section: '§1–3 · Fig. 1',
   title: p('Where does the next translated word come from?', '译文里的下一个词从哪里来？'),
-  intro: p('The French prefix is already “encre” (ink). Change one word in the English source and trace the next French word through the encoder and decoder.',
-    '假设法语译文已经写出了 encre（墨水）。换掉英语原句中的一个词，沿着编码器和解码器，追踪下一个法语词从哪里来。'),
+  intro: p('Cover the last word of “encre ___”. The French words so far look the same for red and blue ink. What does the model need to check before it can fill the blank?',
+    '遮住法语的最后一个词，留下 encre ___（墨水 ___）。红墨水和蓝墨水的译文开头完全一样。要填上颜色，还得回头看哪里？'),
   control: p('English source', '英语原句'), options: [p('red ink','red ink（红墨水）'),p('blue ink','blue ink（蓝墨水）')],
   needs: journeyQuestions.map((question, fromFrame) => ({
     ...question, fromFrame,

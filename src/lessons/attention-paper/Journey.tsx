@@ -61,8 +61,8 @@ export function Journey({ onExplore, progress, onProgress }: Props) {
   const heading = useId()
   return <section className="paper-journey" aria-labelledby={heading}>
     <div className="journey-head">
-      <h3 id={heading}>{t('Where did the French adjective come from?', '法文译句里的颜色词是从哪里来的？')}</h3>
-      <p>{t('Start with “encre” (ink) already written. Follow one adjective through a hand-set, two-coordinate model with one attention head and two possible outputs.', '假设法文译句已写出 encre（墨水）。在这个手工设定的微型模型中，每个词有两个坐标、注意力只有一个头，接下来有两个候选形容词。')}</p>
+      <h3 id={heading}>{t('Change just the color', '只换颜色，看看哪一步跟着变')}</h3>
+      <p>{t('Try both inputs at step 3, then at step 4. This tiny example uses hand-picked numbers, one set of connections and just two choices, rouge (red) and bleue (blue).', '在第 3 步切换红、蓝两种输入，再到第 4 步切换一次。这个小模型只用一组连线，数字由我们手填，答案只选 rouge（红）或 bleue（蓝）。')}</p>
       <div className="journey-switch" role="group" aria-label={t('English source phrase', '英文源句')}>
         <span>{t('English input', '英文输入')}</span>
         {sourcePhrases.map((phrase, i) => <button key={phrase} type="button" aria-pressed={i === choice} onClick={() => { player.seek(player.index); save({ choice: i as JourneyChoice, frame }) }}>{phrase}</button>)}
@@ -78,6 +78,12 @@ export function Journey({ onExplore, progress, onProgress }: Props) {
         <h4>{scene.title}</h4>
         <SignalDiagram scene={scene} />
         <p>{scene.detail}</p>
+        {scene.calculation && <details className="journey-weights" onToggle={event => {
+          if (event.currentTarget.open && player.playing) player.seek(player.index)
+        }}>
+          <summary>{t('Follow the numbers', '跟着算一遍')}</summary>
+          <ol>{scene.calculation.map(line => <li key={line}>{line}</li>)}</ol>
+        </details>}
         {player.index > 0 && player.index < 5 && <details className="journey-weights">
           <summary>{t('Inspect each connection', '查看每条连线的数值')}</summary>
           <ul>{scene.wires.map(wire => <li key={wire.from + '-' + wire.to}>

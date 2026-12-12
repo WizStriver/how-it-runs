@@ -8,9 +8,9 @@ export const sourcePhrases = ['red ink', 'blue ink'] as const
 export const adjectives = ['rouge', 'bleue'] as const
 export const prefix = ['〈start〉', 'encre'] as const
 
-const colorInputs: readonly Coordinates[] = [[1, 1], [-1.2, 0.7]]
+export const colorInputs: readonly Coordinates[] = [[1, 1], [-1.2, 0.7]]
 const ink: Coordinates = [0, 0.4]
-const targetInputs: readonly Coordinates[] = [[0, 0], [0, 2]]
+export const targetInputs: readonly Coordinates[] = [[0, 0], [0, 2]]
 
 // With identity projections, the same two coordinates can serve as key and value.
 function attention(query: Coordinates, inputs: readonly Coordinates[], visible = inputs.length) {
@@ -22,7 +22,7 @@ function attention(query: Coordinates, inputs: readonly Coordinates[], visible =
     weights.reduce((sum, weight, i) => sum + weight * inputs[i][0], 0),
     weights.reduce((sum, weight, i) => sum + weight * inputs[i][1], 0),
   ]
-  return { weights: [...weights, ...Array(inputs.length - visible).fill(0) as number[]], value }
+  return { scores, weights: [...weights, ...Array(inputs.length - visible).fill(0) as number[]], value }
 }
 
 export function maskedPrefixStates(inputs: readonly Coordinates[]) {
