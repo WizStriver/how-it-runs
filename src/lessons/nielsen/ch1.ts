@@ -26,10 +26,10 @@ export const ch1: Unit[] = [
         r = nand(b, g)
       return [
         {
-          title: t('Count the evidence', '累加输入的贡献'),
+          title: t('Add up the lamp’s points', '看灯还剩几分'),
           body: t(
-            'A weight tells how much an input changes the total. A bias is a starting amount even when both inputs are zero. Here both inputs subtract two units when on.',
-            '权重决定一个输入能让总分改变多少。即使输入都是零，偏置也给出起始分。这里每开一个开关，总分就减二。',
+            `Start with ${bias} points. Each switch is either on (1) or off (0). We chose −2 points per switch that is on. That rule is its weight. The starting score is the bias. Read the last bar for the total.`,
+            `灯起初有 ${bias} 分。开关打开记 1，关上记 0。我们规定每打开一个就扣 2 分，所以两个开关的权重都是 −2。起始分叫偏置，最后一根柱子是总分。`,
           ),
           formula: `z = (−2 × ${a}) + (−2 × ${b}) + ${bias} = ${z}`,
           figure: {
@@ -40,10 +40,10 @@ export const ch1: Unit[] = [
           },
         },
         {
-          title: t('Apply a threshold', '跨过阈值才输出 1'),
+          title: t('When does the lamp light up?', '几分才亮灯？'),
           body: t(
-            'The perceptron fires only above zero. With bias 3 this is NAND: both inputs on is the only case that switches the output off. Move the bias and check all four input pairs.',
-            '感知机只在总分大于零时点亮。偏置为 3 时就是与非门：只有两个开关都打开，输出才熄灭。移动偏置，可以检查四种输入组合。',
+            'Read the highlighted row. A positive score lights the lamp (1). Zero or less leaves it dark (0). This decision rule is a perceptron. Try a bias of 3. Only two switches on together turn the lamp off. That rule is called NAND.',
+            '看高亮行。总分大于 0 就亮灯，写 1。等于或小于 0 就熄灯，写 0。这种按分数做决定的单元叫感知机。把偏置设成 3，只有两个开关都打开时才熄灯，这叫与非门。',
           ),
           formula: `a = 1[z > 0] = ${hard}`,
           figure: {
@@ -64,10 +64,10 @@ export const ch1: Unit[] = [
           },
         },
         {
-          title: t('Replace the jump with a slope', '把跳变摊成一段斜坡'),
+          title: t('Try a dimmer instead', '换成能调亮度的灯'),
           body: t(
-            'A sigmoid turns the same score into a smooth activation. Near zero, a small change has a visible effect. Far from zero the curve flattens. A small weight update can now make a small, measurable correction.',
-            '同样的总分经过 sigmoid 会变成平滑的激活值。在零附近稍微改变输入，输出就明显改变；远离零时曲线趋平。小幅调权重，现在可以带来可测量的小幅修正。',
+            'Follow the curved line. The sigmoid rule σ turns a score of 0 into half brightness. Near 0 a small adjustment is easy to see. At either end the curve is flat and the same adjustment barely shows. The slope σ′ measures this sensitivity.',
+            '看弯曲的线。总分是 0 时，σ 这条 S 形曲线让灯亮一半。在 0 附近调一点就能看出变化，在两端调同样多却几乎看不出来。曲线的斜率 σ′ 衡量这种灵敏程度。',
           ),
           formula: `σ(${z}) = 1/(1+exp(−z)) ≈ ${n(soft)}  ·  σ′ ≈ ${n(soft * (1 - soft))}`,
           figure: {
@@ -86,10 +86,10 @@ export const ch1: Unit[] = [
           },
         },
         {
-          title: t('Compose four gates', '把四个门接成网络'),
+          title: t('Light up for just one switch', '只开一个开关才亮灯'),
           body: t(
-            'Restore the NAND bias to 3 in each gate for this circuit. The first gate computes g. Two hidden gates take (A,g) and (B,g), then a final gate combines them. This builds XOR, which a single straight decision boundary cannot separate.',
-            '这张电路里的每个与非门都固定用偏置 3。先算 g，再让两个隐藏门分别读取 (A,g) 和 (B,g)，最后用一个门合并。这样就得到了单条直线分不开的异或。',
+            'All four gates now use the fixed bias 3. Read down the table. Gate g sees A and B. The next two gates pair g with A and B separately. The last gate lights up only when A and B differ. Try all four pairs to test this XOR rule.',
+            '这四个门都固定从 3 分开始。顺着表往下读，先把 A 和 B 送给 g，再把 g 的答案分别和 A、B 配对，最后合并两份结果。只有 A 和 B 不同时灯才亮，这叫异或。试试四种组合。',
           ),
           formula: `g=${g}  ·  L=${l}  ·  R=${r}  ·  XOR=${nand(l, r)}`,
           figure: {
@@ -155,10 +155,10 @@ export const ch1: Unit[] = [
         winner = output.indexOf(Math.max(...output))
       return [
         {
-          title: t('Read the input grid', '读取输入网格'),
+          title: t('Read the dots like a book', '一行一行读亮点'),
           body: t(
-            'A stroke pixel is 1 (deep green); the background is 0 (pale). Click or use arrow keys + Space on a grid cell to flip one pixel and highlight its matching slot in the 15-input vector x. The book applies this idea to 28 × 28 gray pixels and ten MNIST labels; three small glyphs keep every value visible.',
-            '笔画像素为 1（深绿色），背景为 0（浅色）。点击或用方向键 + 空格可翻转网格中的单个像素，并高亮下面 15 维向量 x 的对应下标。书中用同一思想处理 28 × 28 灰度像素和十个 MNIST 类别；这里用三种小字形让每个数都看得见。',
+            'Start at the top left. Copy each dark green square as 1 and each pale square as 0. Five rows of three give 15 numbers. Click a square or press Space to flip it. Watch just one entry in the row below change.',
+            '从左上角开始，逐行抄下方格。深绿色写 1，浅色写 0。每行 3 格，5 行一共 15 个数。点一下方格或按空格翻转它，看看下方那一排里哪一个数跟着变。',
           ),
           formula: `x = [${pixels.join(' ')}]`,
           figure: {
@@ -171,10 +171,10 @@ export const ch1: Unit[] = [
           },
         },
         {
-          title: t('Build intermediate features', '计算中间特征'),
+          title: t('Turn 15 dots into six clues', '从 15 个点里找 6 条线索'),
           body: t(
-            'Each hidden unit weighs every pixel, adds a bias and applies a sigmoid. The six units learn different combinations from examples. Their coordinates have no assigned names.',
-            '每个隐藏单元都对所有像素加权、加上偏置，再通过 sigmoid。六个单元从样本中学到不同的组合，各维坐标没有预先指定的含义。',
+            'Each of the six bars comes from a different set of 15 weights. A 1 adds its weight, a 0 adds nothing. Add the starting score, then use the S-shaped curve to set the bar’s height. Training changes which dots matter to each bar.',
+            '六根柱子各有一套 15 个权重。遇到 1 就加上对应的权重，遇到 0 就跳过。再加上起始分，用 S 形曲线把总分变成柱子的高度。练习会改变每根柱子看重哪些点。',
           ),
           formula: 'h = σ(Wx + b)   ·   15 → 6',
           figure: {
@@ -185,10 +185,10 @@ export const ch1: Unit[] = [
           },
         },
         {
-          title: t('Choose the strongest output', '选择响应最大的类别'),
+          title: t('Which digit wins?', '哪个数字得分最高？'),
           body: t(
-            'There is one output per candidate digit. The index of the largest activation is the prediction. These independent sigmoid scores need not sum to one. Compare a clean glyph with a damaged one at the same epoch.',
-            '每个候选数字有一个输出。激活值最大的下标就是预测结果。这些独立 sigmoid 的分数加起来不一定为 1。保持训练轮数不变，比较原图和坏掉一个像素的图。',
+            `Each digit gets a score from the six clues. The tallest bar belongs to ${classes[winner]}, so that is the guess. These scores can add up to more than 1. Flip a pixel and compare the winner with the original picture.`,
+            `0、1、7 各自根据六条线索打分。最高的柱子属于 ${classes[winner]}，机器就猜它。三个分数各自算出，合起来可能超过 1。翻转一个点，对照原图，赢家会变吗？`,
           ),
           formula: `argmax σ(Vh+c) → ${classes[winner]}`,
           figure: {
@@ -199,10 +199,10 @@ export const ch1: Unit[] = [
           },
         },
         {
-          title: t('Measure what training changed', '检查训练到底改变了什么'),
+          title: t('What did practice change?', '练习改变了什么？'),
           body: t(
-            'One epoch visits each of the three clean training glyphs. Backpropagation updates both weight matrices after each example. The curve measures mean training loss; the pixel switch changes the probe only. Testing on new handwriting would require separate samples.',
-            '一轮训练遍历三张干净的训练字形，每看一张就反向传播并更新两层权重。曲线记录平均训练损失，翻转像素只改变待识别图。判断能否认出新的手写体，需要独立样本。',
+            'One round means seeing all three clean pictures and correcting the weights after each guess. The line shows the average penalty for wrong scores. Flipping a test pixel leaves the practice pictures alone. Testing new handwriting would need other examples.',
+            '一轮就是把三张原图各练一次，每猜一张就回头调整两层权重。曲线记录三张图的平均扣分。翻转方格只改待识别的图。想知道能否认出别人的手写数字，还得换新图来考。',
           ),
           formula: `C₀ = ${n(history[0])}  →  C${epochs} = ${n(history.at(-1)!)}`,
           figure: {
@@ -273,10 +273,10 @@ export const ch1: Unit[] = [
       ].sort((a, b) => a - b)
       return [
         {
-          title: t('Define a cost', '定义代价'),
+          title: t('Score the same guess four times', '同一个猜测扣几分？'),
           body: t(
-            'The model predicts w for every example. Half the squared error makes the slope easy to compute. Average the four errors to give the dataset one cost.',
-            '模型对每个样本都预测 w。平方误差乘以一半，求斜率时就很方便。把四条误差取平均，得到数据集的代价。',
+            `Guess ${w} on all four cards. For each, square the gap so opposite misses cannot cancel. We halve each square to simplify the next step. Taking the mean of four halves explains the 8 below. The bars show the four penalties.`,
+            `四张卡都猜 ${w}。先把猜错的差值平方，免得一正一负互相抵消。为了下一步好算，每个平方先除以 2。再把四份扣分取平均，合起来就是除以 8。`,
           ),
           formula: `C(w) = Σ(w−y)² / 8 = ${n(loss(w))}`,
           figure: {
@@ -287,10 +287,10 @@ export const ch1: Unit[] = [
           },
         },
         {
-          title: t('Estimate the slope', '估计坡度'),
+          title: t('Which way does each card pull?', '每张卡想往哪边调？'),
           body: t(
-            'For one example the derivative is w minus its target. Average these slopes inside the chosen batch. A randomly sampled mini-batch estimates the full gradient; here you choose the batch so you can repeat the comparison.',
-            '一条样本的导数为 w 减去其目标。在选中批次内对斜率取平均。实际随机抽样的小批量用来估计全量梯度，这里由你选批次以便重复比较。',
+            `Subtract the card value from the guess. A negative answer means a larger guess would help that card. This signed difference is the slope of its penalty. Average the ${batch.length} selected slopes to get one suggestion, g.`,
+            `用猜测值减去卡片上的数。结果为负，说明对这张卡来说猜大一点会更好。这个带正负号的差就是扣分曲线的斜率。把选中的 ${batch.length} 个斜率取平均，得到合起来的建议 g。`,
           ),
           formula: `g = (${batch.map((y) => n(w - y)).join(' + ')}) / ${batch.length} = ${n(g)}`,
           figure: {
@@ -300,10 +300,10 @@ export const ch1: Unit[] = [
           },
         },
         {
-          title: t('Step downhill', '沿负梯度走一步'),
+          title: t('Choose how far to move', '这一步走多远？'),
           body: t(
-            'The gradient points uphill. Subtract a multiple of it to update the parameter. The same rule applies to every weight and bias of a network, using gradients from backpropagation.',
-            '梯度指向上坡方向。减去梯度的一个倍数，就完成一次更新。网络中每个权重和偏置都能用这条规则，梯度由反向传播提供。',
+            `The middle bar shows the change. Multiply the average slope by the step size ${rate} and flip the sign to go downhill. Add ${n(-rate * g)} to your old guess. Set the step size to zero to see why the guess stays put.`,
+            `中间的柱子表示改多少。把平均斜率乘上步长 ${rate}，再反转正负号，指向下坡方向。把 ${n(-rate * g)} 加到原来的猜测上。试试把步长设为 0，猜测还会变吗？`,
           ),
           formula: `w′ = ${w} − ${rate} × (${n(g)}) = ${n(next)}`,
           figure: {
@@ -314,10 +314,10 @@ export const ch1: Unit[] = [
           },
         },
         {
-          title: t('Recheck the full dataset', '回到全数据上核对'),
+          title: t('Check all four cards again', '拿四张卡重新验算'),
           body: t(
-            'At the minimum the full gradient is zero. One batch may still want to move. Even a correct full-gradient direction can overshoot when the step is too large. Typical SGD reshuffles data and repeats many batches over many epochs.',
-            '在最低点全量梯度为零，但单个批次仍可能要求移动。即使全量梯度方向正确，步幅过大也可能越过最低点。实际 SGD 通常打乱数据，逐批更新，再重复多轮。',
+            'Compare the old and new penalties using all four cards, even if you practiced on only two. Try a guess of 2. The first pair asks for a smaller number and the last pair a larger one. Across all four their suggestions cancel.',
+            '哪怕只练了两张卡，也用全部四张卡比较前后的平均扣分。试着猜 2，前两张想往小调，后两张想往大调。四张一起算，建议刚好抵消。再试试步长太大会发生什么。',
           ),
           formula: `C(${w}) = ${n(loss(w))} → C(${n(next)}) = ${n(loss(next))}`,
           figure: {
