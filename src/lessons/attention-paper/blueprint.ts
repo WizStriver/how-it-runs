@@ -11,8 +11,8 @@ const outputShape = (i: number) => (settings[i].decoder ? 2 : 3) + ' × ' + sett
 export const blueprint: PaperNode = {
   id: 'blueprint', section: '§3.1–3.3 · Table 3',
   title: p('What actually fits through the six-layer stack?', '真正的六层网络里，每一步要放多少个数？'),
-  intro: p('Keep the tiny sentence: three source pieces and two target positions. Apply the sizes from the published model and follow one input row through six layers.',
-    '句子仍然很小：三个源词元、两个译文位置。现在换成论文报告的真实模型尺寸，跟踪一行数穿过六层网络。'),
+  intro: p('Give each word a row of empty boxes. The reader needs three rows for the source sentence. The writer needs two for the translation so far. The model makes each row wider and then narrower. How many boxes must still fit at the end?',
+    '给每个词画一排空格。读原文的机器需要三排，写译文的机器暂时需要两排。中途每排会先变宽再收窄。走到最后还得留多少格？'),
   control: p('Stack and model size', '堆栈与模型规格'),
   options: [p('Base encoder', '基础版编码器'), p('Base decoder', '基础版解码器'), p('Big decoder', '大模型解码器')],
   needs: [
@@ -32,16 +32,20 @@ export const blueprint: PaperNode = {
     const row = (label: Pair, value: string) => ({label,value})
     return {frames: [
       {title: p('Read the two dimensions', '先读两个维度'),
-        detail: p('A shape reads “positions × numbers per position”. Both the encoder and decoder contain six layers. Each layer repeats the same operations with its own learned parameters.', '尺寸写作「位置数 × 每个位置的数目」。编码器、解码器各有六层。同一堆栈的各层重复相同运算，每层各自学习参数。'),
+        detail: p(`${decoder ? 'The decoder writes the translation' : 'The encoder reads the source'}. In this model each of the ${positions} positions gets ${width} boxes. Read the shape as rows × boxes per row. We pass them through six layers. Each does the same jobs with its own learned numbers.`,
+          `${decoder ? '写译文的部分叫解码器' : '读原文的部分叫编码器'}。这里有 ${positions} 个位置，每个位置分到 ${width} 格。下面的尺寸读作「几排 × 每排几格」。依次经过六层，每层做相同的事情，各自学习一套数值。`),
         rows: [row(p('Incoming rows', '输入尺寸'), outputShape(i)),row(p('Independent layers in this stack','当前堆栈的层数'),'6')]},
       {title: p('Split the channels for attention', '分头读取信息'),
-        detail: decoder ? p('Each target row queries its allowed target prefix, then queries all source positions through a separate cross-attention sublayer. Each head uses 64 query/key coordinates and 64 value coordinates.', '每行译文先读取可见前缀，再通过单独的交叉注意力子层查询所有原文位置。每个头的查询、键和值都是 64 维。')
-          : p('Every source position can query all three source positions. Each head uses 64 query/key coordinates and 64 value coordinates.', '每个原文位置都可以查询全部三个原文位置。每个头的查询、键和值都是 64 维。'),
+        detail: decoder ? p(`Two translation positions each get two slots to look back, with the future covered. They also get three slots each to read the source. These are separate attention maps. Each head uses 64 numbers to ask, 64 to match and 64 to report back. Join the reports from ${heads} heads.`,
+          `译文有两个位置，每个位置先画两格回看译文，把未来遮住。再各画三格查看原文。这就是两张注意力图。每个头用 64 个数提问、64 个数匹配，取回 64 个数。最后把 ${heads} 个头的结果拼起来。`)
+          : p('Each of three source words can look up all three, including itself. That gives a grid of nine boxes per head. Each head uses 64 numbers to ask, 64 to match and 64 to report back. Join the eight reports to get 512 numbers.',
+            '三个原文词各自能看三个词，包括自己。每个头都要画九格。一个头用 64 个数提问、64 个数匹配，取回 64 个数。把八份结果拼起来，一排就有 512 格。'),
         rows: [row(p('Self-attention map per head','一个头的自注意力图'),attentionMap),
           ...(decoder ? [row(p('Cross-attention map per head','一个头的交叉注意力图'),'2 × 3')] : []),
           row(p('Concatenated head values per row','每行拼接后的值'),heads + ' × 64 = ' + width)]},
       {title:p('Expand, shrink, add back, repeat', '展开、收回、相加，再重复'),
-        detail:p('The same feed-forward weights are applied at each position in a layer. The original model adds its residual after each sublayer, then normalizes. Six layers preserve both the number of positions and the row width.', '同一层的前馈权重用于每个位置。原模型在每个子层输出处先加残差、再归一化。六次重复之后，位置数和每行宽度都保留。'),
+        detail:p(`Each layer applies one recipe to every row. It uses ${hidden} boxes for scratch work but returns ${width} so we can add the changes to the original boxes one by one. The paper adds and normalizes after each sublayer. Count ${decoder ? 'two attention steps and one feed-forward step' : 'one attention step and one feed-forward step'} per layer.`,
+          `每层对每排用同一套计算方法。前馈计算暂时借用 ${hidden} 格，交回时得恢复成 ${width} 格，才能把改动逐格加回原值。论文每个子层都先相加再归一化。这里一层有${decoder ? '两次' : '一次'}注意力计算和一次前馈计算。`),
         rows:[row(p('Feed-forward channels','前馈通道'),width + ' → ' + hidden + ' → ' + width),
           row(p('Sublayers per layer × layers', '每层子层数 × 层数'),(decoder ? '3 × 6 = 18' : '2 × 6 = 12')),
           row(p('Output rows', '输出尺寸'),outputShape(i))]},

@@ -23,8 +23,8 @@ const normOrder: PaperNode = {
     '把归一化移到子层前面，同一个数会变成什么？',
   ),
   intro: p(
-    'The 2017 paper puts LayerNorm (LN) after the residual sum. Harvard’s Annotated Transformer code normalizes the input to the sublayer instead and includes a final normalization after the stack. Compare one sublayer at inference time, before any final stack normalization. The same teaching LayerNorm is used on both sides.',
-    '2017 年原论文在残差求和后做层归一化（LN）。Harvard 的 Annotated Transformer 代码先归一化送给子层的输入，整个堆栈末尾另做一次归一化。这里比较推理时的单个子层，尚未经过堆栈末尾的归一化，两侧使用同一个教学版 LN。',
+    'Two cooks use the same recipe. One adjusts the seasoning after mixing, the other seasons just one ingredient first. Does the order matter? Watch the middle number as we adjust a row to a common scale, called LayerNorm (LN). Compare one step at prediction time. Try switching the update off.',
+    '两位厨师用同一个配方，一位拌匀后调味，另一位只给其中一种食材先调味。顺序重要吗？这里的「调味」是把一行数调到统一尺度，叫层归一化（LN）。看预测时这一步的中间一格，再试着把更新关掉。',
   ),
   control: p('Shared input and update', '两侧共用的输入与更新'),
   options,
@@ -88,14 +88,11 @@ const normOrder: PaperNode = {
     return {
       frames: [
         frame(
-          p('Hold the input, sublayer and parameters fixed', '固定输入、子层与参数'),
+          p('Follow just the middle box',
+            '只跟着中间一格走'),
           p(
-            t.enabled
-              ? 'For a row [a,b,c] use F = [max(0,b+1), max(0,a−1), −c/2]. The gate makes the update depend on its input. Both paths use the same per-feature gains and shifts.'
-              : 'Set F(v) to [0,0,0] for every v. This isolates what the unchanged skip delivers at the add junction and what happens afterward.',
-            t.enabled
-              ? '对 [a,b,c]，用子层 F = [max(0,b+1), max(0,a−1), −c/2]。这个门让更新随输入变化。两条路线使用相同的逐特征缩放和平移。'
-              : '把所有输入的 F(v) 都置成 [0,0,0]，就能看清捷径送到加法处的值，以及加法之后还发生什么。',
+            `Our practice rule for [a,b,c] is F = [max(0,b+1), max(0,a−1), −c/2]. ${t.enabled ? 'For the middle box take the first number minus one and keep zero if that is larger.' : 'We switched F off, so its three changes are all zero.'} Both paths use our simplified LN, with the same scale γ and shift β for each box.`,
+            `给 [a,b,c] 设一条练习规则 F = [max(0,b+1), max(0,a−1), −c/2]。${t.enabled ? '看中间格的改动，取第一格减 1，小于零就填零。' : '这次关掉 F，三格的改动都是零。'}两边共用教学版 LN，每一格用同样的缩放 γ 和平移 β。`,
           ),
           row('One token row x', '一个词元的行 x', list(t.input)),
           row('γ · per-feature scale', 'γ · 每格缩放', list(gains)),
@@ -104,8 +101,8 @@ const normOrder: PaperNode = {
         frame(
           p('Follow the paper · normalize the sum', '沿原论文路线 · 对相加后的行归一化'),
           p(
-            'F reads the unnormalized input x. Add its update to the original x coordinate by coordinate, then apply LN across that one summed row.',
-            'F 读取未经归一化的 x，按坐标把更新加回原始 x，再对这行和向量做 LN。',
+            `The 2017 paper first adds the change. In the middle box we get ${t.input[1]} + ${f(t.postUpdate[1])} = ${f(t.postSum[1])}. Only now do we adjust the whole row with LN. The middle becomes ${f(t.post.result[1])}. In symbols, LN(x + F(x)).`,
+            `2017 年论文先加改动。中间一格是 ${t.input[1]} + ${f(t.postUpdate[1])} = ${f(t.postSum[1])}。这时才用 LN 调整整行，中间变为 ${f(t.post.result[1])}。顺序写成 LN(x + F(x))。`,
           ),
           row('Update F(x)', '更新 F(x)', list(t.postUpdate)),
           row('Sum x + F(x)', '和 x + F(x)', list(t.postSum)),
@@ -114,8 +111,8 @@ const normOrder: PaperNode = {
         frame(
           p('Follow the annotated code · normalize before F', '沿注释版代码 · 先归一化再进 F'),
           p(
-            'Only the branch entering F reads LN(x). The skip still carries the original x. It meets the update at the final addition.',
-            '只有进入 F 的支路读取 LN(x)。捷径仍携带原始 x，最后和支路更新相加。',
+            `Harvard’s Annotated Transformer code first adjusts only the input to F. Add its new change to the original middle box, ${t.input[1]} + ${f(t.preUpdate[1])} ≈ ${f(t.preSum[1])}. That is x + F(LN(x)). We stop before the final LN at the end of the stack.`,
+            `哈佛《Annotated Transformer》的代码先调整送给 F 的一份。把新改动加到原来的中间格，${t.input[1]} + ${f(t.preUpdate[1])} ≈ ${f(t.preSum[1])}。顺序写成 x + F(LN(x))。这里先停下，整组层末尾还有一次 LN。`,
           ),
           row('Input to F now', '现在送入 F', list(t.pre.result)),
           row('Update F(LN(x))', '更新 F(LN(x))', list(t.preUpdate)),
@@ -159,8 +156,8 @@ const normAffine: PaperNode = {
   section: '§3.1 · LayerNorm',
   title: p('Which gain and shift belong to my coordinate?', '我的坐标要乘哪个 γ、加哪个 β？'),
   intro: p(
-    'First standardize one token’s feature row. Then each feature j has its own learned gain γⱼ and shift βⱼ. The same parameter vectors are reused for each token in this layer. Compare a calibrated row with the usual initial gains of one and shifts of zero.',
-    '先将一个词元的特征行标准化。每一格 j 都有自己的可学习缩放 γⱼ 和平移 βⱼ。同一层中，各个词元复用这两组参数。可以把设定好缩放、平移的示例与常见的全 1、全 0 初始化对照。',
+    'Give each box two dials of its own. One multiplies the number and the other adds a fixed amount. After we put the row on a common scale, can the middle box still end up negative? Set all multipliers to 1 and additions to 0 to compare.',
+    '给每格配两个旋钮，一个管乘多少，一个管再加多少。把一行数调到相同尺度后，中间格还能变成负数吗？试试把乘数都调成 1、加数都调成 0，看看差别。',
   ),
   control: p('Residual sum and affine parameters', '残差和与仿射参数'),
   options: [...options, p('A · reset γ to 1 and β to 0', 'A · γ 归 1、β 归 0')],
@@ -207,18 +204,19 @@ const normAffine: PaperNode = {
         frame(
           p('Center and scale a single row', '只在当前一行里求中心和尺度'),
           p(
-            'Subtract this row’s mean from each feature. Divide by √(variance + ε), using the mean squared deviation and ε = 0.000001 in this demonstration. The calculation never mixes different tokens.',
-            '每格先减去这行均值，再除以 √(方差 + ε)。本例方差取偏差平方的均值，ε = 0.000001。这一步没有混合不同词元。',
+            `Use only these three numbers. Subtract their mean ${f(n.mean)} from ${f(values[1])} and divide by ${f(n.divisor)} to get about ${f(n.standardized[1])}. The divisor is √(variance + 0.000001). Variance averages the squared differences from the mean. The tiny extra keeps us from dividing by zero.`,
+            `只用这一行的三个数。中间的 ${f(values[1])} 减去平均数 ${f(n.mean)}，再除以 ${f(n.divisor)}，约得 ${f(n.standardized[1])}。除数是 √(方差 + 0.000001)。每格和均值的差先平方再平均，就得到方差。加一点点是为避免除以零。`,
           ),
           row('Input row', '输入行', list(values)),
           row('Mean · divisor', '均值 · 除数', f(n.mean) + ' · ' + f(n.divisor)),
           row('Standardized row', '标准化结果', list(n.standardized)),
         ),
         frame(
-          p('Use each feature’s own affine parameters', '每一格取自己的仿射参数'),
+          p('Use the two dials for this box',
+            '用这一格自己的两个旋钮'),
           p(
-            'Use yⱼ = γⱼ × standardizedⱼ + βⱼ. A change to β in one feature shifts that feature only. The numbers below are rounded after computing with full precision.',
-            '用 yⱼ = γⱼ × 标准化值ⱼ + βⱼ。只改变某一格的 β，就只平移那格。计算用完整精度，显示时才取近似。',
+            `Take the middle multiplier γ = ${g[1]} and addition β = ${b[1]}. Its output is about ${f(n.result[1])}. Each box j learns its own pair, giving yⱼ = γⱼ × standardizedⱼ + βⱼ. We round only after calculating.`,
+            `取中间格的乘数 γ = ${g[1]} 和加数 β = ${b[1]}，最后得到约 ${f(n.result[1])}。第 j 格能学到自己的一对数，写成 yⱼ = γⱼ × 标准化值ⱼ + βⱼ。这里只在显示时取近似值。`,
           ),
           ...n.result.map((v, j) =>
             row(
@@ -264,8 +262,8 @@ const normShortcut: PaperNode = {
   section: '§3.1 · Residual',
   title: p('Does the skip preserve x when the update changes?', '支路更新会改变捷径上传的 x 吗？'),
   intro: p(
-    'Zoom into one add junction. One wire carries x unchanged. Another wire carries F(x), a change expressed in the same feature slots. Test each wire before any later normalization.',
-    '只看一个加法接点。一根线原样传 x；另一根线传 F(x)，表示相同特征格上的更新。先检验这两根线，再考虑后面的归一化。',
+    'Make a copy of a row of numbers. One copy goes straight to the finish. The other goes to a machine that suggests a change for each box. What happens if it suggests zero everywhere? Turn the update off to find out.',
+    '把一行数抄成两份。一份直达终点，一份交给机器，让它建议每格改多少。如果它建议每格都改零，终点会收到什么？把更新关掉试试。',
   ),
   control: p('Input and update branch', '输入与更新支路'),
   options,
@@ -305,8 +303,8 @@ const normShortcut: PaperNode = {
         frame(
           p('Separate the two signals', '拆开两条信号'),
           p(
-            'The same row splits in two. Transform one copy in F; leave the other copy unchanged. Turning F off makes every update zero.',
-            '同一行分成两路。一路送入 F 做变换，另一路原样保留。关掉 F 后，每一格的更新都变成零。',
+            `The direct wire carries the original middle number, ${t.input[1]}. The other wire carries the proposed change F(x). ${t.enabled ? 'For the middle change, subtract 1 from the first box and keep the larger of that result and 0.' : 'With the machine off, all changes are zero.'}`,
+            `直连的那份保留中间的 ${t.input[1]}。另一路带来建议的改动 F(x)。${t.enabled ? '算中间格的改动时，用第一格减 1，再跟 0 比，取大的那个。' : '机器关了，每格的改动都是零。'}`,
           ),
           row('Skip', '捷径', list(t.input)),
           row('Update', '更新', list(t.postUpdate)),
@@ -314,8 +312,8 @@ const normShortcut: PaperNode = {
         frame(
           p('Add matching coordinates', '逐格相加'),
           p(
-            'The identity wire contributes +1 of direct change per +1 change in the same input feature at this junction. If F also responds, its derivative adds another term. A following LayerNorm can further transform the sum.',
-            '只看直连路径，在这个加法点同一输入格每变 +1，就直接贡献 +1 的变化。如果 F 也有响应，总导数还要加上它的贡献。若后面还有 LayerNorm，和向量会继续变化。',
+            `Add the middle numbers to get ${answer}. The shortcut alone passes every extra 1 straight through. If the update also changes, add its effect to that 1 for the total rate of change. A later LayerNorm can still change the sum.`,
+            `两路的中间格相加得到 ${answer}。单看捷径，输入多 1 就传过去 1。如果更新也跟着变，总变化率还得加上它的贡献。后面若有层归一化，这个和还会变。`,
           ),
           row(
             'Middle skip + middle update',
