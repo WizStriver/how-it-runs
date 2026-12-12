@@ -138,12 +138,12 @@ export const ch4: Unit[] = [
       ]
     },
     challenge: [
-      'If you double k, must the location of the left edge change?',
-      '把 k 加倍，左边界一定会跟着移动吗？',
+      'Double k and keep the left edge at 0.25. Does the first lamp still reach half brightness at 0.25?',
+      '左边界固定在 0.25，把陡度翻倍，第一盏灯还会在 0.25 亮一半吗？',
     ],
     answer: [
-      'Keep b = −kL. The slope increases while the crossing stays at L. At the boundary the smooth sigmoid remains 0.5 for every finite k.',
-      '保持 b = −kL 即可。斜率变大而交点仍在 L；在边界上，有限 k 的 sigmoid 始终为 0.5。',
+      'At that point x − L is 0. Doubling the multiplier still gives 0, so the lamp stays half bright there. The change gets sharper on either side.',
+      '这个位置上 x − L 等于 0，乘数翻倍还是 0，灯仍然亮一半。变化的是两旁亮起来的速度。',
     ],
   },
   {
@@ -259,12 +259,12 @@ export const ch4: Unit[] = [
       ]
     },
     challenge: [
-      'Does a smaller sampled error establish exact equality over the entire interval?',
-      '采样误差变小，能说明整个区间上完全相等吗？',
+      'If all 101 sampled heights match, have we proved the entire curves match?',
+      '如果量到的 101 个点都一样，两条线就一定完全重合吗？',
     ],
     answer: [
-      'The construction targets arbitrary accuracy for continuous functions on a compact domain. A finite grid checks examples; the proof additionally controls variation inside each bin and the finite-width transitions.',
-      '构造要说明的是紧致区域上连续函数可以达到任意指定精度。网格检验有限样本，证明还要控制每段内部的变化和有限宽度的过渡区。',
+      'There could be a bump between two marks. A proof needs to control the heights between marks and at the sloping edges too. For a continuous curve on this closed interval we aim to make every gap as small as requested.',
+      '两次测量之间还可能藏着一个小凸起。要保证处处都够接近，还得限制每段内部和交界处的起伏。对这个闭区间上的连续曲线，目标是让每一处的误差都小到指定程度。',
     ],
   },
   {
@@ -365,12 +365,12 @@ export const ch4: Unit[] = [
       ]
     },
     challenge: [
-      'What happens when x is inside its band but y is near zero?',
-      '若 x 在带内、y 却接近零，交集会怎样？',
+      'Stand at x = 0.5 and y = 0. Does being in the bright column alone make the patch light up?',
+      '站在 x = 0.5、y = 0 的地方，只踩中亮列，交叉处的灯就会亮吗？',
     ],
     answer: [
-      'One band alone gives a sum near one, below the 1.5 gate. Increasing steepness sharpens the edges but does not remove the need for both inputs.',
-      '仅一条带提供接近 1 的总分，低于门槛 1.5。增大陡度只会让边缘更清晰，两个输入仍须同时满足条件。',
+      'With steep edges one strip contributes nearly 1 and the other nearly 0. Their sum falls short of 1.5. Move y to 0.5 to let both strips contribute and watch the patch brighten.',
+      '边缘很陡时，一条带约得 1 分，另一条约得 0 分，加起来够不到 1.5。把 y 移到 0.5，两条带都贡献分数，交叉处就亮起来了。',
     ],
   },
 ]

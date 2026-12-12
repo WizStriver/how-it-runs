@@ -130,12 +130,12 @@ export const appendix: Unit[] = [
       ]
     },
     challenge: [
-      'If both rules agree on all six observed cases, what observation should come next?',
-      '若两条规则在前六项全部吻合，下一项最值得观测什么？',
+      'The rules agree on the first six blinks and differ on blink 8. Would watching blink 7 settle it?',
+      '两条规则前六次都一样，只有第八次不同。再看第七次能分出来吗？',
     ],
     answer: [
-      'Test the position where the rules disagree. Agreement on the old data is compatible with many mechanisms. Choosing the shorter rule is an inductive preference, and a new observation can overturn it.',
-      '优先观测两者预测不同的位置。旧数据可以同时符合多种机制。偏好较短的规则是一种归纳偏好，新观测仍可推翻它。',
+      'Both still predict 1 at blink 7. At blink 8, A predicts 0 and B predicts 1. That observation can rule one out. A simpler rule may be a good starting guess, but new observations can still overturn it.',
+      '第七次两条规则都猜 1。第八次 A 猜 0、B 猜 1，这次观测才能排除其中一条。简单的规则可以优先试，新证据仍有可能推翻它。',
     ],
   },
 ]

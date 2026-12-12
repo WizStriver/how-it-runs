@@ -554,12 +554,12 @@ export const ch5: Unit[] = [
       ]
     },
     challenge: [
-      'Why does increasing w from 1 to 6 at bias b = 0 fail to cause exploding gradients in sigmoid layers?',
-      '当偏置 b = 0 时，为什么把权重从 w = 1 加大到 w = 6 依然不会产生梯度爆炸，反而还是梯度消失？',
+      'Keep the weight at 6. Why does the signal grow with bias −3 but fade with bias 0?',
+      '固定权重为 6。偏置是 −3 时信号会越传越强，改成 0 为什么反而会减弱？',
     ],
     answer: [
-      'Because positive w·a at b = 0 saturates z_l toward large positive values where σ′(z_l) shrinks faster than w grows, keeping w·σ′(z_l) < 1.',
-      '因为 b = 0 时较大的正权重把 z_l 推到远大于 0 的位置，σ′(z_l) 指数坍缩的速度超过 w 的增长，导致乘积 w·σ′(z_l) 仍然小于 1。',
+      'With bias −3 every switch sees 6 × 0.5 − 3 = 0 and has slope 0.25. Each return step multiplies by 6 × 0.25 = 1.5. With bias 0 the first switch sees 3. Its slope is only about 0.045, so the multiplier is about 0.27. Later switches are even flatter.',
+      '偏置为 −3 时，每层都收到 6 × 0.5 − 3 = 0，斜率是 0.25。每退一层乘 6 × 0.25 = 1.5。偏置为 0 时，第一层就收到 3，斜率只有约 0.045，乘数变成约 0.27。往后的开关更平。',
     ],
   },
   {
@@ -689,12 +689,12 @@ export const ch5: Unit[] = [
       ]
     },
     challenge: [
-      'Why is stabilizing wide networks harder than picking one scalar weight w ≈ 4?',
-      '为什么在每层有很多神经元的宽网络里，单靠挑一个标量权重值 w ≈ 4 依然难以稳定各层梯度？',
+      'Set the turn to 0° and the scale to 4. Are both channels equally good at returning a signal?',
+      '角度调到 0°，尺度调到 4。两路往回传信号一样有力吗？',
     ],
     answer: [
-      'Because backprop multiplies matrices Σ′(z^l)(W^{l+1})ᵀ across every direction simultaneously; different directions have different singular values and still vanish unless all active modes stay balanced.',
-      '因为反向传播同时沿着矩阵的多个方向连乘 Σ′(z^l)(W^{l+1})ᵀ；不同方向的奇异值各不相同，旋转与缩放叠加后很难所有方向同时保持为 1。',
+      'Even at 0° the first channel uses 4 and the second uses 0.35 × 4 = 1.4. Each then has its own switch slope. With the angle raised, each route can pick up part of the other too. Check both columns of the table.',
+      '即使角度为 0°，第一路用 4，第二路也只用 0.35 × 4 = 1.4。两路还要各乘自己的开关斜率。角度调大，两路还会互相影响。回到表里比较两列就能看出来。',
     ],
   },
   {
@@ -723,7 +723,7 @@ export const ch5: Unit[] = [
         {
           title: t('Try the same twelve inputs on three switches', '同样的 12 个数，换个开关会怎样？'),
           body: t(
-            `Feed four layers the numbers −1.1, −0.9, …, 1.1. At each layer add the 12 slopes and divide by 12. The last average is ${sim.layerDerivs[3]}. ${slopeHint}`,
+            `Feed four layers the numbers −1.1, −0.9, …, 1.1. At each layer add the 12 slopes and divide by 12. The average in layer 4 is ${sim.layerDerivs[3]}. ${slopeHint}`,
             `把 −1.1、−0.9，一直到 1.1 这 12 个数分别送进四层开关。每层把 12 个斜率相加再除以 12。最后一层平均是 ${sim.layerDerivs[3]}。${slopeHint}`,
           ),
           formula: t(
@@ -842,12 +842,12 @@ export const ch5: Unit[] = [
       ]
     },
     challenge: [
-      'Why does fixing only the gradient formula fail if a sigmoid hidden layer already starts saturated or momentum μ = 0 gets stuck on flat ravines?',
-      '如果隐藏层在开局就已经饱和，或者没有动量在平坦山谷中推进，为什么单靠“换个公式”仍然很难把深层网络练动？',
+      'If every new push is zero and the cart starts still, can a larger momentum setting make it move?',
+      '如果每次新推力都是 0，小车起初也没动，调大动量能让它走起来吗？',
     ],
     answer: [
-      'A small local derivative can suppress a valid error signal. Tanh also flattens at large magnitudes, and a negative ReLU input has zero slope. Inspect the visited pre-activations and the update sizes separately. Momentum can help accumulate consistent gradients, but a useful gradient must reach the parameter first.',
-      '局部导数很小就会压低原本有效的误差信号。tanh 在大幅输入时也会饱和，而 ReLU 在负输入处斜率为零。先检查各层实际到达的激活前数值，再看更新步幅。动量能累积方向一致的梯度，前提是参数收到了有用的梯度。',
+      'Keeping any fraction of zero still gives zero. A ReLU fed only negative numbers passes no correction. Check whether a signal reaches the weight before trying to keep more of its last move.',
+      '上次位移为 0，保留多少都还是 0。例如 ReLU 一直收到负数，就不会传回纠错信号。先查信号有没有传到权重，再决定要不要多保留一些上次的位移。',
     ],
   },
 ]

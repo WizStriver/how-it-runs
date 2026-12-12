@@ -146,11 +146,11 @@ export const outlook: Unit = {
     ]
   },
   challenge: [
-    'Keep 40% unfamiliar requests and 25% feedback. Can the two scorecards disagree about the redesign?',
-    '陌生请求占 40%，其中 25% 有反馈。两张成绩单对改版的判断会相反吗？',
+    'At 40% unfamiliar requests and 25% feedback from that group, do the two scorecards agree about the redesign?',
+    '陌生请求占 40%，其中 25% 有反馈。两张成绩单对改版的判断一致吗？',
   ],
   answer: [
-    'Yes. Across all visits the rate falls from 74% to 70.4%. Among feedback providers it rises from about 77.9% to 85.6%. The interface drew evidence from a different mix of people.',
-    '会。全部访问从 74% 降到 70.4%，反馈人群却从约 77.9% 升到 85.6%。界面收到反馈的人群构成与真正的用户群体不同。',
+    'All 1,000 visits go from 740 successes to 704. But the 600 familiar and 100 unfamiliar replies go from 545 to 599 successes out of 700. Counting replies alone hides 300 unfamiliar requests, the very group the redesign hurts.',
+    '看全部一千次，成功次数从 740 降到 704。只看 600 次熟悉请求和 100 次陌生请求的反馈，700 次中成功的却从 545 增到 599。漏掉的 300 次都是陌生请求，恰好是改版后成功率下降的那组。',
   ],
 }

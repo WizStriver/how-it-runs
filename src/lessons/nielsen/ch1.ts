@@ -106,12 +106,12 @@ export const ch1: Unit[] = [
       ]
     },
     challenge: [
-      'With A and B on, which bias gives sigmoid output exactly 0.5?',
-      '两个输入都打开，偏置调到多少时 sigmoid 恰好输出 0.5？',
+      'Both switches are on. Which starting score makes the smooth lamp exactly half bright?',
+      '两个开关都打开，起始分数设成几，能让渐亮的灯恰好亮一半？',
     ],
     answer: [
-      'Set b to 4. The weighted sum is zero, so σ(0) = 0.5. Our strict-threshold perceptron outputs 0 there.',
-      '调到 4。加权和恰好是零，因此 σ(0)=0.5；本实验采用严格大于零的阈值，感知机此时输出 0。',
+      'Set the bias to 4. The two switches subtract 2 each, leaving 4 − 2 − 2 = 0. The smooth lamp gives σ(0) = 0.5. The simple on/off lamp stays off because it needs a score above 0.',
+      '把偏置设为 4。两个开关各扣 2 分，剩下 4 − 2 − 2 = 0。渐亮的灯给出 σ(0) = 0.5。只能亮灭的灯要求分数大于 0，此时仍是灭的。',
     ],
   },
   {
@@ -216,12 +216,12 @@ export const ch1: Unit[] = [
       ]
     },
     challenge: [
-      'Does flipping a test pixel move the training-loss curve?',
-      '只翻转一个测试像素，训练损失的曲线会移动吗？',
+      'Erase one dot on the test digit. Will the practice score change too?',
+      '擦掉测试图上的一个点，练习时的成绩也会变吗？',
     ],
     answer: [
-      'No. The clean training set and initialization are fixed. Only the test activations change. Try moving the epoch control to retrain.',
-      '不会。干净的训练集和初始权重固定，变化的是测试图的激活值。调整训练轮数才会改变训练轨迹。',
+      'Only the test picture changed. The network practiced with the same starting weights and clean pictures, so its training curve stays put. Try changing the number of practice rounds instead.',
+      '只动了测试图。练习时的起始权重和原图都一样，训练曲线就不动。再试试调整训练轮数，比较两次结果。',
     ],
   },
   {
@@ -332,12 +332,12 @@ export const ch1: Unit[] = [
       ]
     },
     challenge: [
-      'At w = 2, which batches still move the parameter?',
-      '当 w = 2，哪些批次仍会推动它？',
+      'When the guess is 2, do the first two cards and the last two agree on which way to move?',
+      '猜的数是 2，只看前两张卡和只看后两张卡，调整方向一样吗？',
     ],
     answer: [
-      'The first pair pulls w down and the last pair pulls it up. Their opposing slopes cancel exactly in the full gradient.',
-      '前两条把 w 拉低，后两条把 w 拉高。相反的斜率在全量梯度里恰好抵消。',
+      'The first pair averages (0 + 1) ÷ 2 = 0.5 and pulls down. The last averages (3 + 4) ÷ 2 = 3.5 and pulls up. All four average 2, so the two pulls cancel.',
+      '前两张平均是 (0 + 1) ÷ 2 = 0.5，往下拉。后两张平均是 (3 + 4) ÷ 2 = 3.5，往上拉。四张一起平均正好是 2，两个方向的力量抵消。',
     ],
   },
 ]

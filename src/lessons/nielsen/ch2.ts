@@ -513,12 +513,12 @@ export const ch2: Unit[] = [
       ]
     },
     challenge: [
-      'Set Target y near a³ or push |w³₁₁| large. Which of the two factors in s ⊙ t drops toward zero first?',
-      '把目标 y 调近输出 a³，或把 |w³₁₁| 拉大。此时 s ⊙ t 中的哪一项会先趋近于零？',
+      'A tiny correction reaches the last layer. Does that prove the guess is close?',
+      '最后一层收到的纠错信号很小，就能说明答案猜得很准吗？',
     ],
     answer: [
-      'Matching y shrinks a³ − y (pulling s toward 0), whereas pushing z³ far from 0 flattens σ′(z³) so δ³ vanishes even when error remains.',
-      '目标接近输出会让 a³ − y 变小（令 s 归零）；而把 z³ 推向两端则会压扁 σ′(z³)，即使仍有误差，δ³ 也会变小。',
+      'Check both factors. A small gap between the guess and the target makes their product small. A nearly flat switch also makes it small, even with a large gap. Move only the target first to tell the two cases apart.',
+      '看乘在一起的两个数。猜测和目标相差小，乘积会小。开关附近的曲线很平，即使猜错很多，乘积也会小。先只改目标，看看哪个数跟着变。',
     ],
   },
   {
@@ -712,12 +712,12 @@ export const ch2: Unit[] = [
       ]
     },
     challenge: [
-      'Why does BP4 imply a weight attached to an inactive neuron (a_in ≈ 0) learns almost nothing on that example?',
-      '为什么按 BP4，若连接起点的输入神经元激活接近 0（a_in ≈ 0），这条权重在当前样本上几乎不会更新？',
+      'A wire carries zero. Can changing its weight from 2 to 3 change this example’s score?',
+      '一条线送来 0。把它的权重从 2 改到 3，这道题的分数会变吗？',
     ],
     answer: [
-      'Because ∂C/∂w = a_in δ_out contains a_in as a direct factor; with zero incoming activation, nudging w leaves z = w·a_in + b unchanged.',
-      '因为 ∂C/∂w = a_in·δ_out 直接乘了上游激活 a_in；当输入为 0 时，微调这条权重不会改变 z = w·a_in + b，从而对代价没有一阶影响。',
+      'Both 2 × 0 and 3 × 0 give zero. The contribution stays put, so this example gives the wire no push. That is why the weight gradient in BP4 includes the incoming value as a factor.',
+      '2 × 0 和 3 × 0 都是 0。这条线的贡献没变，这道题也就不会推动这个权重。反向传播第四条式子里，算权重的梯度时要乘上输入值，原因就在这里。',
     ],
   },
   {
@@ -885,12 +885,12 @@ export const ch2: Unit[] = [
       ]
     },
     challenge: [
-      'Why does matrix mini-batching give the exact same average gradient as looping over samples one by one?',
-      '为什么把样本拼成矩阵一次性计算，与逐个样本循环求和再除以 m 得到的平均梯度完全相同？',
+      'If two examples give slopes 2 and −4, will stacking them side by side change their average?',
+      '两道题给出的斜率是 2 和 −4，把它们并排写在表里，平均值会变吗？',
     ],
     answer: [
-      'Because matrix multiplication Δ · A_prevᵀ sums δ_k · a_kᵀ over the column index k = 1…m—identical algebra executed inside one contiguous GEMM kernel.',
-      '因为矩阵乘法 Δ · A_prevᵀ 按列索引 k = 1…m 求和展开正是 Σ δ_k·a_kᵀ，数学上完全等价，只是把多次零散循环合并成单次连续矩阵乘法。',
+      'Either way we add one contribution per example and divide by two. The result is (2 − 4) ÷ 2 = −1. Matrix multiplication collects those same contributions in one calculation, using the same starting weights.',
+      '两种算法都把每道题的贡献加起来再除以 2，得到 (2 − 4) ÷ 2 = −1。矩阵乘法把相同的加法放在一次计算里做，前提是两道题都用同一套起始权重。',
     ],
   },
   {
@@ -1084,12 +1084,12 @@ export const ch2: Unit[] = [
       ]
     },
     challenge: [
-      'Why does the gap between Linear ΔC and Exact ΔC widen when you push |Δw²₁₁| toward 0.5?',
-      '为什么当你把 |Δw²₁₁| 推向 0.5 时，Linear ΔC 与 Exact ΔC 的差距会明显变大？',
+      'Which will the current slope predict more closely, a tiny weight change or one of 0.5?',
+      '只看当前位置的斜率，预测很小的一步和 0.5 那么大的一步，通常哪次更准？',
     ],
     answer: [
-      'Because backpropagation captures the exact first-order tangent slope at Δw → 0, while large steps bend along σ and the quadratic cost curvature.',
-      '因为反向传播给出的只是 Δw → 0 处的精确一阶切线斜率；当步幅变大时，Sigmoid 与平方代价的非线性弯曲效应会显现出来。',
+      'A tiny step stays close to the point where we measured the slope. After a larger step the curve can bend away from the straight-line estimate. Compare the prediction with the new score computed from scratch.',
+      '小步仍在刚量过斜率的位置附近。走远了，曲线会拐弯，沿直线估算就容易偏。对比估算结果和从头重算出来的扣分变化就能验证。',
     ],
   },
 ]

@@ -717,12 +717,12 @@ export const ch3: Unit[] = [
       ]
     },
     challenge: [
-      'Why does cross-entropy learn smoothly at large positive z₀ = 4 when target is 0, whereas quadratic cost stalls?',
-      '当 z₀ = 4 且目标为 0 时，为什么交叉熵能顺利纠错而平方代价几乎停滞不前？',
+      'Set the starting score to 4 when the right answer is 0. Why does one rule barely correct such a bad guess?',
+      '正确答案是 0，把起始分设成 4。明明错得很远，为什么有一种办法几乎不改？',
     ],
     answer: [
-      'Because ∂C_CE/∂z = a − y cancels the tiny σ′(z) factor exactly, whereas quadratic ∂C_quad/∂z = (a − y)σ′(z) shrinks toward 0 whenever a is near 1.',
-      '因为交叉熵对 z 的导数恰好是 a − y，抵消了极小的 σ′(z)；而平方代价残留了 σ′(z) 因子，把错得离谱处的学习信号乘成了接近零。',
+      'The guess is about 0.982. For squared loss the signal is about 0.982 × 0.982 × (1 − 0.982) ≈ 0.017. Cross-entropy cancels the last switch’s slope, leaving a much stronger signal of about 0.982.',
+      '这时猜的是 0.982 左右。平方代价的纠错信号约为 0.982 × 0.982 × (1 − 0.982) ≈ 0.017。交叉熵抵消了最后一道开关的斜率，留下约 0.982，力道大得多。',
     ],
   },
   {
@@ -866,12 +866,12 @@ export const ch3: Unit[] = [
       ]
     },
     challenge: [
-      'Why does L1 produce exact zeros in w₁..w₆ while L2 shrinks weights without hitting zero?',
-      '为什么在相同 λ 下，L1 能把部分权重压成精确的 0，而 L2 通常只把权重变小却不等于 0？',
+      'With no push from the data, which can erase a weight of 0.05 in one step, taking 10% or taking up to 0.1?',
+      '先不考虑数据的影响。权重是 0.05，去掉 10% 和最多去掉 0.1，哪种能一步归零？',
     ],
     answer: [
-      'L2 subtracts ηλw/n, which vanishes as |w| gets tiny; L1 subtracts constant step ηλ/n toward 0 regardless of how small |w| is.',
-      '因为 L2 的衰减步长正比于 w，权重越小缩得越慢；L1 每次朝 0 减去固定常数步长，跨过零点时便直接截断为 0。',
+      'A proportional L2 step leaves 0.05 × 0.9 = 0.045. The L1 soft-threshold step used here takes away up to 0.1 and stops at zero. A fresh push from the training data can change the next result.',
+      '按比例缩小的 L2 还剩 0.05 × 0.9 = 0.045。这里用的 L1 软阈值更新最多扣掉 0.1，扣到 0 就停。下一步如果训练数据也来推动，结果还会变。',
     ],
   },
   {
@@ -1029,12 +1029,12 @@ export const ch3: Unit[] = [
       ]
     },
     challenge: [
-      'Here we kept each vote in full during practice. When everyone returns, why multiply each vote by p?',
-      '本例练习时，来的人每票都按原值计算。全员到齐后，为什么把每一票乘以参与概率 p？',
+      'A helper contributes 4 points on half the practice rounds and zero on the rest. What should count when everyone shows up?',
+      '一个帮手只参加一半的练习，到场贡献 4 分，缺席是 0 分。全员到齐时，该给他算几分？',
     ],
     answer: [
-      'Because during training each unit was present only fraction p of the time, so unscaled test sums would be 1/p times larger than training sums.',
-      '因为训练时每个隐藏元平均只有比例 p 的时间处于工作状态，测试时全开若不乘 p，传向下一层的期望加权和会放大到训练时的 1/p 倍。',
+      'Count 2 points to match the practice average, (4 + 0) ÷ 2. In this version we keep each vote unscaled during practice and multiply by its chance of participating at test time. That matches the average sum before the next switch.',
+      '算 2 分，和练习时的平均值 (4 + 0) ÷ 2 一样。本例练习时每票按原值计算，测试时乘参加概率，就能对齐下一道开关之前的平均总分。',
     ],
   },
   {
@@ -1162,12 +1162,12 @@ export const ch3: Unit[] = [
       ]
     },
     challenge: [
-      'Cross-entropy cancels a slope at the output. Can an almost flat curve in an earlier layer still slow learning?',
-      '交叉熵能抵消输出层的一个斜率。前面几层的曲线如果很平，还会拖慢学习吗？',
+      'If the last switch passes the correction clearly, can an earlier switch still block it?',
+      '最后一道开关把纠错信号传清楚了，前面的开关还会拦住它吗？',
     ],
     answer: [
-      'Cross-entropy only cancels σ′(z^L) at the final output layer; hidden layers still multiply by σ′(z^l) in BP2, so hidden |z| ≫ 4 starves hidden learning.',
-      '因为交叉熵只消除了最后一层的 σ′(z^L)；隐藏层通过 BP2 反传时仍然要乘自身的 σ′(z^l)，只要隐藏神经元开局饱和，梯度依然过不去。',
+      'Yes. If a previous slope is 0.01, this factor alone turns 1 into 0.01. Cross-entropy removes a slope at the output. Each earlier layer still has its own slope to multiply by.',
+      '会。假如上一层斜率是 0.01，单是这个乘数就会把 1 缩到 0.01。交叉熵抵消的是输出层的斜率，前面的每层仍要乘各自的斜率。',
     ],
   },
   {
@@ -1367,12 +1367,12 @@ export const ch3: Unit[] = [
       ]
     },
     challenge: [
-      'Why does splitting into train / validation / test matter if we tune η and λ repeatedly?',
-      '如果我们要反复微调学习率 η 与正则强度 λ，为什么必须划分成训练 / 验证 / 测试三个独立集合？',
+      'Can we use the same exam to pick the best round and to report a fresh score?',
+      '已经靠一套题挑出最佳轮数，还能用它当作全新的考试吗？',
     ],
     answer: [
-      'Repeatedly picking hyper-parameters on one evaluation set leaks that set into the choices and overfits it; a held-out test set drawn from the intended population gives a separate estimate of generalization.',
-      '因为只要反复根据某个集合的分数挑选超参数，就相当于变相在该集合上拟合了；用来自目标人群、全程未参与调参的测试集，才能独立估计在这类数据上的表现。',
+      'Each time you choose a setting from the result, you use information from those questions. Use practice examples to learn weights, validation examples to choose a round and untouched test examples for the final score.',
+      '每次照着分数挑设置，都已经用到了这套题的信息。拿训练题练权重，拿验证题挑轮数，最后用一直没碰过的测试题报成绩。',
     ],
   },
   {
@@ -1537,12 +1537,12 @@ export const ch3: Unit[] = [
       ]
     },
     challenge: [
-      'Why can momentum (μ = 0.9) beat plain SGD in a narrow ravine without computing a single second derivative?',
-      '动量法（如 μ = 0.9）连一个二阶偏导都不算，为什么在狭长山谷里能比普通 SGD 快得多？',
+      'A cart keeps zigzagging across a valley. How could remembering the last move help?',
+      '小车在山谷里左右摇摆，记住上一步怎么走会有什么帮助？',
     ],
     answer: [
-      'Opposite-sign gradients across the steep wall cancel in the moving velocity average v, while consistent gradients along the shallow valley reinforce.',
-      '因为在陡壁两侧来回反转的梯度在速度累积中相互抵消，而沿谷底始终同向的微弱梯度则不断叠加放大。',
+      'Left and right pushes partly cancel. Small pushes along the valley keep adding in the same direction. Momentum can help there, although keeping too much speed can make the cart overshoot. Compare two settings after 25 steps.',
+      '左右推力会部分抵消，沿着谷底的几次小推力却能同向累积。动量有时能帮上忙，保留太多速度也会冲过头。试两种设置，看第 25 步的结果。',
     ],
   },
 ]

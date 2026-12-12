@@ -128,12 +128,12 @@ export const ch6: Unit[] = [
       ]
     },
     challenge: [
-      'Does advancing the window create another set of nine weights?',
-      '窗口前进一步，会多出一套九个权重吗？',
+      'If the window slides one square, do we need nine new weights?',
+      '窗口挪一格，需要再准备九个权重吗？',
     ],
     answer: [
-      'It creates another output value and reuses the same weights. New feature maps come from distinct filters.',
-      '新增的是输出值，同一组权重被复用；另一个不同的滤波器才会产生另一张特征图。',
+      'Keep the same nine weights. Each position gives another number on the map. A second filter could look for a different edge and give a second map.',
+      '还是用原来那九个权重。每挪一格，图上就多一个结果。另换一张滤波器去找别的边，才会再得到一张图。',
     ],
   },
   {
@@ -196,7 +196,7 @@ export const ch6: Unit[] = [
           title: t('How much probability went to the right answer?', '给正确答案分到了多少概率？'),
           body: t(
             `The two scores are ${before.logits.map(v => n(v)).join(' and ')}. Softmax raises e to each score and divides by the sum. The correct label gets ${n(before.probs[shape])}. Its loss is −ln(${n(before.probs[shape])}). To find each score’s correction signal, subtract 1 for the right choice and 0 for the other.`,
-            `两项得分是 ${before.logits.map(v => n(v)).join(' 和 ')}。把 e 分别取这两个数次方，各自除以两项之和，这叫 softmax。正确答案分到 ${n(before.probs[shape])}，损失就是 −ln(${n(before.probs[shape])})。正确项的概率减 1，另一项减 0，就得到各自的纠错信号。`,
+            `两项得分是 ${before.logits.map(v => n(v)).join(' 和 ')}。用两项得分分别作 e 的指数，再把两个结果各自除以它们的和，这叫 softmax。正确答案分到 ${n(before.probs[shape])}，损失就是 −ln(${n(before.probs[shape])})。正确项的概率减 1，另一项减 0，就得到各自的纠错信号。`,
           ),
           formula: `p−y = [${errors.map((v) => n(v)).join(', ')}]  ·  C = ${n(before.loss)}`,
           figure: {
@@ -247,12 +247,12 @@ export const ch6: Unit[] = [
       ]
     },
     challenge: [
-      'Set η to zero. Which calculations can still be nonzero?',
-      '把 η 设为零，哪些计算仍然可以非零？',
+      'At step size 0, does a nonzero correction change the next guess?',
+      '步长调成 0，即使有纠错信号，下次猜测还会变吗？',
     ],
     answer: [
-      'The logits, loss and gradients are still computed and can be nonzero. Zero step size makes the parameters and second prediction identical to the first.',
-      '分数、损失和梯度仍会计算，也可以非零。步长为零时参数不动，第二次预测与第一次完全一致。',
+      'The guess, loss and slope can all be nonzero. But a slope of 3 would change a weight by 0 × 3 = 0. With every parameter unchanged, the same input gets the same answer.',
+      '猜测、损失和斜率都可能不为 0。可即使斜率是 3，步长乘斜率也只有 0 × 3 = 0。所有参数都没变，同一输入得到的答案就一样。',
     ],
   },
   {
@@ -379,12 +379,12 @@ export const ch6: Unit[] = [
       ]
     },
     challenge: [
-      'With the default true class, can model B move it into first place?',
-      '真实类别取默认值，增大模型 B 的占比能让它升到第一名吗？',
+      'For the right answer C2, can changing the mix improve top-1 without improving top-5?',
+      '正确答案是 C2，能让第一名猜对，又让前五名的成绩不变吗？',
     ],
     answer: [
-      'Yes. At share zero C2 ranks third; at share one C2 ranks first. Its top-5 result stays correct at both ends.',
-      '可以。占比为零时 C2 排第三，占比为一时 C2 升至第一。两端的 Top-5 都命中。',
+      'With A alone C2 has 0.20 and ranks third. With B alone it has 0.42 and ranks first. It is in the top five both times, so only the one-guess score changes.',
+      '只听 A，C2 得 0.20，排第三。只听 B，C2 得 0.42，排第一。两次都进了前五，所以只有「猜一次」的成绩变了。',
     ],
   },
   {
@@ -501,12 +501,12 @@ export const ch6: Unit[] = [
       ]
     },
     challenge: [
-      'If new writing is closed, what value of f preserves the initial memory exactly in this model?',
-      '关闭新写入时，本模型中 f 取什么值能完全保留旧记忆？',
+      'Without any new writing, what keeps the original 0.8 for every step?',
+      '不再写新消息，怎样让每一步都记着最初的 0.8？',
     ],
     answer: [
-      'Set f = 1. Repeated multiplication by one preserves c₀. The visible hidden state of a full LSTM also uses an output gate and tanh.',
-      '设 f=1。反复乘以一会保留 c₀。完整 LSTM 对外输出的隐藏状态还要经过 tanh 与输出门。',
+      'Set f = 1. Even after six copies, 0.8 × 1⁶ = 0.8. This tracks the memory cell. What a full LSTM shows outside also depends on tanh and its output gate.',
+      '设 f = 1。复制六次后，0.8 × 1⁶ 仍是 0.8。这里看的是记忆格里的数，完整 LSTM 对外显示的结果还要经过 tanh 和输出门。',
     ],
   },
   {
@@ -586,7 +586,7 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('What would count as a useful model?', '模型能生成东西，就一定帮得上忙吗？'),
+          title: t('Did the model actually help someone?', '模型能生成东西，就一定帮得上忙吗？'),
           body: t(
             'Guessing whether a light is on and making a new light pattern are different tests. A helpful interface needs another check. Did people finish their task? The book asks how the people who use a system shape the data available for its next version.',
             '猜灯亮没亮、生成一组新灯光，各有各的检验办法。要判断界面是否有用，还得看人有没有办成事。下一版能学到什么，也受到哪些人来用、哪些人愿意反馈的影响。',
@@ -620,12 +620,12 @@ export const ch6: Unit[] = [
       ]
     },
     challenge: [
-      'At w = 0, can the input bit tell you anything about the hidden bit?',
-      'w=0 时，可见位还会透露隐藏位的信息吗？',
+      'If w = 0, can seeing one light tell you whether the other is on?',
+      '把 w 调到 0，看见一盏灯亮，能帮你猜另一盏的状态吗？',
     ],
     answer: [
-      'All four joint states have equal mass. Each conditional is one half, so the two bits are independent.',
-      '四个联合状态等概率。各条件概率都是二分之一，因此两位独立。',
+      'All four arrangements now have weight 1 because e⁰ = 1. Whichever visible light state you choose, the hidden light is on in one of its two equally likely rows. Its chance stays at one half.',
+      '因为 e⁰ = 1，四种亮法现在各占 1 份。无论能看见的灯亮还是灭，剩下两种情况中都是一种亮、一种灭，机会各一半。',
     ],
   },
 ]
