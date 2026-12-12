@@ -180,7 +180,7 @@ export interface VectorLessonCopy {
   exactCompare: (
     name: string,
     distStr: string,
-    outcome: { kind: 'replaced'; lostName: string } | { kind: 'entered' } | { kind: 'outside' },
+    cutoff?: { name: string; distance: string; tied: boolean; entered: boolean },
   ) => { title: string; detail: string }
   graphDiscover: (
     name: string,
@@ -198,69 +198,66 @@ export const copyByLocale: Record<Locale, VectorLessonCopy> = {
     noTermsError: '查询中需要一个词表内的风味词',
     encodeStart: {
       title: '从一句话开始',
-      detail: '文档已用同一张教学词表编码。播放下一步，找出输入里携带风味信息的词。',
+      detail: '图上一点是一杯咖啡。越往右果香越浓，越往上烘焙越深。先看看店里怎样标一杯，再按下一步，给你的口味也标个点。',
     },
     encodeMatch: (word, pointStr) => ({
       title: '识别风味词「' + word + '」',
       detail:
-        '按文本顺序匹配词表。「' +
+        '这家店事先给每个风味词打了两项分。「' +
         word +
         '」对应 ' +
         pointStr +
-        '，横轴是果香，纵轴是烘焙感。',
+        '。先向右走第一个数，再向上走第二个数。',
     }),
     encodeMean: (count, pointStr) => ({
-      title: '逐维取平均',
+      title: '你的口味落在哪里？',
       detail:
-        '将 ' +
+        '果香分求一次平均，烘焙分再求一次。把 ' +
         count +
-        ' 个词的横坐标相加并除以词数，再对纵坐标做同样的计算，得到查询向量 ' +
+        ' 个词合成的这对数叫查询向量 ' +
         pointStr +
         '。',
     }),
     distanceCompare: (name, distStr) => ({
       title: '与「' + name + '」比距离',
-      detail: '虚线拆开两个维度的差，实线连接查询与文档。两点的直线距离为 ' + distStr + '。',
+      detail: '把尺子两端放在你的点和咖啡的点上。实线长 ' + distStr + '。线越短，口味越接近。两条虚线分别是果香和烘焙的差。',
     }),
-    exactCompare: (name, distStr, outcome) => {
-      const reason =
-        outcome.kind === 'replaced'
-          ? '取代「' + outcome.lostName + '」进入前三名。'
-          : outcome.kind === 'entered'
-            ? '进入当前前三名。'
-            : '未进入当前前三名。'
-      return {
-        title: '比较「' + name + '」',
-        detail: '距离为 ' + distStr + '，' + reason,
-      }
-    },
+    exactCompare: (name, distStr, cutoff) => ({
+      title: '比较「' + name + '」',
+      detail: !cutoff
+        ? `距离是 ${distStr}。名单还有空位，先把这杯加进去，按距离从小到大排。`
+        : `这杯距离 ${distStr}，原来第三名「${cutoff.name}」是 ${cutoff.distance}。` +
+          (cutoff.tied ? '距离相同，按编号的字母顺序决定。' :
+            cutoff.distance === distStr ? '显示值四舍五入了，用完整数值比较。' : '') +
+          (cutoff.entered ? '这杯排在它前面，替它进了前三。' : '这杯排在它后面，前三不变。'),
+    }),
     graphDiscover: (name, distStr, fromName) => ({
       title: (fromName ? '发现「' : '从入口「') + name + (fromName ? '」' : '」出发'),
       detail:
         (fromName
-          ? '从「' + fromName + '」沿索引边来到这里。'
-          : '入口是预先指定的资料点。') +
+          ? '从「' + fromName + '」沿图上的连线找到这杯。'
+          : '每次都从店里指定的这杯开始。') +
         '计算距离 ' +
         distStr +
-        '，将其加入按距离排序的待展开队列。',
+        '。把它放进等候名单，离你的点越近就排得越靠前。',
     }),
     graphExpand: (name) => ({
       title: '展开「' + name + '」',
-      detail: '取出队列中距离最小的候选，依次检查它尚未计过距离的邻居。',
+      detail: '等候名单里这杯最近。沿它的连线找下一杯，已经量过的就跳过。',
     }),
     witness: (fromName, toName) =>
-      '再增加一次预算，将从「' + fromName + '」走到「' + toName + '」。',
+      '再多量一杯，将从「' + fromName + '」走到「' + toName + '」。',
     graphStop: (allVisited, limit, witnessText) => ({
       title: '停止探索',
       detail: allVisited
         ? '所有资料都已计算距离，可以返回前三名。'
-        : '已经用完 ' + limit + ' 次距离计算预算，返回当前前三名。' + witnessText,
+        : '约好只量 ' + limit + ' 杯。先交出目前最近的三杯，再跟全部量完的结果对照。' + witnessText,
     }),
     compareAudit: (missedNames, witnessText) => ({
       title: '核对真正的近邻',
       detail: missedNames.length
         ? '图搜索漏掉了「' + missedNames.join('、') + '」。' + witnessText
-        : '图搜索命中了全部真实近邻。本次召回率为 100%。',
+        : '两份名单里的三杯全对上了。找回 3 杯中的 3 杯，召回率就是 100%。',
     }),
   },
   en: {
@@ -268,58 +265,55 @@ export const copyByLocale: Record<Locale, VectorLessonCopy> = {
     encodeStart: {
       title: 'Start with a query',
       detail:
-        'Every record uses the same teaching vocabulary. Step forward to find the flavor terms in the input.',
+        'Each dot is a coffee. Go right for more fruit and up for a darker roast. See how the café plots one cup, then step forward to plot your wish.',
     },
     encodeMatch: (word, pointStr) => ({
       title: `Match "${word}"`,
-      detail: `Scan the text in order. "${word}" maps to ${pointStr}, where X is fruitiness and Y is roast.`,
+      detail: `The café gave "${word}" two scores, ${pointStr}. Move right by the first number for fruit and up by the second for roast.`,
     }),
     encodeMean: (count, pointStr) => ({
-      title: 'Average each axis',
+      title: 'Where does your wish land?',
       detail:
         count === 1
           ? `With 1 matched term, the query vector is ${pointStr}.`
-          : `Average the X coordinates of the ${count} matched terms, then average their Y coordinates, giving the query vector ${pointStr}.`,
+          : `Average the fruit scores for all ${count} words. Do the same for roast. Together those two numbers mark your spot. We call this pair the query vector ${pointStr}.`,
     }),
     distanceCompare: (name, distStr) => ({
       title: `Measure distance to ${name}`,
-      detail: `The dashed legs show each axis difference and the solid segment is the straight-line Euclidean distance: ${distStr}.`,
+      detail: `Imagine laying a ruler along the solid line. It reads ${distStr}. Shorter means a closer match. The dashed lines show how much fruit and roast differ.`,
     }),
-    exactCompare: (name, distStr, outcome) => {
-      const reason =
-        outcome.kind === 'replaced'
-          ? `It replaces ${outcome.lostName} in the top 3.`
-          : outcome.kind === 'entered'
-            ? 'It enters the current top 3.'
-            : 'It stays outside the current top 3.'
-      return {
-        title: `Score ${name}`,
-        detail: `Distance is ${distStr}. ${reason}`,
-      }
-    },
+    exactCompare: (name, distStr, cutoff) => ({
+      title: `Score ${name}`,
+      detail: !cutoff
+        ? `Distance is ${distStr}. There is room on our list. Add this cup and sort the list, closest first.`
+        : `This cup measures ${distStr}. Third place was ${cutoff.name} at ${cutoff.distance}. ` +
+          (cutoff.tied ? 'A tie goes to the earlier letter ID. ' :
+            cutoff.distance === distStr ? 'The display rounds the numbers. We compare the full values. ' : '') +
+          (cutoff.entered ? 'This cup ranks higher and takes its place.' : 'This cup ranks lower. Keep all three.'),
+    }),
     graphDiscover: (name, distStr, fromName) => ({
       title: fromName ? `Discover ${name}` : `Start at ${name}`,
       detail:
-        (fromName ? `Follow an index edge from ${fromName}. ` : 'Start at the fixed entry record. ') +
-        `Distance is ${distStr}; add it to the priority queue.`,
+        (fromName ? `Follow a link from ${fromName}. ` : 'The café always starts here. ') +
+        `The ruler reads ${distStr}. Put this cup on the waiting list, closest first.`,
     }),
     graphExpand: (name) => ({
       title: `Expand ${name}`,
-      detail: 'Pop the closest queued candidate and inspect its unscored neighbors.',
+      detail: 'This cup is closest on the waiting list. Follow its links and skip any cups we already measured.',
     }),
     witness: (fromName, toName) =>
-      `One more unit of budget will follow ${fromName} → ${toName}.`,
+      `One more check lets us follow ${fromName} → ${toName}.`,
     graphStop: (allVisited, limit, witnessText) => ({
       title: 'Stop searching',
       detail: allVisited
         ? 'Every record has been scored, so the top 3 are final.'
-        : `Budget of ${limit} distance calculations reached; returning the current top 3.${witnessText ? ' ' + witnessText : ''}`,
+        : `We agreed to check just ${limit} cups. Keep the closest three so far and compare them with the full list.${witnessText ? ' ' + witnessText : ''}`,
     }),
     compareAudit: (missedNames, witnessText) => ({
       title: 'Check true neighbors',
       detail: missedNames.length
         ? `Graph search missed ${missedNames.join(', ')}.${witnessText ? ' ' + witnessText : ''}`
-        : 'Graph search found all true top-3 neighbors. Recall@3 is 100%.',
+        : 'All three cups appear on both lists. Finding three out of three gives 100% recall@3.',
     }),
   },
 }

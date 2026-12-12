@@ -40,8 +40,14 @@ function RankList({ rank, run }: { rank: Scene['best']; run: Experiment }) {
     </ol>
   )
 }
-function Inspector({ frame, run }: { frame: Scene; run: Experiment }) {
+function Inspector({ frame, run, sample, choose }: {
+  frame: Scene
+  run: Experiment
+  sample?: Experiment['docs'][number]
+  choose: (id: string) => void
+}) {
   const { t } = useLanguage()
+  const flavors = sample && tokenize(sample.text)
   const active = run.docs.find((d) => d.id === frame.active)
   const [qx, qy] = run.queryPoint
   const terms = countTerms(frame.terms ?? [])
@@ -53,6 +59,27 @@ function Inspector({ frame, run }: { frame: Scene; run: Experiment }) {
         <>
           <div className="small-label">{t('Input text', '输入文本')}</div>
           <div className="input-quote">“{run.query}”</div>
+          {sample && flavors ? (
+            <div className="cup-example">
+              <label>{t('How did this cup get its dot?', '这杯咖啡的点是怎么标的？')}
+                <select value={sample.id} onChange={event => choose(event.target.value)}>
+                  {run.docs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              </label>
+              <div className="tokens">
+                {flavors.map((flavor, i) => (
+                  <div key={i}><strong>{flavor.word}</strong><code>{pair(flavor.point)}</code></div>
+                ))}
+              </div>
+              <div className="formula" aria-live="polite">
+                <span>{t('Average each score', '两项分数各算一次平均')}</span>
+                {sample.point.map((score, i) => (
+                  <code key={i}>{i === 0 ? t('Fruit', '果香') : t('Roast', '烘焙')} ({flavors.map(f => fmt(f.point[i])).join(' + ')}) ÷ {flavors.length} = {fmt(score)}</code>
+                ))}
+                <strong>{sample.name} → {pair(sample.point)}</strong>
+              </div>
+            </div>
+          ) : <>
           <div className="small-label">
             {t('Matched flavor terms', '命中的风味词')}{' '}
             <code>
@@ -60,8 +87,7 @@ function Inspector({ frame, run }: { frame: Scene; run: Experiment }) {
             </code>
           </div>
           <div className="tokens">
-            {(frame.terms ?? []).length ? (
-              terms.map((t) => (
+            {terms.map((t) => (
                 <div key={t.word}>
                   <strong>
                     {t.word}
@@ -69,16 +95,9 @@ function Inspector({ frame, run }: { frame: Scene; run: Experiment }) {
                   </strong>
                   <code>{pair(t.point)}</code>
                 </div>
-              ))
-            ) : (
-              <p>
-                {t(
-                  'Step forward to match the first term.',
-                  '下一步查看词表匹配。',
-                )}
-              </p>
-            )}
+              ))}
           </div>
+          </>}
           {frame.mean && (
             <div className="formula">
               <span>{t('Average each dimension', '分别对两个维度取均值')}</span>
@@ -142,7 +161,7 @@ function Inspector({ frame, run }: { frame: Scene; run: Experiment }) {
           </div>
           {frame.frontier && (
             <p className="frontier">
-              {t('Queue ·', '待展开 ·')}{' '}
+              {t('Waiting list ·', '等候名单 ·')}{' '}
               {frame.frontier
                 .map((id) => run.docs.find((d) => d.id === id)?.name ?? id)
                 .join(t(', ', '、')) || t('None', '无')}
@@ -179,6 +198,8 @@ export function Workbench({
   const first = (phase: Phase) => run.frames.findIndex((f) => f.phase === phase)
   const player = usePlayback(run.frames.length)
   const f = run.frames[player.index]
+  const [cup, chooseCup] = useState('B')
+  const sample = player.index === 0 ? run.docs.find(d => d.id === cup) : undefined
   const ch = chapters.find((c) => c.id === f.phase)!
   const ix = chapters.indexOf(ch)
   const note = notes[locale][f.phase]
@@ -308,7 +329,7 @@ export function Workbench({
                     : t('Paused', '已暂停')}
               </span>
             </div>
-            <Space frame={f} run={run} />
+            <Space frame={f} run={run} sample={sample} />
             <div className="legend">
               <span>
                 <i className="dot-doc" />
@@ -394,7 +415,7 @@ export function Workbench({
               </button>
             </div>
             {tab === 'step' ? (
-              <Inspector frame={f} run={run} />
+              <Inspector frame={f} run={run} sample={sample} choose={chooseCup} />
             ) : (
               <div className="inspector-body parameters">
                 <h3>{t('Change the query', '改变这次查询')}</h3>
