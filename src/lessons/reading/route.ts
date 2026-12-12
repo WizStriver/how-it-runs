@@ -17,16 +17,16 @@ export const stops = [
     year: '2014',
     paper: papers.seq,
     question: p(
-      'Who decides how many words the decoder writes?',
-      '解码器什么时候知道该停止写译词？',
+      'How many turns does it take to finish?',
+      '写完一句译文，要做几次选择？',
     ),
     task: p(
-      'Trace the source into one fixed-size state. Count a separate prediction for each translated word and one more for the end of the sentence.',
-      '跟着原句走到那份定长状态。数一数每个译词需要几次预测，再把句末的停止符也算上。',
+      'Find the single note v in the paper. Cover the original sentence. The writer must start from that note and decide, after each word, whether to write another or stop.',
+      '在论文里找到那张便条 v。盖住原文，写译文的人就得靠这张便条起步，每写完一个词都要决定下一个写什么，还是就此停笔。',
     ),
     next: p(
-      'Sketch the encoder and decoder. Mark the state passed between them, the first generated word and the step that ends the sentence.',
-      '画出编码器和解码器，标出交接的状态、第一个译词和停止生成的那一步。',
+      'Count the words in the French reference. Play to the end. Why does the counter go one step further?',
+      '数一数法语译文有几个词。播到最后，为什么进度还要多走一步？',
     ),
   },
   {
@@ -38,12 +38,12 @@ export const stops = [
       '写下一个译词时，能重新看一眼原句吗？',
     ),
     task: p(
-      'Keep a separate note at every source position. Follow the previous decoder state as it scores the notes, normalizes their scores and blends them into a fresh context.',
-      '在原句的每个位置留一份笔记。跟着上一步的解码状态，给笔记打分，把分数归一化，再混出本步的新上下文。',
+      'Try “red ink”. The first French word, “encre”, means ink. Find the note for “ink”. When the next word means red, which note would help more?',
+      '换成 red ink（红墨水）。法语第一个词 encre 的意思是墨水，找找 ink 的笔记。下个词要说红色，哪份笔记更有用？',
     ),
     next: p(
-      'Hand-calculate one weighted context. Then change the reference word and see which source position gains weight after training.',
-      '手算一次加权上下文，再换一个参考译词，观察训练后哪个原文位置获得更多权重。',
+      'Split one vote among the notes. Multiply each note by its share and add. Then change the correct word in the experiment below. Which note gains more of the vote?',
+      '把一票分给几张便条。每张的数乘以各自的份额，再相加。到下方实验里换一个正确译词，看看哪张便条分到的票多了。',
     ),
   },
   {
@@ -52,12 +52,12 @@ export const stops = [
     paper: papers.transformer,
     question: p('Which words can this position read, and when?', '轮到这个位置，它能读到哪些词？'),
     task: p(
-      'Separate three operations. Source positions read one another. A target position reads the available target prefix, then uses the encoded source to obtain translation context.',
-      '分清三次读取。原文位置互相读取；一个译文位置先看已经出现的前缀，再从编码好的原文取出翻译所需的信息。',
+      'Imagine a test with the original sentence on one page and a partly covered answer on the other. Circle the words a translator may consult. What would go wrong if the next answer were visible?',
+      '想象试卷左页是完整原文，右页的译文被纸遮了一截。圈出翻译器可以看的词。如果下一格答案也露了出来，会出什么问题？',
     ),
     next: p(
-      'Change a future token. Check both heads of an earlier row with the mask on, then switch it off and explain the difference.',
-      '替换未来的一个词，检查遮罩开启时较早一行的两个头，再关闭遮罩，解释差别。',
+      'In the mask experiment, replace a later word. See if an earlier row changes with the cover in place. Lift the cover and try again. Each head is a separate way of looking for clues.',
+      '在遮罩实验里改一个后面的词，看前面那行会不会跟着变。揭开遮罩再试一次。每个注意力头都有自己的找线索方式，两处都检查一下。',
     ),
   },
 ] as const

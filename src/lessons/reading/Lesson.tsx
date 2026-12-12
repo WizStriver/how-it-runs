@@ -1,3 +1,5 @@
+import { FirstGuess } from '../../ui/FirstGuess'
+import { lessonLooks } from '../../content/reading/firstLook'
 import { useLanguage } from '../../i18n/Language'
 import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
 import { useLessonState } from '../../knowledge/useLessonState'
@@ -79,6 +81,7 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
           <h1>{lesson.title}</h1>
           <p>{lesson.summary}</p>
         </header>
+        <FirstGuess item={lessonLooks[lesson.id]} />
         <p className="reading-prereq">
           <a href="#before-transformer-examples">
             {t('New to sequence models? Start with word counts', '第一次接触序列模型？从词频开始补基础')} →
@@ -137,17 +140,17 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
               <small>
                 {stop === 0
                   ? t(
-                      'The 2014 model reverses source word order. EOS marks the boundary.',
-                      '2014 年的模型把源词倒序输入，EOS 标出句子边界。',
+                      'Read the original backwards, as in the 2014 experiment. EOS is a sign saying “end of sentence”.',
+                      '和 2014 年的实验一样，从最后一个词倒着读。EOS 是“这句话结束了”的标记。',
                     )
                   : stop === 1
                     ? t(
-                        'Each source note joins a forward and a backward recurrent state.',
-                        '每份原文笔记都拼接了正向与反向的循环状态。',
+                        'Read once from each end. At every word, staple the two notes together so it can keep clues from both sides.',
+                        '从两头各读一遍。每个词都把两趟的笔记订在一起，这样就能保留左右两边的线索。',
                       )
                     : t(
-                        'Encoder self-attention exchanges information across the source.',
-                        '编码器自注意力让原文位置之间交换信息。',
+                        'Every source word can look directly at every other source word. That exchange is encoder self-attention.',
+                        '每个原词都能直接参考原句里的其他词。这种互相看就是编码器里的自注意力。',
                       )}
               </small>
             </div>
@@ -165,17 +168,17 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
               <small>
                 {stop === 0
                   ? t(
-                      'One fixed-size state initializes the decoder.',
-                      '用一个定长状态初始化解码器。',
+                      `The reader packs all ${source.length} words into one note, v. The writer (decoder) gets this note at the start. It stays the same size even for a longer sentence.`,
+                      `读原文的人把 ${source.length} 个词压进一份笔记 v，交给负责写译文的解码器作为起点。换更长的句子，笔记容量也一样。`,
                     )
                   : stop === 1
                     ? t(
-                        'Score all source notes for this step, then blend their values.',
-                        '针对当前步给全部原文笔记打分，再按权重混合它们。',
+                        `The last writing step left a memory. Use it to score all ${source.length} notes. Give more of the blend to notes with higher scores. The shares can change at every step.`,
+                        `拿上一步写译文时留下的记忆给这 ${source.length} 份笔记打分。混合时，得分高的多取一些。每写一个词都可以重新分配份额。`,
                       )
                     : t(
-                        'In cross-attention, these encoder rows provide keys and values. The query comes from the target side.',
-                        '交叉注意力用这些原文行生成键和值，查询来自译文一侧。',
+                        'The writer asks a question (query). Each source note offers a label to match (key) and information to pass on (value). Reading across the two languages is cross-attention.',
+                        '写译文时提出问题（查询），原文每份笔记提供可匹配的标签（键）和可取用的内容（值）。这样从译文回看原文叫交叉注意力。',
                       )}
               </small>
             </div>
@@ -191,12 +194,12 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
               <small>
                 {next === 'EOS'
                   ? t(
-                      'The reference ends here. Generating EOS stops the decoder.',
-                      '参考译文到此结束。生成 EOS 后解码器停止。',
+                      `${target.length} French words + one stop sign = ${step} choices. The writer stops when it chooses EOS.`,
+                      `${target.length} 个法语词，再加 1 个停止信号，共做 ${step} 次选择。选中 EOS，翻译器才停笔。`,
                     )
                   : t(
-                      'The highlighted word is the reference for this step. BOS marks the start.',
-                      '高亮的是这一步的参考词，BOS 表示起点。',
+                      `BOS means start. Only ${step - 1} French words are visible so far. “${next}” is the answer on the sheet. Advance one step to move it into view.`,
+                      `BOS 表示开始。现在只露出 ${step - 1} 个法语词。右边的 ${next} 是这一步的参考答案。往前走一步，它才会移到左边成为提示。`,
                     )}
               </small>
             </div>
@@ -247,7 +250,7 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
           <p>
             {t(
               'If dot-product scoring is unfamiliar, compare dot and general with the same source states. Bahdanau queries with the previous decoder state. In Luong’s global model the current decoder state queries all source positions.',
-              '如果点积打分还陌生，用同一组原文状态对照 dot 和 general。Bahdanau 用前一步解码状态打分；Luong 的全局模型用当前解码隐状态给所有原文位置打分。',
+              '同样是给每个原词打分，拿哪份笔记去比？Bahdanau 用译文上一步的记忆，Luong 用当前这一步的记忆。再对照 dot 和 general，看看换一种打分办法会怎样。',
             )}
           </p>
           <SourceLink paper={papers.luong} />
