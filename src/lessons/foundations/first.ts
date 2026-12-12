@@ -48,8 +48,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Hide the ending', '遮住句尾'),
           body: t(
-            'In this little collection each sentence ends with naps or runs. The visible words are the input. The hidden word is the answer we want to predict. Pick a noun to see every matching example.',
-            '这批短句只以 naps（打盹）或 runs（奔跑）结尾。看到的词是输入，遮住的末词是要猜的答案。选择一个名词，就能看见与它匹配的所有样本。',
+            `Cover the last word of “${prefix} …”. Which ending would you try first? The cards below show all the examples that begin the same way. You can change the noun and see which cards still count.`,
+            `遮住「${prefix} …」的最后一个词，你会先猜什么？下方列出的卡片都以这几个词开头。换个名词，看看还剩哪些卡片可以参考。`,
           ),
           formula: prefix + ' → ?',
           figure: {
@@ -69,8 +69,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Count the matches', '只数开头相同的句子'),
           body: t(
-            'A language model estimates what word may come next given the words already seen. Here we make one tally for each possible ending. Changing the prefix changes which records count. Duplicates are separate observations.',
-            '语言模型根据已经看到的词，估计下一个词出现的可能性。这里给每种结尾各记一栏。开头一换，纳入统计的记录也会换；相同句子出现两次，就计两次。',
+            `Sort the cards into two piles by their last word. There are ${counts[0]} for naps and ${counts[1]} for runs. Even identical cards count separately. A language model uses what it has seen to estimate what comes next.`,
+            `按最后一个词把卡片分成两堆。naps 有 ${counts[0]} 张，runs 有 ${counts[1]} 张。两张卡片即使写得一样，也各算一次。用见过的例子来猜下一个词，就做出了一个小语言模型。`,
           ),
           formula: counts.join(' + ') + ' = ' + total,
           figure: {
@@ -83,8 +83,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Turn counts into chances', '把计数变成概率'),
           body: t(
-            'Divide each count by the number of matching examples. P(naps | the cat) reads “chance of naps given the cat.” The bar after naps means “given.” An unseen prefix has zero observations, so this division has no answer.',
-            '用每种结尾的次数除以匹配样本总数。P(naps | the cat) 读作「给定 the cat，接下来是 naps 的概率」。竖线表示「给定」。没有见过的开头对应零个样本，无法做这个除法。',
+            `Imagine picking one matching card at random. The chance it ends in naps is the naps pile divided by all matching cards. Read the vertical line in P(naps | ${prefix}) as “given”. With no cards, there is nothing to draw.`,
+            `从匹配的卡片中随机抽一张。抽到 naps 的机会，就是这一堆张数除以匹配的总张数。P(naps | ${prefix}) 里的竖线表示「已知开头是 ${prefix}」。一张都没有就没法抽。`,
           ),
           formula: total
             ? `P(naps | ${prefix}) = ${counts[0]} / ${total} ≈ ${fraction(0)}`
@@ -102,8 +102,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Try a word with no examples', '遇到从没见过的词'),
           body: t(
-            'Select kitten. Give each of our two endings one extra count before division. This is called add-one smoothing. It makes a prediction possible, but gives the same fallback to every unseen noun. How could observations about cat help with kitten?',
-            '选 kitten（小猫）。一种补救办法是给两个候选各加一次再计算，这叫平滑。现在能猜了，但任何未见名词都得到相同的起点。怎样才能让 cat 的经验帮到 kitten？',
+            `Try kitten. Pretend we add one naps card and one runs card. Each pile gains 1, so the total gains 2. With no real cards each answer now gets half. This trick is called add-one smoothing. Could what we know about cat help us do better?`,
+            `选 kitten 试试。假设额外补一张 naps、一张 runs。两堆各加 1，总数就加 2。即使原来一张也没有，两边现在也各得一半。这叫加一平滑。要是能借用 cat 的经验呢？`,
           ),
           formula: `P(naps | ${prefix}) = (${counts[0]}+1) / (${total}+2) ≈ ${fmt(smooth[0])}`,
           figure: {
@@ -148,8 +148,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Use an ID as an address', '用编号找到词'),
           body: t(
-            'Our vocabulary is a list. An ID is the row number in that list. If cat has ID 0 and dog ID 1, subtraction tells you nothing about their meanings. Reordering the list and its rows together preserves the lookup.',
-            '词表是一张名单，编号是它在名单中的行号。cat 编为 0、dog 编为 1，把编号相减得不到语义差别。同时调换名单和对应数据行，查到的数仍然一样。',
+            `Look down the word list until you reach ${nouns[a]}. We start counting at 0, so its row number is ${a}. This is its ID. If we move the word and its row together, we can still find exactly the same contents at its new address.`,
+            `沿着名单找到 ${nouns[a]}。从 0 开始数，它排在 ${a} 号，这个行号就是 ID。如果把名字和整行内容一起搬走，换到新地址仍然能找到原来的东西。`,
           ),
           formula: nouns[a] + ' → ' + a,
           figure: {
@@ -162,8 +162,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Read a pair of coordinates', '取出两个坐标'),
           body: t(
-            'A vector is an ordered list of numbers. An embedding gives each word such a list. Stacking the rows makes a matrix called E. These starting rows were chosen by hand so you can follow the arithmetic. A trained language model learns its rows from examples.',
-            '向量是按顺序排列的一组数。给每个词配这样一行数，就是词嵌入。把各行叠起来得到矩阵 E。本实验手工给定起始行，方便逐项计算。实际语言模型可以从样本中学出这些坐标。',
+            `Open row ${a}. We chose [${x.join(", ")}] for ${nouns[a]} by hand and put kitten close to cat. Training can change such rows. A row of numbers is a vector. The table of all three rows and two columns is the embedding matrix E.`,
+            `打开 ${a} 号行。作者事先给 ${nouns[a]} 填了 [${x.join(", ")}]，特意让 kitten 和 cat 靠得近。训练能改变这些数。一行有序的数叫向量。把三行两列放到一起，就是嵌入矩阵 E。`,
           ),
           formula: `E[${a}] = [${x.join(', ')}]　 E: 3 × 2`,
           figure: {
@@ -176,8 +176,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Multiply matching positions', '对应相乘，再相加'),
           body: t(
-            'Multiply first coordinate by first, second by second, then add. This number is a dot product. For these particular rows it compares overlap. Its size also depends on vector length. It is one possible comparison rule.',
-            '第一项乘第一项，第二项乘第二项，再把结果加起来，得到的数叫点积。在这组坐标上，它衡量重合程度，也受向量长度影响。你可以换比较对象，检验这条规则。',
+            `Compare ${nouns[a]} with ${nouns[b]}. Multiply the first pair, then the second pair. The bars show what each pair contributes to the total, called a dot product. Longer vectors can also raise this score, so read it in the context of these particular rows.`,
+            `比较 ${nouns[a]} 和 ${nouns[b]}。第一对相乘，第二对也相乘。两根柱子显示各自贡献了多少，加起来叫点积。向量本身有多长也会影响这个分数。`,
           ),
           formula: `${x[0]} × ${y[0]} + ${x[1]} × ${y[1]} = ${fmt(sum)}`,
           figure: {
@@ -195,8 +195,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Apply one rule to all rows', '一条规则作用于所有行'),
           body: t(
-            'Write the comparison word’s coordinates as a column v. Hold v fixed and repeat the dot product for every row of the word table E. Writing the three results as a column is exactly matrix times vector. In E v, the two inner dimensions match. One output number remains per word. Nearby rows can give similar scores to the same rule.',
-            '把比较词的坐标竖着写成一列，记作 v。固定 v，让词表 E 的每一行都和它做一次点积。三个结果竖着排，就是矩阵乘向量。E v 中间的两个维度都等于 2，每个词行最终得到一个输出。相近的行面对同一条规则可以给出相近分数。',
+            `Keep ${nouns[b]} fixed. Do the same two multiplications and one addition for each word. That gives three scores. Stacking them in a column is what the short formula E × v means here. Try a new comparison word and watch all three scores.`,
+            `把比较对象固定为 ${nouns[b]}。每个词都做两次乘法、一次加法，总共得到三个分数。把它们竖着排起来，就是这里的矩阵乘向量 E × v。换个比较词，看看三个分数怎么变。`,
           ),
           formula: '(3 × 2) × (2 × 1) → (3 × 1)',
           figure: {
@@ -244,8 +244,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Weigh the evidence', '给两项证据加权'),
           body: t(
-            'A weight says how much an input contributes. A bias is the starting offset. Our single hidden neuron multiplies the first coordinate by the adjustable weight, subtracts the second, and adds the bias. The total is called z.',
-            '权重表示一个输入贡献多少，偏置表示起始偏移。这里的隐藏神经元先用可调权重乘第一个坐标，再减第二个坐标，最后加偏置。我们用 z 表示这笔总账。',
+            `We chose the row [${m.x}, ${m.y}] for ${nouns[word]}. Multiply its first number by the slider value ${w} and its second by −1. These multipliers are the weights. Add the starting offset ${b}, called a bias. One unit that adds these contributions is a neuron.`,
+            `作者给 ${nouns[word]} 填的数是 [${m.x}, ${m.y}]。第一个数乘滑块上的 ${w}，第二个数固定乘 −1。这两个乘数叫权重。再加上起始值 ${b}，它叫偏置。把这些贡献合在一起的小单元就是一个神经元。`,
           ),
           formula: `z = ${w} × ${m.x} − ${m.y} + (${b}) = ${fmt(m.sum)}`,
           figure: {
@@ -258,8 +258,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Pass through a gate', '让总分经过一道门'),
           body: t(
-            'Keep positive totals and replace negative totals with zero. This bent rule is called ReLU, an activation function. Without a bend, stacking weighted sums would collapse to one weighted sum. The hidden value h becomes the input to another layer, a group of units performing the next calculation.',
-            '保留正数，负数改成零，这条有拐点的规则叫 ReLU，是一种激活函数。如果没有这样的拐点，多次加权求和仍可合成一次。隐藏值 h 交给下一层，一层就是一起执行下一步计算的一组单元。',
+            `Follow the line from left to right. It stays flat until the total passes zero, then it climbs. This gate sends ${fmt(m.sum)} in and ${fmt(m.hidden)} out. Its name is ReLU. The bend lets a stack of these gates respond differently to different inputs.`,
+            `从左往右看这条线。总分没超过零时它是平的，超过零才往上爬。这次输入 ${fmt(m.sum)}，传出 ${fmt(m.hidden)}。这道门叫 ReLU。正因为有这个拐弯，叠起多道门时才能对不同输入采取不同做法。`,
           ),
           formula: `h = max(0, ${fmt(m.sum)}) = ${fmt(m.hidden)}`,
           figure: {
@@ -276,8 +276,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Give each ending a score', '分别为候选词打分'),
           body: t(
-            'The output layer has two units. One reads h with weight +1, the other with weight −1. The resulting scores, called logits, can be negative. Follow the arrows to see the input, intermediate calculation and outputs. Stacking more such layers is what depth refers to.',
-            '输出层有两个单元，一个按 +1 读取 h，一个按 −1 读取 h。得到的原始分数叫 logits，可以为负。顺着箭头可以看到输入、中间计算、两个输出。深度学习里的「深」，指的是这样依次叠起多层计算。',
+            `Give naps the number that came through the gate. Give runs the same number with its sign reversed. That choice of +1 and −1 is built into this example. The two scores are called logits. Which one can ever get ahead?`,
+            `把门传来的数直接给 naps，换个正负号再给 runs。这是作者给两个出口各选了 +1 和 −1 作为乘数。得到的两个分数叫 logits。想一想，谁可能领先？`,
           ),
           formula: `[s₀, s₁] = [h, −h] = [${m.scores.map(fmt).join(', ')}]`,
           figure: {
@@ -294,8 +294,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Share a total of one', '把总概率一分为二'),
           body: t(
-            'Turn each score into a positive number with exp. A score of 0 gives 1. Raising any score by 1 multiplies its positive number by about 2.72. Divide each by their sum. The resulting probabilities add to one. This rule is softmax. Equal scores split the probability evenly. With these particular output weights, runs can reach a tie but can never lead.',
-            '用指数函数 exp 把分数变成正数。分数为 0 时得到 1。任何分数加 1，得到的正数都会变成原来的约 2.72 倍。把各项除以两项之和，就会得到总和为 1 的概率。这条规则叫 softmax。分数相同时，两词各占一半。这组特定输出权重下，runs 最多打成平手。',
+            `To divide a whole pie, we need positive amounts. Applying exp turns the two scores into ${fmt(m.mass[0])} and ${fmt(m.mass[1])}. Divide each by their sum. This is softmax. When both scores are zero each gets 1 out of 2. Our gate makes naps win or tie.`,
+            `想分一整块饼，先得把分数变成正数。用指数函数 exp 得到 ${fmt(m.mass[0])} 和 ${fmt(m.mass[1])}，各自除以总和，这就叫 softmax。两边都得零分时，取指数都变成 1，所以各分一半。这里的门让 naps 要么领先，要么打平。`,
           ),
           formula: `P(naps) = ${fmt(m.mass[0])} / (${fmt(m.mass[0])} + ${fmt(m.mass[1])}) ≈ ${fmt(m.p[0])}`,
           figure: {
@@ -359,8 +359,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Reveal the target', '揭开真正的末词'),
           body: t(
-            'Training supplies a known ending. The same network first guesses with its current weights. Use the probability it gave the observed word to score the guess. When we use the model to predict without an answer or an update, that is called inference.',
-            '训练样本带有已知结尾。还是上篇那个网络，先用现有权重猜一次，再看它给实际末词分了多少概率。使用模型猜新词时，答案仍然遮着，只预测、不更新。这叫推理。',
+            `The model guessed using only “the cat”. Now uncover “${endings[target]}”. Put 1 beside that answer and 0 beside the other. Find the highlighted row to see how much probability the guess gave the real word. Change the answer and watch which row we grade.`,
+            `模型刚才只看到了 the cat。现在揭开末词 ${endings[target]}，给这一行记 1，另一行记 0。看高亮行，模型给实际出现的词分了多少概率？换个答案，看看我们改查哪一行。`,
           ),
           formula: `the cat → ${endings[target]}　 p = ${fmt(p)}`,
           figure: {
@@ -381,9 +381,16 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Measure the cost of the guess', '给这次猜测计一次损失'),
           body: t(
-            'Loss is a number to make smaller. Here it is −ln(p) for the observed answer. The logarithm undoes exp. A confident correct guess costs little; giving the right word almost no probability is expensive. This is cross-entropy for one observed class.',
-            '损失是希望减小的数。这里对正确答案的概率 p 取 −ln(p)。自然对数 ln 是指数 exp 的反函数。给正确词很高概率时损失很小，几乎不给它概率时损失很大。这就是单个真实类别的交叉熵。',
+            `Read the first three rows. A guess of 99% for the answer costs almost nothing. At 1% it costs about 4.6. The rule is −ln(p). Each time the answer’s probability halves, we charge about 0.69 more. That cost is the loss for this example.`,
+            `先读表里前三行。把 99% 的概率给了正确词，几乎不扣分。只给 1%，就要扣约 4.6 分。这里按 −ln(p) 扣分，每当正确词的概率减半，就多扣约 0.69 分。这笔扣分就是本例的损失。`,
           ),
+          detail: {
+            title: t('Why does each halving cost the same?', '为什么每减半一次，扣分都一样？'),
+            body: t(
+              'The natural logarithm ln reverses exp. It turns division by 2 into subtraction of ln(2). The minus sign in our loss turns that into an extra charge of ln(2) ≈ 0.693. This single-answer rule is cross-entropy.',
+              '自然对数 ln 能把 exp 的结果倒推回去。概率每除以 2，取对数后就减去 ln(2)。损失公式前面还有个负号，这就变成多扣 ln(2) ≈ 0.693 分。这是只有一个正确答案时的交叉熵。',
+            ),
+          },
           formula: `C = −ln(${fmt(p)}) ≈ ${fmt(m.lossBefore)}`,
           figure: {
             kind: 'table',
@@ -406,8 +413,8 @@ export const basics: Record<string, Experiment> = {
             '轻推一下权重，量出斜率',
           ),
           body: t(
-            'Imagine moving right on a graph whose height is the loss. Move w right by 0.001 and run the whole prediction again. Divide the change in height by the distance moved. A positive slope means larger w raises the loss nearby. A negative slope means it lowers the loss. Compare your measured slope with the next step.',
-            '想象一条曲线：向右走表示 w 增大，高度表示损失。把 w 增大 0.001，重新预测一次，用高度的变化除以向右走的距离。斜率为正，表示在这里向右走损失会上升；斜率为负则会下降。下一步可以核对这个实测值。',
+            `Try a tiny increase of 0.001 in the weight and repeat the guess. Subtract the old loss from the new one and divide by 0.001. This tells you how steep the path is. A positive slope means going right costs more, a negative slope means it costs less, and a flat path gives zero.`,
+            `把权重调大 0.001，再猜一次。用新损失减旧损失，再除以 0.001，就知道这段路有多陡。斜率为正，往右更费分。斜率为负，往右更省分。路是平的，斜率就为零。`,
           ),
           formula: `ΔC / Δw ≈ (${nudgedLoss.toFixed(6)} − ${m.lossBefore.toFixed(6)}) / 0.001 ≈ ${fmt(slopeEstimate)}`,
           figure: {
@@ -422,8 +429,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Trace the slope backward', '沿计算路径向后求斜率'),
           body: t(
-            'Start at the two scores. Each local loss slope equals its predicted probability minus its label (1 for the observed word, 0 for the other). The two scores read h with slopes +1 and −1, so subtract their signals. Multiply by the gate slope and the first input to reach w. Multiplying local slopes along a path is the chain rule. Applying it backward through the network is backpropagation. At the gate’s corner we use slope zero.',
-            '从两个词的分数往回走。损失对一个分数的斜率等于预测概率减标签（真实词为 1，另一个词为 0）。两个分数读取 h 时的斜率是 +1 和 −1，所以先把两路信号相减。再乘门的斜率和第一个输入，就追到了 w。沿一条路径把局部斜率相乘，叫链式法则；沿网络往回这样算，就是反向传播。门的拐点取斜率零。',
+            `Trace both guesses back to the gate. Subtract each label from its probability. Raising h raises one score and lowers the other, so subtract the two results. Multiply by the gate slope (1 above zero, 0 elsewhere here) and by the first input ${m.before.x}. This backwards calculation is backpropagation.`,
+            `从两个猜测倒着走回门口。各用概率减标签。调大 h，一个分数会上升，另一个会下降，所以两路结果要相减。再乘门的斜率（正数区取 1，其他地方本例取 0）和第一个输入 ${m.before.x}，就追到了权重。这种倒着算的方法叫反向传播。`,
           ),
           detail: {
             title: t(
@@ -449,8 +456,8 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Update, then predict again', '改一个权重，再算一遍'),
           body: t(
-            'Collect the slopes for all trainable parameters and you have a gradient. Here the gradient has one entry. Subtract that slope times the step size from w for one gradient-descent update. Only w is trainable here so you can follow its effect. In a larger model the same chain rule also reaches other weights and the selected embedding row. A smaller loss on this example still needs a check on unseen examples.',
-            '把所有可训练参数的斜率排起来，就得到梯度。这一步只训练 w，梯度里只有一个数。从 w 中减去步长乘这个数，就是一次梯度下降。在更大的模型中，同一条链式法则也能一路算到其他权重和选中的嵌入行。这个样本上损失变小以后，还要用没见过的样本检验。',
+            `Use the slope as a direction sign. A positive slope tells us to lower the weight. A negative slope tells us to raise it. Our step size ${rate} controls how far to go. This is one gradient descent step. Set the step size to zero and compare the two losses.`,
+            `把斜率当成路标。斜率为正就把权重调小，为负就调大。步长 ${rate} 控制一次调多少。这叫走一步梯度下降。把步长调到零，对比两次损失。`,
           ),
           formula: `w′ = ${w} − ${rate} × (${fmt(m.gradient)}) ≈ ${fmt(m.nextWeight)}`,
           figure: {
@@ -482,8 +489,8 @@ export const basics: Record<string, Experiment> = {
             '用改过的权重再猜 kitten',
           ),
           body: t(
-            'The update saw only cat. Run kitten through the same network before and after changing w. Since both words use that weight, the prediction for kitten can change too. The hand-set coordinates determine how much carries over. To find out whether that change helps, we would need actual kitten examples.',
-            '刚才只给模型看了 cat 的答案。换成 kitten，把权重更新前后分别算一次。这两个词共用同一个权重，kitten 的预测也可能跟着变。能借到多少经验取决于给定的坐标。借来的经验好不好，要等看到真实的 kitten 样本才能检验。',
+            `Only the cat example supplied an answer. But kitten uses the same weight. Compare the last row before and after the change. A different guess tells us that learning carried over. To tell whether it helped, we would need real kitten answers.`,
+            `刚才只有 cat 提供了答案，可是 kitten 也在用同一个权重。对比最后一行的两个数。如果猜测变了，说明刚学到的东西也影响到了 kitten。想知道有没有帮上忙，得找真实的小猫样本来核对。`,
           ),
           formula: `w: ${fmt(w)} → ${fmt(m.nextWeight)}　 P(${endings[target]} | the kitten)`,
           figure: {
@@ -507,9 +514,16 @@ export const basics: Record<string, Experiment> = {
             '让词也能学出自己的坐标',
           ),
           body: t(
-            'Start again from the original guess. This time hold w fixed and update just the two coordinates looked up for cat. A tiny change in the first coordinate changes z by w times that change. The second has slope −1. The other word rows were never read, so their coordinates stay put on this example. Repeating this across examples is how a lookup table can learn.',
-            '从同一次原始预测重新开始，这回固定 w，只更新查出来的 cat 两个坐标。第一个坐标变一点，z 会改变这点变化的 w 倍；第二个坐标对应的斜率是 −1。这个样本只查了 cat，因此其他词行保持原值。许多样本反复这样更新，查找表就能学出词的表示。',
+            `Start over. This time keep the weight fixed. Adjust only the two numbers the model read for cat. The first number enters the sum multiplied by ${w}, the second by −1. These multipliers tell us how to pass the slope back to each number. Check which rows stayed put.`,
+            `从头再试一次。固定权重，只调整模型查到的 cat 那两个数。第一个数乘 ${w} 进入总分，第二个数乘 −1。沿这两个乘数可以把斜率传回各自的坐标。看看另外两行有没有动。`,
           ),
+          detail: {
+            title: t('How did the first number move?', '第一个坐标具体怎么改？'),
+            body: t(
+              `The slope at the gate input is ${fmt(m.readoutSlope)} × ${m.gateSlope}. Multiply by ${w} to reach the first coordinate. Starting at ${m.before.x}, subtract the step size ${rate} times that slope to get about ${fmt(m.rowAfter[0])}.`,
+              `进门前的斜率是 ${fmt(m.readoutSlope)} × ${m.gateSlope}，再乘 ${w} 就追到了第一个坐标。从原值 ${m.before.x} 减去「步长 ${rate} × 第一个坐标的斜率」，得到约 ${fmt(m.rowAfter[0])}。`,
+            ),
+          },
           formula: `E′[cat] = [${m.rowAfter.map(fmt).join(', ')}]　 P(${endings[target]}) ≈ ${fmt(m.rowPrediction.p[target])}`,
           figure: {
             kind: 'table',
