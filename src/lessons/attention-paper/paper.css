@@ -62,6 +62,14 @@
 .paper-answers button[aria-pressed=true] { background: var(--selected, #d5eabf); color: var(--selected-ink, var(--ink)); border-color: var(--green, #698a55); }
 .paper-feedback, .paper-receipt { margin-top: 14px; line-height: 1.6; }
 .paper-feedback { color: light-dark(#784e22, #f2be7a); }
+.paper-review-step {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  text-align: start;
+  line-height: 1.5;
+  padding-block: 6px;
+  color: var(--green);
+}
 .paper-feedback.right { color: var(--green, #295c37); }
 .paper-receipt { padding: 12px 0; border-bottom: 1px solid var(--line, #cddac6); }
 .paper-receipt p { font-size: .91rem; }

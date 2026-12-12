@@ -17,7 +17,25 @@ import type { LessonInfo } from '../registry'
 import { chapters, nodes as localNodes, paperPdf, proceedings } from './course'
 import { descend, opening, pathFor, takeEvidenceBack, trailFromPath, visit, type NodeIndex, type Trail, type Visit } from './notebook'
 import type { Pair } from './types'
+import { steps as translationSteps } from './journey-scenes'
 import './paper.css'
+
+// Some experiments finish with context from the paper after the reader has
+// already seen the comparison needed for the question.
+const evidenceFrame: Record<string, number> = {
+  'self-attention': 1,
+  'causal-attention': 1,
+  'cross-attention': 1,
+  'weight-tying': 0,
+  'attention-mask-probe': 4,
+  complexity: 1,
+  batching: 1,
+  smoothing: 0,
+  evidence: 0,
+  parsing: 1,
+  interpretation: 1,
+  phase: 1,
+}
 
 function readRoute() {
   const hash = location.hash
@@ -56,6 +74,11 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
   const start = current.id === opening
   const rootIndex = chapters.findIndex(ch => ch.id === trail[0].id)
   const solved = current.answer === run.correct
+  const frameCount = start ? translationSteps.length : run.frames.length
+  const reviewIndex = current.id === 'architecture' && current.choice !== 2
+    ? 1
+    : evidenceFrame[current.id] ?? frameCount - 1
+  const reviewTitle = start ? translationSteps[reviewIndex] : run.frames[reviewIndex].title
   const next = chapters[rootIndex + 1]
   const position = useCallback((mutate: (old: Visit) => Visit) => {
     const old = live.current
@@ -84,6 +107,11 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
     heading?.focus({ preventScroll: true })
     heading?.scrollIntoView({ block: 'start' })
   }, [trail, focus])
+  function review() {
+    player.seek(reviewIndex, frameCount)
+    stage.current?.focus({ preventScroll: true })
+    stage.current?.scrollIntoView({ block: 'start' })
+  }
   function explore(id: string, ask: Pair, application?: Pair) {
     const edge = node.needs.find(need => need.id === id && need.ask[0] === ask[0])
     if (edge) go(descend(live.current, id, ask, application ?? edge.apply?.(current.choice), edge.choiceFor?.(current.choice)))
@@ -145,7 +173,12 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
           <p className="paper-prompt">{run.question[l]}</p>
           <div className="paper-answers">{run.answers.map((answer,i) => <button key={i} aria-pressed={current.answer === i} onClick={() => position(v => ({...v,answer:i}))}>{answer[l]}</button>)}</div>
           <div aria-live="polite">{current.answer !== null && <p className={'paper-feedback ' + (solved ? 'right' : '')}>
-            {solved ? run.reason[l] : t('Try again. Compare your choice with the numbers in the trace.', '再试一次。把所选答案和上面实际算出的数对照看看。')}</p>}</div>
+            {solved ? run.reason[l] : <>
+              {t('Try again. Check the step that gives you the clue.', '再试一次。回到这一步，找找判断所需的线索。')}{' '}
+              <button type="button" className="paper-review-step" onClick={review}>
+                {t('Revisit step ', '回看第 ')}{reviewIndex + 1}{t(' · ', ' 步 · ')}{reviewTitle[l]}
+              </button>
+            </>}</p>}</div>
           {trail.length > 1 && solved && <button className="paper-action" onClick={() => go(takeEvidenceBack(trail,nodes), true)}>↥ {t('Return with this result','带着结果回到上一个问题')}</button>}
           {trail.length === 1 && solved && next && <button className="paper-action" onClick={() => go([visit(next.id)])}>{next.name[l]} →</button>}
           {trail.length === 1 && solved && !next && <p className="paper-finish">{t('You can now compare the authors’ attention plots with your own intervention.', '现在可以把作者展示的注意力图和你亲手做的干预对照阅读。')} <a href={paperPdf}>{t('Open the appendix ↗','打开论文附录 ↗')}</a></p>}
