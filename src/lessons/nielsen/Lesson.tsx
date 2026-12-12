@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { LessonInfo } from '../registry'
+import { FirstGuess } from '../../ui/FirstGuess'
+import { lessonLooks } from '../../content/nielsen/firstLook'
 import { useLanguage } from '../../i18n/Language'
 import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
 import { useLessonState } from '../../knowledge/useLessonState'
@@ -157,6 +159,7 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
           <h1>{t(...unit.title)}</h1>
           <p>{t(...unit.intro)}</p>
         </header>
+        <FirstGuess item={lessonLooks[lesson.id]} />
         <div className="nn-work">
           <div className="nn-stage">
             <div className="nn-stage-cap">
@@ -275,7 +278,6 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
             if (step >= 0) player.seek(step)
           }}
         />
-        <Reading unit={unit} />
         <section className="nn-challenge">
           <h2>{t('Predict and check', '先预测，再验证')}</h2>
           <p>{t(...unit.challenge)}</p>
@@ -284,6 +286,7 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
             <p>{t(...unit.answer)}</p>
           </details>
         </section>
+        <Reading unit={unit} />
         <div className="nn-guides">
           <a href={guide + suffix + '.md'}>
             {t('Chapter guide', '逐章导读')} ↗

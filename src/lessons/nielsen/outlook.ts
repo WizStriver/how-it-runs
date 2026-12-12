@@ -39,10 +39,10 @@ export const outlook: Unit = {
         : t('No feedback', '无人反馈')
     return [
       {
-        title: t('Set a success criterion', '定义任务成功'),
+        title: t('Did the request land in the right folder?', '文件一次就放对了吗？'),
         body: t(
-          'Imagine an interface that files a request under the intended project. Count whether the user finishes without correcting it. These rates are invented so the assumptions can be tested.',
-          '设想一个能按用户意图把请求归入项目的界面。用「无需纠正即可完成任务」衡量成功。两套方案的成功率都是为本实验设定的，可逐项核算。',
+          'Imagine sorting files for people. Count a success when nobody has to move the file. For every 100 familiar requests the redesign gets 94 right instead of 80. For unfamiliar ones it gets only 35 instead of 65. These are numbers for our experiment.',
+          '帮人把文件放进项目文件夹，一次放对就算成功。假设每 100 个熟悉的请求，新版放对 94 个，旧版放对 80 个。换成 100 个陌生请求，新版只对 35 个，旧版能对 65 个。你会选哪个版本？',
         ),
         formula: t(
           'success = completed tasks / requests',
@@ -62,10 +62,10 @@ export const outlook: Unit = {
         },
       },
       {
-        title: t('Change the population', '改变使用人群'),
+        title: t('Count a thousand visits', '一天来一千次，哪一版放对得更多？'),
         body: t(
-          'The redesign helps familiar requests and hurts unfamiliar ones. Weight the two success rates by the actual number of visits. The sign of the improvement can change as the population shifts.',
-          '新版提高了熟悉请求的成功率，却降低了陌生请求的成功率。按真实访问量对两类成功率加权。只改变人群构成，总体变化方向就可能反转。',
+          `At ${share}% unfamiliar visits, expect ${odd} unfamiliar and ${known} familiar requests. The new version gets ${known} × 0.94 + ${odd} × 0.35 = ${n(0.94 * known + 0.35 * odd)} right on average. Divide by 1,000. Try moving the share from 20% to 60%.`,
+          `陌生请求占 ${share}%，一千次里就有 ${odd} 次陌生、${known} 次熟悉。新版平均放对 ${known} × 0.94 + ${odd} × 0.35 = ${n(0.94 * known + 0.35 * odd)} 次。除以一千就是成功率。把陌生请求占比从 20% 调到 60% 比一比。`,
         ),
         formula:
           show(scoreOld(known, odd)) + ' → ' + show(scoreNew(known, odd)),
@@ -80,10 +80,10 @@ export const outlook: Unit = {
         },
       },
       {
-        title: t('Trace the feedback loop', '追踪反馈循环'),
+        title: t('Who bothered to reply?', '谁来反馈，谁没出声？'),
         body: t(
-          'Here every familiar user sends feedback. Only the selected fraction of unfamiliar users does. A team optimizing this feedback can report gains while the actual task measure falls. Empty samples cannot support a success rate.',
-          '这里熟悉请求全部反馈，陌生请求仅有滑块指定的比例反馈。只优化收到的反馈，可能在真实任务成功率下跌时仍报告提升。样本为空时无法估计成功率。',
+          `Suppose every familiar visitor replies but only ${feedback}% of unfamiliar visitors do. That leaves ${n(known + observed)} replies on average. Compare replies with all visits. At 40% unfamiliar visits and 25% feedback, replies favor the redesign even though fewer files land correctly.`,
+          `假设熟悉的请求全有反馈，陌生的只有 ${feedback}% 有反馈，平均能收到 ${n(known + observed)} 条。比较表中两行。试试陌生请求占 40%、其中 25% 有反馈。只看反馈会觉得改版有效，实际放对的文件却更少。`,
         ),
         formula:
           t('observed unfamiliar visits', '可观测的陌生请求') +
@@ -115,10 +115,10 @@ export const outlook: Unit = {
         },
       },
       {
-        title: t('Evaluate the forecast', '检验原书的展望'),
+        title: t('How would we check the next version?', '怎样判断下一版真的好用？'),
         body: t(
-          'Nielsen asked how learning might enable intent-driven interfaces, whether adoption and research could reinforce each other, and what evidence would justify claims about general intelligence. A measured gain on one task answers the first question only for that task. Test transfer to new settings separately.',
-          'Nielsen 讨论了学习能否支持意图驱动界面、应用与研究能否相互促进，以及什么证据能支持通用智能判断。一项任务上的实测改善只能为这个具体场景提供证据；迁移到新环境要单独验证。',
+          'Ask a sample of silent visitors whether their files went to the right place. Check each group again after the redesign. A better interface can attract more examples for training. Success on folders still leaves open how well the system will handle a different job.',
+          '抽一些没反馈的访问，核对文件到底放对没有。改版后再按人群分别检查。好用的界面可能吸引更多人，带来更多训练例子。要判断系统换个任务还能不能做好，还要另外检验。',
         ),
         formula: t(
           'task performance → adoption → collected data → revised model',
