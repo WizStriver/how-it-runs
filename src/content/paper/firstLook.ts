@@ -5,8 +5,8 @@ import type { FirstLook } from '../../knowledge/firstLook'
 export const firstLooks = {
   translation: {
     prompt: [
-      'A gift card starts “encre ___”. Red and blue ink share that start. Where do you check next?',
-      '法语卡片开头写着 encre ___，红墨水和蓝墨水开头一样。下一步该查哪里？',
+      'Both red ink and blue ink start with “encre” in French. Which note tells you the missing color?',
+      '红墨水和蓝墨水译成法语，开头都写 encre。想补上颜色，该看哪张纸条？',
     ],
     choices: [
       ['The French start', '只看已写法语'],
@@ -14,14 +14,14 @@ export const firstLooks = {
     ],
     correct: 1,
     why: [
-      'Both colors look identical in French so far, so only the English card settles the color. Below, check how the decoder reads the encoded English source.',
-      '只看开头那段法语分不出颜色，必须回头查原句。下面的追踪会看解码器怎样从原句记忆里挑出颜色。',
+      'The French word “encre” tells us only that it is ink. Switch the English color and see which French word changes.',
+      '法语 encre 只告诉我们这是墨水。换一下英文里的颜色，看看法语里哪个词跟着变。',
     ],
   },
   architecture: {
     prompt: [
-      'You are translating a tricky sentence card. Should you read the whole card before writing the first word?',
-      '要翻译一张带多义词的短句卡，动笔写第一个词前，先读完全句有帮助吗？',
+      'The first word on a card is “bank”. Where would you look for clues to whether it means a place for money or the side of a river?',
+      '卡片上的 bank 可以指银行，也可以指河岸。去哪里找线索，能帮你分清它指什么？',
     ],
     choices: [
       ['Read it all first', '先读完整句'],
@@ -29,23 +29,23 @@ export const firstLooks = {
     ],
     correct: 0,
     why: [
-      'Later words often settle what an earlier word means. In this layout, the left side reads every source word before the right side writes one word at a time.',
-      '后面的词常能帮前面的词定意思。这里左侧先把整句原文读全，右侧再从左到右逐词写译文。',
+      'The word “river” later on can clear up the meaning. Our reader can use the whole source sentence before the writer starts.',
+      '后面出现的 river（河流）能帮你判断。模型读完整句原文，再开始写译文。',
     ],
   },
   'self-attention': {
     prompt: [
-      'You hear “bat” right next to “cave” and “wings”. Do nearby words help you pick the right meaning?',
-      '句子里「苹果」挨着「手机」和「充电」。邻居词能帮你分清它的意思吗？',
+      'You hear “bat”, “cave” and “wings” together. What makes you think of the animal instead of a baseball bat?',
+      '听到「苹果」「手机」「充电」，什么线索让你想到品牌而非水果？',
     ],
     choices: [
-      ['Neighbors help decide', '邻居词能帮忙定'],
-      ['Check the word alone', '只看这一个词'],
+      ['The other words', '旁边两个词'],
+      ['The word “bat” alone', '只看「苹果」'],
     ],
     correct: 0,
     why: [
-      'Neighbors rule out baseball bats and point to the animal. Below, watch how one word checks all neighbors in the same sentence and collects stronger weights from matches.',
-      '周围的词会提示当前说的是品牌还是水果。下面看每个词怎样和同句所有词比对，并从最相关的邻居收信息。',
+      'The surrounding words change how we read “bat”. Next see how much information “bank” takes from “river” and “boat”.',
+      '旁边的词帮我们读懂「苹果」。接着看 bank 从 river（河流）和 boat（船）各取多少信息。',
     ],
   },
   'causal-attention': {
@@ -65,47 +65,47 @@ export const firstLooks = {
   },
   'cross-attention': {
     prompt: [
-      'English puts “black” first in “black cat”, while French puts “noir” last in “chat noir”. Must words align in order?',
-      '中文说「黑猫」，法语写成「chat noir（猫 黑）」。翻译时一定要按从左到右顺序对吗？',
+      '“Le chat noir” means “the black cat”. The last French word, “noir”, means black. Where can the writer find a clue for the second English word?',
+      '法语 le chat noir 按顺序是「这只、猫、黑色」，英文却是 the black cat。要写英文第二个词 black，该去哪里找线索？',
     ],
     choices: [
-      ['Stay in order', '死按原顺序对'],
-      ['Jump to the match', '直接跳到对应词'],
+      ['Only the second word', '只看第二个词'],
+      ['Look ahead to “noir”', '往后看 noir'],
     ],
     correct: 1,
     why: [
-      'Different languages flip word order. Below, trace how each translated word jumps directly to whichever source position holds the clue it needs.',
-      '不同语言词序常会倒置。下面看译文每写一步，怎样直接跳去给原句最匹配的位置最高分。',
+      'Colors can come after the noun in French. The writer can draw on every source word and give the biggest share to “noir”.',
+      '法语可以把颜色放在名词后面。写英文时可以参考全部原文词，把最大份额给 noir。',
     ],
   },
   scaling: {
     prompt: [
-      'Scores are 2 vs 1 in Round A, and 200 vs 100 in Round B. Which round makes a sharing rule pile almost everything on top?',
-      'A 局得分是 2 对 1，B 局全放大成 200 对 100。按分差指数分份额时，哪局更容易一家独大？',
+      'Each extra point doubles your tickets. In round A you lead by 1 point. In round B you lead by 10. When do you have almost all the tickets?',
+      '平分时双方各有一张票。你每多得 1 分，手里的票数就翻倍。A 局领先 1 分，B 局领先 10 分。哪局你几乎能拿到全部票？',
     ],
     choices: [
-      ['Round B (huge gap)', 'B 局（分差太大）'],
-      ['Round A (small gap)', 'A 局（分差更小）'],
+      ['B · 10 points ahead', 'B 局，领先 10 分'],
+      ['A · 1 point ahead', 'A 局，领先 1 分'],
     ],
     correct: 0,
     why: [
-      'Oversized scores leave almost nothing for second place, flattening any learning feedback. Dividing by the width root pulls scores back into a balanced range.',
-      '分差放得太大时，第一名几乎拿走 100%，微调斜率也跟着变平。除以坐标数的平方根，就是先把分数拉回温和尺度。',
+      'Doubling ten times gives 1,024 tickets to 1. Attention uses a different multiplier, about 2.72. Try shrinking the gap before handing out shares.',
+      '连翻十次倍，双方票数就成了 1024 比 1。注意力每分约乘 2.72。试试先缩小分差再分份额。',
     ],
   },
   'multi-head': {
     prompt: [
-      'You want a Lego piece that is both red and flat. Should two helpers split color and shape, or let one merge both?',
-      '找一块又红又扁的积木，是两个人分开盯颜色和形状再汇总，还是全混在一张表里看？',
+      'One block is the closest match in color, another in shape. Which report keeps both clues?',
+      '一块积木颜色最像，另一块形状最像。怎么记录才能保留这两条线索？',
     ],
     choices: [
-      ['One blended check', '只用一张混合表'],
-      ['Split and merge', '分头看再汇总'],
+      ['Keep one overall winner', '只记总分第一名'],
+      ['Keep both matches', '分别记两项的结果'],
     ],
     correct: 1,
     why: [
-      'Separate watchers do not compete over one checklist. Watch how two heads collect distinct clues side by side before mixing them into one answer.',
-      '分开盯不同线索，就不用把所有关系硬挤进一套权重。下面看两个头分别算完后怎样拼在一起再混合。',
+      'One winner can hide the other match. Two attention heads can each collect a different clue. Compare the result with one head switched off.',
+      '只记一个冠军会漏掉另一条线索。两个注意力头可以分别取回不同信息。关掉其中一个头，比比结果。',
     ],
   },
   'positional-encoding': {
@@ -134,14 +134,14 @@ export const firstLooks = {
     ],
     correct: 0,
     why: [
-      'Keeping the base drawing means the new layer only adds changes onto it. Below, see how the shortcut carries the input into addition before rescaling.',
-      '透明纸只在底画上叠加增量，原画信号不会丢。下面看捷径怎样把原输入加回新变换，再一起做归一化。',
+      'The clear sheet carries only the edits. A shortcut delivers the original to the point where the two are added. After that the model adjusts the combined numbers.',
+      '透明纸上只有改动。捷径把原值直接送到两份相加的地方。相加后，模型还会调整这组数。',
     ],
   },
   'weight-tying': {
     prompt: [
-      'Fifty animal cards are used both to read clues and to pick answers. Should you print one shared chart or two separate ones?',
-      '用 50 种动物卡玩读题和选答，是合用同一张对照表省事，还是做两张各不相干的表？',
+      'Reading and answering use the same 50 animal cards. Which plan needs fewer printed rows?',
+      '读题、选答都用相同的 50 张动物卡。哪种办法要印的行数更少？',
     ],
     choices: [
       ['Two separate charts', '做两张分开的表'],
@@ -149,23 +149,23 @@ export const firstLooks = {
     ],
     correct: 1,
     why: [
-      'One chart halves table memory and keeps input and output words matching. Below, compare how scaling input lookups keeps them clearer than position waves.',
-      '共用一张表既省参数，又让读写落在同一坐标系。下面看把输入查表数值放大后，怎样不被位置信号盖住。',
+      'One shared chart needs 50 rows instead of 100. Watch how the same row helps the model both read a word and score it as a possible answer.',
+      '两张表共需 100 行，共用一张只需 50 行。看看同一行数怎样既用来读词，又用来给候选词打分。',
     ],
   },
   complexity: {
     prompt: [
-      'Four friends around a table can talk all at once, instead of passing notes down a line. Which finishes faster?',
-      '4 个人围坐小桌直接两两开口，比起排成一队逐个递纸条，哪种更利落？',
+      'Four friends sit in a row. The first wants everyone to hear a message. Which way needs fewer rounds?',
+      '四个人排成一排，第一个人要让所有人知道消息。怎么传，需要的轮数更少？',
     ],
     choices: [
-      ['All talk at once', '围桌直接对话'],
+      ['Tell everyone at once', '同时告诉所有人'],
       ['Pass down the line', '排队逐个传纸条'],
     ],
     correct: 0,
     why: [
-      'On short rows, connecting every pair skips waiting in line and does less total work. Drag sentence length below to find where direct linking starts costing more.',
-      '短句时两两直连不仅不用排队，总步数往往还更少。下面拖动句长，看直接互连和逐词接力在哪里交叉。',
+      'One announcement reaches everyone. Passing a note takes three turns. Compare 4 words with 16 to see why fewer rounds can still mean more calculations.',
+      '一起说只要一轮，逐个传要三轮。把 4 个词换成 16 个词，看看为什么轮数少，计算量却可能更大。',
     ],
   },
   'path-count': {
@@ -200,17 +200,17 @@ export const firstLooks = {
   },
   batching: {
     prompt: [
-      'You have two thin pamphlets and two thick albums to pack in two equal boxes. Which pairing wastes less box foam?',
-      '有两本薄手册和两本厚画册，分装两个一样高的箱子。怎么分装浪费的空位最少？',
+      'Pack books 2, 3, 6 and 7 cm tall in pairs. Each box fits its taller book exactly. Which pairing leaves less air above the shorter books?',
+      '把高 2、3、6、7 厘米的书两两装箱，每箱按其中较高的一本定高度。怎么配对让矮书上方的空隙最小？',
     ],
     choices: [
-      ['Mix thin and thick', '一薄一厚混装'],
-      ['Thin together, thick too', '薄跟薄、厚跟厚'],
+      ['2 with 6, 3 with 7', '2 配 6，3 配 7'],
+      ['2 with 3, 6 with 7', '2 配 3，6 配 7'],
     ],
     correct: 1,
     why: [
-      'Every box fits its tallest book, so mixing sizes pads the thin one with air. Below, group sentences by length and count the empty slots saved.',
-      '每个箱子都得按最高的那本留高度，混装会多出大片空气。下面重新分组，数数省下了多少空白补位。',
+      'Close heights leave 1 + 1 = 2 cm of gaps. Mixing heights leaves 4 + 4 = 8. Try the same pairings with sentences and count the empty spaces.',
+      '相近的书放一起，只空出 1 + 1 = 2 厘米。高矮混放会空出 4 + 4 = 8 厘米。试着用同样的方法给句子配对。',
     ],
   },
   adam: {
@@ -224,8 +224,8 @@ export const firstLooks = {
     ],
     correct: 0,
     why: [
-      'One noisy bump can pull you off track if you forget prior steps. Follow two opposite moves below to see how a running average calms the swing.',
-      '只看单步抖动很容易来回猛冲。下面连续走两步相反斜率，看滑动平均怎样把剧烈摆动压平。',
+      'One bump may pass quickly. Remembering recent directions softens its effect. Set the second slope to −1 to see the two directions partly cancel.',
+      '一次颠簸可能很快就过去。记住前几步的方向可以减轻影响。把第二次斜率选成 −1，看两个方向怎样抵消一部分。',
     ],
   },
   gradient: {
@@ -275,17 +275,17 @@ export const firstLooks = {
   },
   dropout: {
     prompt: [
-      'During practice, the coach rests one relay runner at random. Does the team stay brittle or learn backup paths?',
-      '训练时教练随机让一名接力队员歇一轮，全队会变得更脆弱还是学会互相补位？',
+      'Two paths can carry a message. During practice one closes at random. Can the other still deliver its part?',
+      '两条路都能送消息。练习时其中一条偶尔会封路，另一条还能送到自己的那份吗？',
     ],
     choices: [
-      ['Learns backup paths', '学会多路补位'],
-      ['Only one star carries', '只敢死靠一个人'],
+      ['Yes, one path is open', '能，另一路还通着'],
+      ['Both paths must stop', '两路都得停下'],
     ],
     correct: 0,
     why: [
-      'Any side link may switch off during a round, so useful signals spread out and the main path keeps carrying the base. Toggle dropout below to see what survives.',
-      '支路随时可能被关掉，信号就不敢全押在某一点，而直通主路依然把底数送过去。下面开关屏蔽，看看什么留了下来。',
+      'The open path still carries its number. Switch the second path off and on. Watch what it sends when it gets a turn.',
+      '直通的路仍然会送来它的数。关掉再打开第二条路，看看轮到它时会送来多少。',
     ],
   },
   evidence: {
@@ -305,32 +305,32 @@ export const firstLooks = {
   },
   beam: {
     prompt: [
-      'Path A starts easy then hits mud; Path B starts stiff then turns smooth. What can picking step 1 miss?',
-      'A 路第一步轻松但后面全泥坑，B 路第一步小跨步后面全是平路。每步只挑当前最省力的走法，会错过什么？',
+      'Path A starts smoothly but ends in deep mud. Path B starts slowly and stays dry. Is the easiest first step enough to pick the fastest whole route?',
+      'A 路起步轻松，后面却全是泥坑。B 路开头费劲，后面一路干爽。只看第一步就能选出全程最快的路吗？',
     ],
     choices: [
-      ['Better full trip', '会错过更好的整路'],
-      ['Hitting the mud', '一定会避开泥坑'],
+      ['No, B might win', '不能，B 可能反超'],
+      ['Yes, A must win', '能，A 一定更快'],
     ],
     correct: 0,
     why: [
-      'The single top opening word can lead into a weak ending. Track two live paths below to see how keeping a second choice finds the better whole phrase.',
-      '开头分数最高的单个词，后面可能接不下好句子。下面同时追踪两条候选路径，看多留一手怎样反超。',
+      'Path B can win later if we keep it in the running. Try keeping two possible first words and compare the complete phrases.',
+      '留下 B 才有机会看到它后来反超。试试保留两个候选开头，再比一比完整短语。',
     ],
   },
   bleu: {
     prompt: [
-      'Target: “the black bird”. Guess A scrambles every word; Guess B keeps “black bird” together. Who keeps order?',
-      '标准句是「黑鸟飞走了」。甲句词全乱序，乙句保留了「黑鸟」只换末尾一词。谁保留了词组顺序？',
+      'The target is “the black bird”. A says “bird black the”. B says “a black bird”. Which keeps two neighboring words in order?',
+      '原句是「那只 黑色的 鸟」。甲写「鸟 黑色的 那只」，乙写「一只 黑色的 鸟」。谁保留了相邻两个词的顺序？',
     ],
     choices: [
-      ['Guess B keeps order', '乙句保留词组顺序'],
-      ['Both score identical', '两句词数一样就同分'],
+      ['B · a black bird', '乙，黑色的 鸟'],
+      ['A · bird black the', '甲，鸟 黑色的'],
     ],
     correct: 0,
     why: [
-      'Counting single words alone misses jumbled grammar, so scoring checks neighboring chunks of 1 to 4 words too. Edit the guess below and watch each chunk count update.',
-      '只数单个词抓不住语序乱套，所以还要数 2 词、3 词、4 词连续短语的命中。下面改几个词，看各级短语得分怎样变化。',
+      'Only B keeps “black bird” together in order. The score checks longer groups too. See what happens when the last word is repeated.',
+      '只有乙保留了「黑色的 鸟」的顺序。评分还会检查更长的词组。看看重复最后一个词会怎样。',
     ],
   },
   ablations: {
@@ -344,38 +344,38 @@ export const firstLooks = {
     ],
     correct: 1,
     why: [
-      'Changing several knobs at once hides which one helped or hurt. Flip one design option below against the same base row to isolate its exact effect.',
-      '好几项一起改就分不清是谁拉高了分数。下面对照同一基准行每次只动一项设置，看分数往哪边走。',
+      'Changing several things at once makes the cause hard to pin down. Check the settings carefully. In the one-head test, the authors also widened that head to keep the total width similar.',
+      '同时改很多项，很难判断是哪一项起了作用。读表时也要留意配套改动。比如只用一个头时，作者也加宽了它，让总宽度相近。',
     ],
   },
   parsing: {
     prompt: [
-      'When nesting small boxes inside a big box, what happens if you open two lids and forget to close one?',
-      '大盒套小盒打包时，打开了两个盒盖却忘盖回其中一个，盒子的层套结构会怎样？',
+      'In “the birds eat seeds”, one team marks “the birds” as the doer. Another marks “eat seeds” as the doer. The brackets fit both times. Are both labels right?',
+      '「小鸟 吃种子」里，一人把「小鸟」标成谁在做，另一人把「吃种子」也标成谁在做。两边括号都配齐了，标签都对吗？',
     ],
     choices: [
-      ['The boxes still align', '盒子还能照常对齐'],
-      ['The nesting breaks', '嵌套结构会乱套'],
+      ['Yes, both have brackets', '对，括号都齐了'],
+      ['Only “the birds” is right', '只有「小鸟」标对'],
     ],
     correct: 1,
     why: [
-      'Brackets mark nested word groups just like box lids, so balanced pairs keep phrases intact. Step through the brackets below to see which boxed spans match.',
-      '括号就像箱盖一样把相邻词层层套成短语组，开合必须成对。下面检查序列生成的括号，核对哪些短语完全对上了。',
+      '“Eat seeds” tells us what the birds do. A correct group needs both the right words and the right label. Change the second label and count the matches.',
+      '「吃种子」说的是做什么。圈对词还要标对类别。改改第二组的标签，看这次能对几组。',
     ],
   },
   subwords: {
     prompt: [
-      'You stamp letters one by one, and “lo” repeats in “low”, “lower”, “lowest”. Which two-letter stamp saves the most work?',
-      '手里只有单字母印章，「low」「lower」「lowest」里「lo」反复出现。先新刻哪一对双字母印章最省事？',
+      'You stamp “low”, “lower” and “lowest” one letter at a time. Which two-letter stamp would save more work, “lo” or “er”?',
+      '把 low、lower 和 lowest 逐字母盖章。新刻一枚双字母印章，选 lo 还是 er 更省力？',
     ],
     choices: [
-      ['The pair “lo”', '把 lo 合成一枚'],
-      ['A pair used once', '挑只用过一次的'],
+      ['Stamp “lo”', '选 lo'],
+      ['Stamp “er”', '选 er'],
     ],
     correct: 0,
     why: [
-      'Turning the most common neighbor pair into one piece shrinks common words while keeping pieces for rare words. Adjust counts below to see which merge happens first.',
-      '先把最常挨在一起的两个字合成一块，常用词变短、生词仍能拆开拼。下面改变出现次数，看谁先被合并。',
+      '“lo” appears three times and “er” once. Each double stamp saves one press. Change how often a word appears to see which pair gets joined first.',
+      'lo 出现三次，er 只出现一次。每用一次双字母印章就少按一下。改变词的出现次数，看看哪对字母先合并。',
     ],
   },
   perplexity: {
@@ -395,17 +395,17 @@ export const firstLooks = {
   },
   'length-penalty': {
     prompt: [
-      'Multiplying fractions below 1 shrinks products. Competing on raw products alone, does a 1-word answer beat 5?',
-      '小于 1 的数连乘会越乘越小。若直接比概率连乘积，1 个词的短答会占 5 个词长句的便宜吗？',
+      'Both answers start with 1 point. Each word multiplies the score by 0.8. Which answer finishes with more points?',
+      '两个答案都从 1 分起步，每写一个词，分数就乘 0.8。哪个答案最后分数更高？',
     ],
     choices: [
-      ['No, longer wins easily', '不会，长句天然占优'],
-      ['Yes, short beats long', '会，短答少乘几次占优'],
+      ['Five words', '五个词的答案'],
+      ['One word', '一个词的答案'],
     ],
     correct: 1,
     why: [
-      'Four fewer fractions below 1 keep a clipped reply artificially high. Dividing by a length factor below lets longer complete answers catch up fairly.',
-      '少乘四次小于 1 的小数，会让偷懒截断的短答分数虚高。下面开关长度归一化，看完整长句怎样反超。',
+      'One word keeps 0.8. Five keep about 0.33. Longer answers have more chances to lose points. Try the length adjustment to see when the winner changes.',
+      '一个词还剩 0.8 分，五个词只剩约 0.33 分。长答案多了几次扣分机会。试试按长度调整分数，看看谁能反超。',
     ],
   },
   interpretation: {
