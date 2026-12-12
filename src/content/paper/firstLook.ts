@@ -425,8 +425,8 @@ export const firstLooks = {
   },
   blueprint: {
     prompt: [
-      'A tray with 2 muffins rides through 6 identical ovens that change heat, not count. How many muffins leave oven 6?',
-      '一盘 2 个蛋糕依次经过 6 个恒温烤炉，炉子只加热不加减个数。出第 6 个炉子时，盘上有几个蛋糕？',
+      'Each oven warms two muffins without adding or removing any. The same tray passes through six ovens. How many muffins come out?',
+      '一盘有两个蛋糕，依次经过六个只负责加热的烤炉。中间没有增减，最后盘里有几个蛋糕？',
     ],
     choices: [
       ['2 muffins', '还是 2 个'],
@@ -434,8 +434,8 @@ export const firstLooks = {
     ],
     correct: 0,
     why: [
-      'More layers refine each row in place instead of multiplying the number of positions. Step through the stack below to track the exact table width at each stage.',
-      '叠再多层都是在原位深化每个位置的特征，不会把词元数量乘倍。下面跟踪两句词通过 6 层后的实际尺寸。',
+      'The same two muffins get warmer each time. Likewise, each layer changes the numbers in each row. Follow two translation rows through all six layers.',
+      '两个蛋糕每次都会变热，数量不变。模型的每一层也会修改每行里的数。选解码器，跟着两行译文走过六层。',
     ],
   },
   phase: {
@@ -455,8 +455,8 @@ export const firstLooks = {
   },
   'overlap-counts': {
     prompt: [
-      'You lost 3 cars; your puppy fetches 5 toys, 2 of them yours. Which total asks what fraction returned?',
-      '丢了 3 辆小车，小狗叼回 5 件玩具里有 2 辆是你的车。算「丢的车找回几分之几」，分母用谁？',
+      'You lost three toy cars. Your dog brings back five toys, including two missing cars. What total tells you how much of your lost collection you got back?',
+      '你丢了 3 辆玩具车。小狗叼回 5 件玩具，其中 2 辆是你丢的车。要算丢的车找回了几分之几，该除以几？',
     ],
     choices: [
       ['5 returned toys', '叼回的 5 件玩具'],
@@ -464,23 +464,23 @@ export const firstLooks = {
     ],
     correct: 1,
     why: [
-      'Dividing the 2 hits by 3 asks how much you recovered, while dividing by 5 asks how clean the pile is. Switch lists below to match each fraction with its question.',
-      '同样命中 2 辆，除以 3 问找全了多少（召回），除以 5 问叼回里有多少对（精确）。下面切换比对口径看清两种分母。',
+      'You found 2 of the 3 missing cars. A different question asks how many of the 5 toys were yours. Compare these two fractions with the cards below.',
+      '丢的 3 辆里找回 2 辆。要是问叼回的玩具里几件是你丢的，才除以 5。用下面的卡片也算一算这两个比例。',
     ],
   },
   'mean-factor': {
     prompt: [
-      'A two-round game has a 1/2 chance per round (1/4 overall). What equal chance per round still gives 1/4?',
-      '两关每关机会都是 1/2，两关连过是 1/4。要换成相等的单关概率保持总机会 1/4，单关是多少？',
+      'Everyone passes gate one. A quarter of them pass gate two. Can you make both gates equally hard and keep a quarter of the players at the end? How many should pass each gate?',
+      '第一关人人过，第二关只过四分之一。想让两关同样难，最后仍有四分之一的人通关。每关该让多少人通过？',
     ],
     choices: [
-      ['1/2 per round', '每关仍是 1/2'],
-      ['1/8 per round', '劈成两半变 1/8'],
+      ['Half of those entering', '每关过一半'],
+      ['A quarter each time', '每关过四分之一'],
     ],
     correct: 0,
     why: [
-      'Consecutive chances multiply instead of adding, so the equivalent single-step number comes from taking a root, not dividing by 2. Test unequal steps below.',
-      '连续步骤的机会是相乘而不是相加，所以等效单步值要靠开方而不是直接折半。下面试试两步不等的概率怎么折中。',
+      'Start with 16 players. Half make 8, then half of 8 make 4. That is one quarter of the original 16. Try two different chances and find their equal replacement.',
+      '16 人出发，先过一半剩 8 人，再过一半剩 4 人，正好占原来的四分之一。换一组难度不同的关卡试试。',
     ],
   },
   'weighted-outcomes': {
@@ -500,8 +500,8 @@ export const firstLooks = {
   },
   'norm-order': {
     prompt: [
-      'You slice apples and dust them with cinnamon. Does washing the apples first give the same result as washing them after?',
-      '苹果切块撒肉桂粉。是先洗苹果再切撒粉，和切完撒好粉再拿去冲洗，最后味道会一样吗？',
+      'Dust an apple with cinnamon. Does rinsing the apple before adding the cinnamon taste the same as rinsing it afterward?',
+      '往苹果上撒肉桂粉。先冲洗再撒粉，和先撒粉再冲洗，吃起来会一样吗？',
     ],
     choices: [
       ['Yes, same taste', '一样，顺序无关'],
@@ -509,8 +509,8 @@ export const firstLooks = {
     ],
     correct: 1,
     why: [
-      'Rescaling washes away part of whatever goes into it, so placing normalization before vs after adding changes the numbers. Compare both orders side by side below.',
-      '归一化会重设进入它的数值尺度，所以摆在相加前还是相加后，留下的数字并不一样。下面用同一输入直接对比两种先后次序。',
+      'Rinsing afterward washes some powder away. The model also has two steps whose order can matter. Follow the middle number through both arrangements.',
+      '撒完再冲会洗掉一些粉。模型里也有两个步骤，调换顺序可能改变结果。跟着中间那个数走两遍。',
     ],
   },
   'norm-affine': {
@@ -524,8 +524,8 @@ export const firstLooks = {
     ],
     correct: 1,
     why: [
-      'Standardizing puts all features on a zeroed ruler, then each coordinate applies its own gain and shift so useful features recover scale independently.',
-      '先统一对齐标尺后，每一维特征都会再乘自己专属的缩放系数、加上专属偏移。下面改动系数，看中间这一维怎样独立调整。',
+      'Each bar has its own controls. Find the two numbers for the middle box below. Reset all the controls and check that box again.',
+      '每一条都有自己的旋钮。找出下面中间一格的两个旋钮读数，再把全部旋钮复位，看看中间格变成了多少。',
     ],
   },
   'norm-shortcut': {
@@ -549,8 +549,8 @@ export const firstLooks = {
       '今天的预测已经写在纸上，明天的消息封在信封里。换掉明天信封里的字条，会改掉今天的笔记吗？',
     ],
     choices: [
-      ['Yes, it changes', '会改掉今天笔记'],
-      ['No, if sealed shut', '封死就不会改'],
+      ['Yes, the guess changes', '会，猜测跟着变'],
+      ['No, the note is hidden', '不会，纸条被封住了'],
     ],
     correct: 1,
     why: [
@@ -560,12 +560,12 @@ export const firstLooks = {
   },
   vector: {
     prompt: [
-      'A bag report reads “red first, blue second: 2, 1”. Why does keeping that agreed slot order matter?',
-      '约定好「先红后蓝」报出「2, 1」。守住这个前后顺序为什么重要？',
+      'A note says “red first, blue second” and gives the counts [2, 1]. If someone reads them in the opposite order, what goes wrong?',
+      '纸条约好「先红后蓝」，记着 [2, 1]。有人把顺序读反了，会弄错什么？',
     ],
     choices: [
-      ['Order sets meaning', '顺序决定谁是谁'],
-      ['Total is always 3', '反正总数都是 3'],
+      ['The count for each color', '每种颜色的数量'],
+      ['The total block count', '积木总数'],
     ],
     correct: 0,
     why: [
@@ -620,17 +620,17 @@ export const firstLooks = {
   },
   probability: {
     prompt: [
-      'Two teams finish with −1 and −3 points. If we turn scores into positive slices adding up to 100%, who gets more?',
-      '两队得分是 −1 和 −3。如果都要换算成正数比例来分完 100%，哪队分得更大一块？',
+      'Two teams score −1 and −3. The higher score always gets more tickets, and both teams get some. Which team gets the bigger share?',
+      '两队得分是 −1 和 −3。约好两队都有票，得分高的多拿。哪队分到的票更多？',
     ],
     choices: [
       ['−1 gets more', '−1 分的拿更大块'],
-      ['Neither gets a slice', '都是负数都没份'],
+      ['The team with −3', '得 −3 分的队'],
     ],
     correct: 0,
     why: [
-      'Even negative scores can map smoothly to positive amounts while preserving order, then divide by their total to reach 100%.',
-      '正负原始分数先按指数转成正数（大数依然更大）再除以总和，就能稳稳分完 100%。下面改写分数亲自看看。',
+      '−1 is closer to zero, so it is the higher score. Try the rule below to turn any two scores into positive shares that add to 100%.',
+      '−1 更接近零，所以分数更高。试试下面的规则，看看怎样让两边都拿到正的份额，合起来刚好 100%。',
     ],
   },
   mix: {
@@ -659,8 +659,8 @@ export const firstLooks = {
     ],
     correct: 0,
     why: [
-      'A layer multiplies inputs by weights and then adds a steady starting offset (bias) that remains even at zero. Change weights and bias below to see each effect.',
-      '这一层把输入乘权重相加后再加一个固定偏移（偏置），哪怕输入是 0 也能抬起基准。下面调一调乘法和偏移各自改了哪里。',
+      'The cone costs a dollar even when you buy no scoops. That fixed addition is a bias. Try changing the input and see which adjustments stay the same.',
+      '即使不买冰淇淋球，筒还是要收 1 元。这笔固定调整叫偏置。换一组输入，找出哪两笔调整一直没变。',
     ],
   },
   spread: {
