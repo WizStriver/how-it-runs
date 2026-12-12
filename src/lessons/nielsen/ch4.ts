@@ -61,10 +61,10 @@ export const ch4: Unit[] = [
         bump = (v: number) => a(v) - b(v)
       return [
         {
-          title: t('Place the first edge', '放置第一条边'),
+          title: t('When should the light turn on?', '走到哪里，灯才亮一半？'),
           body: t(
-            'Increasing the input weight steepens the curve. To keep the crossing at the chosen left boundary, adjust the bias at the same time. At the crossing the activation is exactly one half.',
-            '增大输入权重可以让曲线更陡。要让交点留在选中的左边界，需要同步调整偏置。在交点处激活值恰好是二分之一。',
+            `Slide x onto the left edge ${n(left)}. The gap x − L is zero, so even a steep switch gives σ(0) = 0.5. Move x right and watch it brighten. Turn up k to make the change quicker.`,
+            `把采样点 x 移到左边界 ${n(left)}。两者相差 0，乘多大的陡度 k 还是 0。把 0 送进开关函数 σ，灯就亮一半。往右移，灯变亮。调大 k，明暗交替会更快。`,
           ),
           formula: `σ(kx+b), b = −kL = ${n(-k * left)}  ·  σ(k(x−L)) ≈ ${n(a(x))}`,
           figure: {
@@ -77,13 +77,10 @@ export const ch4: Unit[] = [
           },
         },
         {
-          title: t(
-            'Cancel the response after a second edge',
-            '用第二条边抵消右侧响应',
-          ),
+          title: t('Turn the light off again at 0.75', '过了 0.75，怎样让灯再暗下去？'),
           body: t(
-            'Both gates eventually approach one. Subtract the later gate. Between the edges only the first has turned on, so a localized bump remains.',
-            '两个门最终都会趋近 1。减去靠右的门，两条边之间只剩前一个门在响应，因此留下一个局部凸台。',
+            'Keep the first switch and subtract the brightness of another that turns on at 0.75. Between the edges, the first is brighter. Far to the right both approach 1, so almost nothing remains. Try x = 1.',
+            '让第二盏灯到 0.75 才亮一半，用第一盏的亮度减去第二盏。两道边界之间，第一盏更亮。越往右，两盏都接近 1，相减就接近 0。把 x 移到 1 试试。',
           ),
           formula: `B(x) = ${n(a(x))} − ${n(b(x))} ≈ ${n(bump(x))}`,
           figure: {
@@ -100,10 +97,10 @@ export const ch4: Unit[] = [
           },
         },
         {
-          title: t('Scale its contribution', '调整这块凸台的贡献'),
+          title: t('Raise a bump or dig a dip', '同一段凸起，能变成凹槽吗？'),
           body: t(
-            'An outgoing weight sets the height of the bump. Positive and negative contributions can be added to approximate a curve from local pieces. Change the probe to check values outside and inside the interval.',
-            '输出权重决定凸台高度。正的、负的局部贡献可以叠加，拼成曲线。移动采样点，对照区间内外的响应。',
+            `At x = ${n(x)} the difference is ${n(bump(x))}. Count it twice for a taller bump. Subtract it from zero for a dip. The two switches still set the edges, while the multiplier sets height and sign.`,
+            `在 x = ${n(x)} 的地方，两盏灯亮度相差 ${n(bump(x))}。把差值加两次，凸起就高一倍。用 0 减去它，凸起就变成凹槽。两盏灯管位置，乘的数管高度和朝向。`,
           ),
           formula: `2B(x) ≈ ${n(2 * bump(x))}  ·  −B(x) ≈ ${n(-bump(x))}`,
           figure: {
@@ -117,10 +114,10 @@ export const ch4: Unit[] = [
           },
         },
         {
-          title: t('Change the activation', '更换激活函数'),
+          title: t('Can a different switch do it?', '换一种开关，还能搭出台阶吗？'),
           body: t(
-            'A function with distinct finite limits at the two ends can also supply a normalized step. Here tanh is rescaled from [−1,1] to [0,1]. Linear layers alone compose to another linear map. ReLU has a different construction using piecewise linear segments.',
-            '如果两端有不同的有限极限，就能归一化成一道台阶。这里把 tanh 从 [−1,1] 缩放到 [0,1]。纯线性层叠起来仍是线性映射。ReLU 则可用分段线性折线走另一条构造路线。',
+            'A tanh switch goes from −1 to 1. Add 1 to get 0 to 2, then halve it. The middle still lands at 0.5. The exact curves differ, but either can form a steep edge.',
+            '另一种开关 tanh 从 −1 逐渐升到 1。先加 1，范围变成 0 到 2，再除以 2，中间仍是 0.5。两条曲线形状有差别，都能搭出很陡的台阶。',
           ),
           formula: 'g(x) = (1 + tanh(k(x−L))) / 2',
           figure: {
@@ -185,10 +182,10 @@ export const ch4: Unit[] = [
         values.map((v, i) => Math.abs(v - ideal[i]))
       return [
         {
-          title: t('Pick one height per interval', '为每段选取高度'),
+          title: t('Copy the wave one step at a time', '只用平板，怎么拼出一条波浪？'),
           body: t(
-            'On a closed, bounded interval a continuous target varies only a little over sufficiently short distances. Divide the domain into bins and sample the midpoint of each. More bins shorten the distance to a representative point.',
-            '闭区间上的连续目标，在足够短的距离内变化也足够小。把定义域切成若干段，取各段中点的值作代表。段数增加时，各点离代表点更近。',
+            `Cut a strip of length 1 into ${bins} equal pieces. The first midpoint is 0.5 ÷ ${bins} ≈ ${n(0.5 / bins)}. Read the wave there and set the whole piece to ${n(levels[0])}. Try more pieces. The wave changes less within each short piece.`,
+            `把长为 1 的纸条均分成 ${bins} 段。第一段的中点是 0.5 ÷ ${bins} ≈ ${n(0.5 / bins)}，在曲线上读出高度 ${n(levels[0])}，整段都照这个高度铺。试着多切几段，每段内的起伏会变小。`,
           ),
           formula: `Δx = 1 / ${bins} ≈ ${n(1 / bins)}`,
           figure: {
@@ -203,10 +200,10 @@ export const ch4: Unit[] = [
           },
         },
         {
-          title: t('Account for the output sigmoid', '计入输出端的 sigmoid'),
+          title: t('Work backward from the height you want', '最后还要过一道开关，前面该填几？'),
           body: t(
-            'The final neuron also applies a sigmoid. For a target strictly between zero and one, build plateaus for log(y/(1−y)), then apply sigmoid to recover y. A general bounded range can first be rescaled.',
-            '最后一个神经元也会做 sigmoid。因此对介于 0 与 1 之间的目标，先为 log(y/(1−y)) 搭平台，最后做一次 sigmoid 把 y 还原。其他有界范围可以先缩放。',
+            `To get 0.5 out of the last switch σ, feed it 0. To get ${n(levels[0])} out, feed it about ${n(inverse(levels[0]))}. This reverse lookup is called logit. It works for heights strictly between 0 and 1.`,
+            `最后还要经过开关 σ。想让它输出 0.5，前面就填 0。想输出 ${n(levels[0])}，就要填约 ${n(inverse(levels[0]))}。把期望的高度倒推回输入，这步叫 logit，适用于大于 0 且小于 1 的高度。`,
           ),
           formula: 'logit(y) = ln(y/(1−y))   ·   σ(logit(y)) = y',
           figure: {
@@ -221,10 +218,10 @@ export const ch4: Unit[] = [
           },
         },
         {
-          title: t('Build with finite slopes', '用有限斜率实际拼接'),
+          title: t('How far did the copy miss?', '哪一段和原来的曲线差得最多？'),
           body: t(
-            'Start at the first height and add each change in height through a sigmoid edge. The sloping transitions are visible near bin boundaries. The largest error shown is measured on 101 points; that measurement alone cannot prove a bound everywhere.',
-            '从第一段高度出发，每到一道 sigmoid 边界就加上相邻高度差。平台交界处可以看到平滑过渡。这里的最大误差来自 101 个采样点，单靠采样无法证明区间上的误差上界。',
+            'Start at the first input height. At each edge add the change to the next height, then apply σ at the end. Curved switches round the corners. Check the vertical gaps at 0, 0.01, …, 1. The biggest of those 101 gaps can miss a peak between samples.',
+            '先铺第一段的输入高度，到每道边界就用开关加上相邻两段的高度差，最后再过 σ。开关有坡度，拐角会变圆。每隔 0.01 量一次两条线的竖直距离，共量 101 次。两次之间还可能藏着更大的误差。',
           ),
           formula: `${t('Maximum sampled error', '采样点的最大误差')} |ŷ−y| ≈ ${n(Math.max(...err(predicted)))}`,
           figure: {
@@ -239,10 +236,10 @@ export const ch4: Unit[] = [
           },
         },
         {
-          title: t('Stagger the boundaries', '把几组边界错开'),
+          title: t('Will three copies beat one?', '三组台阶取平均，一定更准吗？'),
           body: t(
-            'Build three grids with displaced boundaries and average their contributions before the final sigmoid. With narrow transition windows, their worst edge effects occur at different positions. Compare the error traces. With 14 intervals and steepness 70 the three-grid maximum is slightly higher. Existence of approximating weights says nothing about how easily SGD finds them.',
-            '将三套网格的边界错开，在输出 sigmoid 之前平均它们的贡献。过渡窗口足够窄时，最严重的边界偏差出现在不同位置。对照两条误差曲线。设 14 个区间、陡度 70 时，三组错位的最大采样误差反而略高。知道权重存在，还需要另外解释 SGD 能否找到它。',
+            'Slide two copies left and right by 0.3 of a step. Average all three inputs before the last switch. Compare the tallest errors. Try 14 pieces and k = 70 for a case where averaging does worse. We chose these settings by hand. Learning them is another problem.',
+            '把两组台阶分别向左、向右错开 0.3 格，加上原来一组，在最后一道开关前取平均。比较两条误差线的最高点。试试 14 段、陡度 70，平均后反而略差。这些参数是我们搭出来的，怎样靠训练找到它们还得另想办法。',
           ),
           formula: `max₁ = ${n(Math.max(...err(predicted)))}  ·  max₃ = ${n(Math.max(...err(shifted)))}`,
           figure: {
@@ -308,10 +305,10 @@ export const ch4: Unit[] = [
       ]
       return [
         {
-          title: t('Select x regardless of y', '先只看横坐标'),
+          title: t('Which squares lie in the middle columns?', '只看左右位置，哪些格子会亮？'),
           body: t(
-            'A bump in x selects the same column band for every y. Each cell samples a point; column indices increase with x and row indices increase with y.',
-            '对 x 做凸台选择，与 y 无关，所以每行得到相同的竖带。每格是一个采样点，列随 x 增大，行随 y 增大。',
+            'Imagine a board with a light in every square. Light a square as x passes 0.25 and dim it past 0.75. Move y up and down. Every square in the same column still gets the same score because only x goes into the switches.',
+            '想象棋盘上每格都有灯。横坐标 x 经过 0.25 时灯逐渐亮，经过 0.75 时灯逐渐暗。上下移动 y 看看。同一列的亮度始终相同，因为开关只读 x。',
           ),
           formula: `B(x) ≈ ${n(strip(x))}`,
           figure: {
@@ -322,10 +319,10 @@ export const ch4: Unit[] = [
           },
         },
         {
-          title: t('Select y independently', '再单独筛选纵坐标'),
+          title: t('Turn the strip sideways', '再把灯带横过来'),
           body: t(
-            'The second pair of hidden units selects a horizontal band. At a point inside the desired rectangle, both band activations are near one.',
-            '第二对隐藏单元为 y 选出横带。在目标矩形内，两条带的激活值都接近 1。',
+            'Use the same two edges on y. Now all squares in one row get the same score. Move x without changing y. Can you point to the patch that both strips would light?',
+            '把同样的两个开关接到纵坐标 y 上，这次同一行的灯同样亮。保持 y 不动，左右移动 x。试着指出哪块区域能同时落在两条亮带里。',
           ),
           formula: `B(y) ≈ ${n(strip(y))}`,
           figure: {
@@ -336,10 +333,10 @@ export const ch4: Unit[] = [
           },
         },
         {
-          title: t('Open the gate at the intersection', '在交集处打开门'),
+          title: t('Keep only the overlap', '怎样只留下两条亮带的交叉处？'),
           body: t(
-            'Add the two band responses. A second-layer neuron compares their sum with 1.5: a single active band is insufficient. Inspect the center and a corner.',
-            '把两条带的响应相加。第二层神经元将其与阈值 1.5 比较，只有一条带亮起时还不够。分别观察中心和角落。',
+            `One bright strip gives about 1. Two give about 2. Choose 1.5 halfway between them. Subtract it from the sum ${n(strip(x) + strip(y))}, then multiply by 12 to make the switch sharper. Soft edges still give partial light.`,
+            `一条亮带约得 1 分，两条都亮约得 2 分。把门槛设在正中间的 1.5。当前两项相加是 ${n(strip(x) + strip(y))}，减去门槛再乘 12，让开关切换得更快。边缘仍会有半明半暗的格子。`,
           ),
           formula: `T = σ(12 × (${n(strip(x))} + ${n(strip(y))} − 1.5)) ≈ ${n(tower(x, y, k))}`,
           figure: {
@@ -350,10 +347,10 @@ export const ch4: Unit[] = [
           },
         },
         {
-          title: t('Assign height to tiles', '给小块赋上高度'),
+          title: t('Build a hill and a hollow', '一块抬高，一块压低，能拼出什么地形？'),
           body: t(
-            'Place tiles next to each other and scale each by a local target height. Their weighted sum builds a surface. With d inputs, intersect d strips; with several outputs, assemble one surface per output. Finer tiling can require many more units as dimension grows.',
-            '把小块并排摆好，每块乘以局部目标高度，加和即可拼成曲面。d 个输入就取 d 条带的交集；多个输出则分别拼接曲面。维度增加时，细网格需要的小块数可能急剧上升。',
+            'Give the first patch a height of 0.8. Shift a copy 0.4 right and 0.4 up, then subtract 0.4 times its brightness. Where both are fully lit the height would be 0.8 − 0.4 = 0.4. Smaller patches let us follow finer changes.',
+            '第一块完全亮时抬高 0.8。复制一块，往右、往上各挪 0.4，完全亮时压低 0.4。如果两块都全亮，叠在一起就高 0.8 − 0.4 = 0.4。用更小的块拼，就能跟上更细的起伏。',
           ),
           formula: 'S = 0.8T(x,y) − 0.4T(x−0.4,y−0.4)',
           figure: {

@@ -277,3 +277,16 @@ test('obstaclesSimulation reflects signed-input ReLU < 1 mean slope, tanh large-
     'momentum helps over zero-momentum poor baseline',
   )
 })
+
+test('the backward pass uses the same four weights as the forward pass', () => {
+  // With identical positive ReLU weights and zero momentum all four derivatives agree.
+  let weight = 1
+  for (let step = 0; step < 5; ++step) {
+    const error = 0.9 * weight ** 4 - 0.25
+    weight -= 0.04 * error * 0.9 * weight ** 3
+  }
+  const expected = 0.5 * (0.9 * weight ** 4 - 0.25) ** 2
+  assertClose(obstaclesSimulation('relu', 1, 0).goodLossCurve[1], expected, 0.00005)
+  const unchanged = ch5[0].frames([4, -2, 5], en)
+  assert.match(unchanged[1].formula, /similar size/)
+})
