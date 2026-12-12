@@ -4,10 +4,10 @@ import { fmt, p, row, scalar, step } from './book-primitives'
 const branches: ConceptNode = {
   id: 'book-branches',
   section: 'Nielsen · 2, 6',
-  title: p('What if the same weight affects two places?', '同一个权重在两处起作用，怎么算它的影响？'),
+  title: p('What if one knob moves two scores?', '一个旋钮同时影响两个分数，怎么算总变化？'),
   intro: p(
-    'One weight w is used twice. One branch multiplies it by 2 and the other by a chosen number. Add the branches to form a single score.',
-    '一个权重 w 被用了两次。一条路径把它乘 2，另一条乘以选定的数，两条路径结果相加得到总分。',
+    'Turn one knob up by 0.1. The first display multiplies the change by 2. The second multiplies it by 3. The scoreboard adds both displays. Can you choose a second multiplier that leaves the total unchanged?',
+    '把旋钮调大 0.1。第一块牌把变化乘 2，第二块乘 3，总分是两块牌相加。把第二个倍率换成几，就能让总分纹丝不动？',
   ),
   control: p('Second branch multiplier', '第二条路径的倍率'),
   options: [3, -2, -1].map(scalar),
@@ -39,19 +39,19 @@ const branches: ConceptNode = {
     return {
       frames: [
         step(
-          p('Use the weight twice', '标出权重的两次使用'),
+          p('Watch both displays', '同一次拧动，两块牌分别变多少？'),
           p(
-            'Hold the other numbers fixed. Moving w by 0.1 changes both terms at once.',
-            '固定其他数。w 变动 0.1，两项都会改变。',
+            `Both displays read the same knob w. Each receives the original 0.1 change. The second display multiplies 0.1 by ${b}, so it changes by ${fmt(0.1 * b)}.`,
+            `两块牌都接在同一个旋钮 w 上，各自收到最初的 0.1。第二块牌用 0.1 乘 ${b}，所以变化是 ${fmt(0.1 * b)}。`,
           ),
           row('First path', '第一条路径', '2 × 0.1 = 0.2'),
           row('Second path', '第二条路径', b + ' × 0.1 = ' + fmt(b * 0.1)),
         ),
         step(
-          p('Collect both contributions', '收集两次贡献'),
+          p('Add the two changes', '把两块牌的变化加起来'),
           p(
-            'The score adds its two inputs, so their changes add too. In backpropagation each use of a shared weight contributes to the same gradient accumulator.',
-            '总分把这两项相加，它们的变化也相加。反向传播时，共享权重每出现一次，都为同一份梯度贡献一项。',
+            `The total changes by 0.2 + (${fmt(0.1 * b)}) = ${fmt(0.1 * total)}. Divide by the original 0.1 to get the slope. This is why a reused weight gets a contribution from every place that used it.`,
+            `总分变化是 0.2 + (${fmt(0.1 * b)}) = ${fmt(0.1 * total)}。再除以最初的 0.1，就得到总斜率。这就是反向传播时，共用权重要把各处影响都加起来的原因。`,
           ),
           row('Total score change', '总分的变化', fmt(0.1 * total)),
           row('Change per unit of w', 'w 每变一单位', fmt(total)),
@@ -73,10 +73,10 @@ const branches: ConceptNode = {
 const velocity: ConceptNode = {
   id: 'book-velocity',
   section: 'Nielsen · 3, 5',
-  title: p('How can an earlier gradient still move a weight?', '先前的梯度怎么还会推动权重？'),
+  title: p('Can the cart keep rolling uphill?', '小车到了上坡，为什么还能往前走？'),
   intro: p(
-    'With momentum, an update remembers a fraction of the last movement. Change the sign of the new slope while keeping the previous movement fixed.',
-    '动量更新保留上一次位移的一部分。固定上一步的位移，改变这次斜率的方向。',
+    'A cart moved 0.4 to the right. It keeps half that motion. A slope now pushes it 0.1 to the left. Predict where it goes, then try a flat road. We use this same idea, momentum, when adjusting a weight.',
+    '小车上次往右走了 0.4，这次保留一半。上坡又把它往左推了 0.1。猜猜它还会往哪边走，再试试平路。把这种惯性用在权重调整上，就叫动量。',
   ),
   control: p('Current slope', '当前斜率'),
   options: [1, -1, 0].map(scalar),
@@ -105,18 +105,18 @@ const velocity: ConceptNode = {
     return {
       frames: [
         step(
-          p('Retain part of the previous move', '保留上一步的一部分'),
+          p('Keep half the old move', '先留住上一步的一半'),
           p(
-            'The last weight movement was +0.4. A momentum coefficient of 0.5 carries half of that displacement forward.',
-            '上次权重位移是 +0.4。动量系数为 0.5，这次先继承一半位移。',
+            'Right is positive. The cart kept 50% of its previous +0.4. Even before the slope has a say, that gives +0.2. The number 0.5 is the momentum setting.',
+            '往右记正数。小车保留了上次 +0.4 的一半。还没算坡度的影响，就有了 +0.2。这里的 0.5 就是动量系数。',
           ),
           row('Carried movement', '保留的位移', '0.5 × 0.4 = 0.2'),
         ),
         step(
-          p('Add the new downhill move', '加入这次的下坡位移'),
+          p('Now add the effect of the slope', '再把坡度带来的变化算进去'),
           p(
-            'Subtract the current slope times the learning rate. This can reinforce or oppose the carried movement.',
-            '再减去当前斜率乘学习率。新位移可能加强也可能抵消保留的位移。',
+            `Choose a step size of 0.1. The downhill push goes against the slope, so it adds −0.1 × (${g}) = ${fmt(-0.1 * g)}. Combine that with the +0.2 still left from the last step.`,
+            `步长取 0.1。下坡方向和斜率符号相反，因此这次要加上 −0.1 × (${g}) = ${fmt(-0.1 * g)}。再和上次留下的 +0.2 合在一起。`,
           ),
           row('Fresh movement', '当前梯度贡献', fmt(-0.1 * g)),
           row('New velocity', '新速度', '0.2 − 0.1 × ' + g + ' = ' + fmt(v)),
