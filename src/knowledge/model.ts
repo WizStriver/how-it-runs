@@ -1,4 +1,5 @@
 import type { ExperimentView, Source } from './view'
+import type { FirstLook } from './firstLook'
 
 export type Pair = readonly [string, string]
 export type Reading = {
@@ -23,6 +24,7 @@ export type Run = {
   reason: Pair
 }
 export type ConceptNode = {
+  firstLook?: FirstLook
   view?: ExperimentView
   sources?: readonly Source[]
   id: string

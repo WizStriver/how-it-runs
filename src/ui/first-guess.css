@@ -1,0 +1,73 @@
+.first-guess {
+  container-type: inline-size;
+  margin: 0 0 clamp(16px, 2vw, 24px);
+  padding: 14px clamp(14px, 2vw, 22px);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-soft);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.guess-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+}
+.guess-line strong {
+  display: block;
+  font-size: .81rem;
+  font-weight: 700;
+  color: var(--green);
+  margin-bottom: 3px;
+}
+.first-guess .guess-line p {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 550;
+  line-height: 1.5;
+  max-width: 68ch;
+}
+.guess-choices {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 45%;
+}
+.guess-choices button {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  min-height: 42px;
+  max-width: 100%;
+  font-size: .92rem;
+  font-weight: 600;
+  border: 1px solid var(--control-line);
+  border-radius: 6px;
+  background: var(--paper);
+}
+.guess-choices svg { flex: none; }
+.guess-choices button:hover { border-color: var(--green); background: var(--surface-hover); }
+.guess-choices button[aria-pressed=true] { outline: 2px solid var(--green); outline-offset: -2px; }
+.guess-choices button[data-answer] { color: var(--accent-ink); background: var(--lime); border-color: var(--green); }
+.first-guess .guess-reason {
+  padding-top: 11px;
+  margin: 12px 0 0;
+  border-top: 1px solid var(--line);
+  font-size: .95rem;
+  line-height: 1.6;
+}
+.guess-reason b { color: var(--green); }
+@container (max-width: 650px) {
+  .guess-line { flex-direction: column; align-items: stretch; }
+  .guess-choices { max-width: none; }
+  .guess-choices button { flex: 1 1 90px; min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guess-reason { animation: guess-reveal .2s ease-out; }
+  @keyframes guess-reveal { from { opacity: 0; transform: translateY(-3px); } }
+}
