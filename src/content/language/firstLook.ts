@@ -2,12 +2,12 @@ import type { FirstLook } from '../../knowledge/firstLook'
 
 export const lessonLooks: Record<string, FirstLook> = {
   'before-transformer-examples': {
-    prompt: ['Three cards start with “the cat”. Two end in “sat” and one in “ran”. Which ending wins a vote?', '三张卡片都以 the cat 开头。两张接 sat（坐），一张接 ran（跑）。按票数选，哪个词赢？'],
-    choices: [['ran', 'ran（跑）'], ['sat', 'sat（坐）']],
+    prompt: ['Four cards start with “the cat”. Three end in “naps” and one in “runs”. Which ending wins the vote?', '四张卡片都以 the cat 开头。三张接 naps（打盹），一张接 runs（跑）。按票数选，哪个词赢？'],
+    choices: [['runs', 'runs（跑）'], ['naps', 'naps（打盹）']],
     correct: 1,
     why: [
-      'Each matching card gets one vote. Two of the three say “sat”. Add two “ran” cards and the prediction flips.',
-      '每张开头相同的卡投一票，sat 拿到三票中的两票。再添两张接 ran 的卡，预测就会反过来。',
+      'Each matching card gets one vote. Three of the four say “naps”. Add two “runs” cards and the vote is tied.',
+      '每张开头相同的卡投一票，naps 拿到四票中的三票。再添两张接 runs 的卡，两边就各有三票。',
     ],
   },
   'before-transformer-coordinates': {

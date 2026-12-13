@@ -1,7 +1,7 @@
-import { workedColumns } from './model'
+import { n, times } from '../foundations/Operations'
 import { ValueFlow } from './ValueFlow'
 import { useLanguage } from '../../i18n/Language'
-import { Caption, Formula, num, pct, Vector, type SceneProps } from './Figures'
+import { Caption, Formula, pct, Vector, type SceneProps } from './Figures'
 
 export function AttentionScene({
   run,
@@ -9,6 +9,8 @@ export function AttentionScene({
   step,
   row,
   head,
+  keyIndex,
+  inspected,
   selectRow,
 }: SceneProps & { selectRow: (row: number) => void }) {
   const { t } = useLanguage()
@@ -48,6 +50,7 @@ export function AttentionScene({
                   return (
                     <td
                       key={j}
+                      aria-current={i === row && j === keyIndex ? 'true' : undefined}
                       className={masked ? 'masked' : step >= 2 ? 'heat' : ''}
                       data-share={
                         h.weights[i][j] >= 0.75
@@ -64,7 +67,7 @@ export function AttentionScene({
                           ? '−∞'
                           : '0%'
                         : step < 2
-                          ? num(h.scores[i][j])
+                          ? n(h.scores[i][j])
                           : pct(h.weights[i][j])}
                     </td>
                   )
@@ -93,12 +96,12 @@ export function AttentionScene({
       {step === 2 && (
         <>
           <Formula>
-            p({tokens[0]}) ≈ exp({num(h.scores[row][0])}) / (
+            p({tokens[keyIndex]}) ≈ exp({n(h.scores[row][keyIndex])}) / (
             {h.scores[row]
               .slice(0, row + 1)
-              .map((v) => 'exp(' + num(v) + ')')
+              .map((v) => 'exp(' + n(v) + ')')
               .join(' + ')}
-            ) ≈ {pct(weights[0])}
+            ) ≈ {pct(weights[keyIndex])}
           </Formula>
           <Caption>
             {t(
@@ -111,25 +114,26 @@ export function AttentionScene({
       )}
       {step === 3 && (
         <>
-          <ValueFlow tokens={tokens} weights={weights} values={h.v} row={row} />
+          <ValueFlow tokens={tokens} weights={weights} values={h.v} row={row} active={keyIndex} axis={inspected} />
           <Formula>
-            {t('First output coordinate', '输出的第一个坐标')} ≈{' '}
-            {weights
-              .map((w, i) => '(' + num(w, 3) + ' × ' + num(h.v[i][0]) + ')')
-              .join(' + ')}{' '}
-            ≈ {num(h.output[row][0])}
+            {t('Output coordinate', '输出坐标')} {inspected} ≈{' '}
+            {weights.map((w, i) => (
+              <span key={i}>
+                {i > 0 && ' + '}
+                <span aria-current={i === keyIndex ? 'true' : undefined}>{times(w, h.v[i][inspected])}</span>
+              </span>
+            ))} ≈ {n(h.output[row][inspected])}
           </Formula>
           <Vector
-            accent
             label={t('Mixed value', '混合结果') + ' · ' + tokens[row]}
-            values={h.output[row]}
+            values={h.output[row]} digits={4} activeCoordinate={inspected}
           />
         </>
       )}
     </>
   )
 }
-export function BlockScene({ run, tokens, step, row }: SceneProps) {
+export function BlockScene({ run, tokens, step, row, inspected }: SceneProps) {
   const { t } = useLanguage()
   return (
     <>
@@ -156,7 +160,8 @@ export function BlockScene({ run, tokens, step, row }: SceneProps) {
               key={i}
               label={t('Head ', '头 ') + (i + 1)}
               values={h.output[row]}
-              accent={i === 0}
+              digits={4}
+              activeCoordinate={inspected - i * h.output[row].length}
             />
           ))}
         </div>
@@ -165,17 +170,11 @@ export function BlockScene({ run, tokens, step, row }: SceneProps) {
         <>
           <Vector
             label={t('Head 1 joined with head 2', '头 1 拼接头 2')}
-            values={run.concat[row]}
+            values={run.concat[row]} digits={4}
           />
-          <Formula>
-            {t('Third number', '第三个数')} ≈{' '}
-            {run.concat[row].map((x, i) => `(${num(x)} × ${workedColumns.projected[i]})`).join(' + ')}
-            {' ≈ '}{num(run.projected[row][2])}
-          </Formula>
           <Vector
-            accent
             label={t('Output projection', '输出投影')}
-            values={run.projected[row]}
+            values={run.projected[row]} digits={4} activeCoordinate={inspected}
           />
         </>
       )}
@@ -183,37 +182,27 @@ export function BlockScene({ run, tokens, step, row }: SceneProps) {
         <>
           <Vector
             label={t('Original input', '原输入')}
-            values={run.input[row]}
+            values={run.input[row]} digits={4}
           />
-          <Formula>
-            {t('First number after adding', '相加后的第一个数')} ≈ {num(run.input[row][0])} + ({num(run.projected[row][0])}) ≈ {num(run.residual[row][0])}
-          </Formula>
           <Vector
             label={t('Input + projection', '输入 + 投影')}
-            values={run.residual[row]}
+            values={run.residual[row]} digits={4} activeCoordinate={inspected - 4}
           />
           <Vector
-            accent
             label={t('Normalized row', '归一化后的行')}
-            values={run.norm1[row]}
+            values={run.norm1[row]} digits={4} activeCoordinate={inspected - 4}
           />
         </>
       )}
       {step === 3 && (
         <>
-          <Formula>
-            {t('First unit', '第一个单元')} ≈ max(0,{' '}
-            {run.norm1[row].map((x, i) => `(${num(x)} × ${workedColumns.hidden[i]})`).join(' + ')}
-            {' + ('}{workedColumns.hiddenBias})) ≈ {num(run.hidden[row][0])}
-          </Formula>
           <Vector
             label={t('Hidden units after ReLU', 'ReLU 后的隐藏单元')}
-            values={run.hidden[row]}
+            values={run.hidden[row]} digits={4} activeCoordinate={inspected}
           />
           <Vector
-            accent
             label={t('Feed-forward update', '前馈更新量')}
-            values={run.ff[row]}
+            values={run.ff[row]} digits={4} activeCoordinate={inspected - run.hidden[row].length}
           />
         </>
       )}
@@ -221,19 +210,15 @@ export function BlockScene({ run, tokens, step, row }: SceneProps) {
         <>
           <Vector
             label={t('Previous normalized row', '上一次归一化的行')}
-            values={run.norm1[row]}
+            values={run.norm1[row]} digits={4}
           />
-          <Formula>
-            {t('First number after adding', '相加后的第一个数')} ≈ {num(run.norm1[row][0])} + ({num(run.ff[row][0])}) ≈ {num(run.residual2[row][0])}
-          </Formula>
           <Vector
             label={t('Row + feed-forward update', '原行 + 前馈更新量')}
-            values={run.residual2[row]}
+            values={run.residual2[row]} digits={4} activeCoordinate={inspected - 4}
           />
           <Vector
-            accent
             label={t('Block output after normalization', '归一化后的整层输出')}
-            values={run.output[row]}
+            values={run.output[row]} digits={4} activeCoordinate={inspected - 4}
           />
         </>
       )}

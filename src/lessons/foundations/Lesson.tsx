@@ -79,7 +79,7 @@ function Scene({ frame, position, setPosition }: { frame: Frame } & Cursor) {
           {figure.rows.length > 0 ? (
             <ol>
               {figure.rows.map((row, i) => (
-                <li key={i}>
+                <li key={i} aria-current={i === figure.highlight ? 'true' : undefined}>
                   <span>{i + 1}</span>
                   {row[0]} <b>{row[1]}</b>
                 </li>
@@ -115,15 +115,17 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
     experiment.controls.map((k) => k.initial),
   )
   const [position, setPosition] = useLessonState('memory-position', 0)
+  const [inspected, setInspected] = useLessonState<Record<number, number>>('inspected', {})
   const frames = useMemo(
-    () => experiment.frames(params, t),
-    [experiment, params, t],
+    () => experiment.frames(params, t, inspected),
+    [experiment, params, t, inspected],
   )
   const player = usePlayback(frames.length),
     frame = frames[player.index]
   const number = (i: number) => String(i + 1).padStart(2, '0')
   function change(i: number, v: number) {
     player.seek(player.index)
+    if (i === 0) setInspected({})
     setParams((p) => p.map((old, j) => (j === i ? v : old)))
   }
   const questions = foundationQuestionSets[slug]
@@ -193,6 +195,12 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
             </div>
             <div className="nn-plot" key={player.index}>
               <Derivation slug={slug} params={params} step={player.index} position={position}
+                active={inspected[player.index]}
+                selectWord={index => change(0, index)}
+                inspect={index => {
+                  player.seek(player.index)
+                  setInspected(previous => ({ ...previous, [player.index]: index }))
+                }}
                 pause={() => player.seek(player.index)} />
               <Scene frame={frame} position={position} setPosition={value => { player.seek(player.index); setPosition(value) }} />
             </div>

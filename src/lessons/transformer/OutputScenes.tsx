@@ -1,6 +1,6 @@
 import { outcomeAt } from '../../knowledge/language-sampling'
 import { useLanguage } from '../../i18n/Language'
-import { forward, probabilities, trainBias, vocab, workedColumns } from './model'
+import { forward, probabilities, trainBias, vocab, matrices } from './model'
 import {
   Bars,
   Caption,
@@ -16,6 +16,7 @@ export function GenerationScene({
   run,
   tokens,
   step,
+  inspected,
   temperature,
   sampling,
   draw,
@@ -38,14 +39,13 @@ export function GenerationScene({
           label={
             t('Last hidden row', '最后位置的隐藏表示') + ' · ' + tokens.at(-1)
           }
-          values={run.output[tokens.length - 1]}
+          values={run.output[tokens.length - 1]} digits={4}
         />
       )}
       {step === 0 && (
         <Formula>
-          {t('Score for home', 'home 的得分')} ≈{' '}
-          {run.output[tokens.length - 1].map((x, i) => `(${num(x)} × ${workedColumns.home[i]})`).join(' + ')}
-          {' ≈ '}{num(run.logits[vocab.indexOf('home')])}
+          {vocab[inspected]} · {t('Scoring column', '打分权重')} [{matrices.output.map(row => row[inspected]).join(', ')}]
+          {' → '}{t('Score', '分数')} ≈ {num(run.logits[inspected], 4)}
         </Formula>
       )}
       {step === 3 && <Ribbon tokens={next} active={next.length - 1} />}
@@ -53,7 +53,7 @@ export function GenerationScene({
         labels={vocab}
         values={step === 0 ? run.logits : shown}
         probabilities={step > 0}
-        highlight={step === 2 ? chosen : undefined}
+        highlight={step === 2 ? chosen : step === 1 ? inspected - 2 : inspected}
       />
       {step === 1 && (
         <Formula>p = softmax(logits / {num(temperature)})</Formula>
@@ -90,6 +90,7 @@ export function LearningScene({
   run,
   tokens,
   step,
+  inspected,
   target,
   rate,
 }: SceneProps & { target: number; rate: number }) {
@@ -152,20 +153,20 @@ export function LearningScene({
             </thead>
             <tbody>
               {vocab.map((w, i) => (
-                <tr className={i === target ? 'selected' : ''} key={w}>
-                  <td>{w}</td>
-                  <td>{num(lesson.gradient[i], 3)}</td>
-                  <td>{num(lesson.bias[i], 3)}</td>
+                <tr className={i === inspected ? 'selected' : ''} aria-current={i === inspected ? 'true' : undefined} key={w}>
+                  <td>{w}{i === target && <small> · {t('target', '答案')}</small>}</td>
+                  <td>{num(lesson.gradient[i], 4)}</td>
+                  <td>{num(lesson.bias[i], 4)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <Formula>
-          {vocab[target]} · p − y ≈ {num(lesson.before[target], 3)} − 1 ≈ {num(lesson.gradient[target], 3)}
+          {vocab[inspected]} · p − y ≈ {num(lesson.before[inspected], 4)} − {Number(inspected === target)} ≈ {num(lesson.gradient[inspected], 4)}
           <br />
-          b′[{vocab[target]}] = 0 − {num(rate)} × (
-          {num(lesson.gradient[target], 3)}) ≈ {num(lesson.bias[target], 3)}
+          b′[{vocab[inspected]}] = 0 − {num(rate)} × (
+          {num(lesson.gradient[inspected], 4)}) ≈ {num(lesson.bias[inspected], 4)}
         </Formula>
       </>
     )
@@ -193,7 +194,7 @@ export function LearningScene({
         labels={vocab}
         values={lesson.after}
         probabilities
-        highlight={target}
+        highlight={inspected === vocab.length + 1 ? target : inspected}
       />
     </>
   )

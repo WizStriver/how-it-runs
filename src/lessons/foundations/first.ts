@@ -36,7 +36,9 @@ export const basics: Record<string, Experiment> = {
         initial: 0,
       },
     ],
-    frames: ([noun, extra], t) => {
+    frames: ([noun, extra], t, inspected = {}) => {
+      const raw = inspected[2] ?? 0
+      const adjusted = inspected[3] ?? 0
       const { samples, counts } = examples(noun, extra),
         total = samples.length,
         prefix = 'the ' + nouns[noun]
@@ -56,6 +58,7 @@ export const basics: Record<string, Experiment> = {
             kind: 'table',
             head: [t('Input', '输入'), t('Ending', '结尾')],
             rows: samples.map((w) => [prefix, w]),
+            highlight: Math.min(samples.length - 1, inspected[0] ?? 0),
           },
           sampleView: {
             prefix,
@@ -83,11 +86,11 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Turn counts into chances', '把计数变成概率'),
           body: t(
-            `Imagine picking one matching card at random. The chance it ends in naps is the naps pile divided by all matching cards. Read the vertical line in P(naps | ${prefix}) as “given”. With no cards, there is nothing to draw.`,
-            `从匹配的卡片中随机抽一张。抽到 naps 的机会，就是这一堆张数除以匹配的总张数。P(naps | ${prefix}) 里的竖线表示「已知开头是 ${prefix}」。一张都没有就没法抽。`,
+            `Imagine picking one matching card at random. The chance it ends in ${endings[raw]} is the ${endings[raw]} pile divided by all matching cards. Read the vertical line in P(${endings[raw]} | ${prefix}) as “given”. With no cards, there is nothing to draw.`,
+            `从匹配的卡片中随机抽一张。抽到 ${endings[raw]} 的机会，就是这一堆张数除以匹配的总张数。P(${endings[raw]} | ${prefix}) 里的竖线表示「已知开头是 ${prefix}」。一张都没有就没法抽。`,
           ),
           formula: total
-            ? `P(naps | ${prefix}) = ${counts[0]} / ${total} ≈ ${fraction(0)}`
+            ? `P(${endings[raw]} | ${prefix}) = ${counts[raw]} / ${total} ≈ ${fraction(raw)}`
             : t('0 / 0 has no defined value', '0 / 0 没有定义'),
           figure: {
             kind: 'table',
@@ -97,6 +100,7 @@ export const basics: Record<string, Experiment> = {
               t('Estimated chance', '估计概率'),
             ],
             rows: endings.map((w, i) => [w, counts[i], fraction(i)]),
+            highlight: raw,
           },
         },
         {
@@ -105,7 +109,7 @@ export const basics: Record<string, Experiment> = {
             `Try kitten. Pretend we add one naps card and one runs card. Each pile gains 1, so the total gains 2. With no real cards each answer now gets half. This trick is called add-one smoothing. Could what we know about cat help us do better?`,
             `选 kitten 试试。假设额外补一张 naps、一张 runs。两堆各加 1，总数就加 2。即使原来一张也没有，两边现在也各得一半。这叫加一平滑。要是能借用 cat 的经验呢？`,
           ),
-          formula: `P(naps | ${prefix}) = (${counts[0]}+1) / (${total}+2) ≈ ${fmt(smooth[0])}`,
+          formula: `P(${endings[adjusted]} | ${prefix}) = (${counts[adjusted]}+1) / (${total}+2) ≈ ${fmt(smooth[adjusted])}`,
           figure: {
             kind: 'bars',
             label: t(
@@ -235,7 +239,8 @@ export const basics: Record<string, Experiment> = {
         initial: 0,
       },
     ],
-    frames: ([word, w, b], t) => {
+    frames: ([word, w, b], t, inspected = {}) => {
+      const ending = inspected[3] ?? 0
       const m = predict(word, w, b)
       const gateInputs = [...new Set([-3, -2, -1, 0, 1, 2, 3, m.sum])].sort(
         (a, b) => a - b,
@@ -297,7 +302,7 @@ export const basics: Record<string, Experiment> = {
             `To divide a whole pie, we need positive amounts. Applying exp turns the two scores into ${fmt(m.mass[0])} and ${fmt(m.mass[1])}. Divide each by their sum. This is softmax. When both scores are zero each gets 1 out of 2. Our gate makes naps win or tie.`,
             `想分一整块饼，先得把分数变成正数。用指数函数 exp 得到 ${fmt(m.mass[0])} 和 ${fmt(m.mass[1])}，各自除以总和，这就叫 softmax。两边都得零分时，取指数都变成 1，所以各分一半。这里的门让 naps 要么领先，要么打平。`,
           ),
-          formula: `P(naps) = ${fmt(m.mass[0])} / (${fmt(m.mass[0])} + ${fmt(m.mass[1])}) ≈ ${fmt(m.p[0])}`,
+          formula: `P(${endings[ending]}) ≈ ${fmt(m.mass[ending])} / (${fmt(m.mass[0])} + ${fmt(m.mass[1])}) ≈ ${fmt(m.p[ending])}`,
           figure: {
             kind: 'bars',
             label: t('Probability (%)', '概率（%）'),
@@ -349,7 +354,9 @@ export const basics: Record<string, Experiment> = {
         initial: 0.5,
       },
     ],
-    frames: ([target, w, rate], t) => {
+    frames: ([target, w, rate], t, inspected = {}) => {
+      const label = inspected[0] ?? target
+      const comparison = Math.floor((inspected[5] ?? 4) / 2)
       const m = trainOne(0, w, target, rate),
         p = m.before.p[target]
       const nudge = 0.001
@@ -359,10 +366,10 @@ export const basics: Record<string, Experiment> = {
         {
           title: t('Reveal the target', '揭开真正的末词'),
           body: t(
-            `The model guessed using only “the cat”. Now uncover “${endings[target]}”. Put 1 beside that answer and 0 beside the other. Find the highlighted row to see how much probability the guess gave the real word. Change the answer and watch which row we grade.`,
-            `模型刚才只看到了 the cat。现在揭开末词 ${endings[target]}，给这一行记 1，另一行记 0。看高亮行，模型给实际出现的词分了多少概率？换个答案，看看我们改查哪一行。`,
+            `The model guessed using only “the cat”. Now uncover “${endings[target]}”. Put 1 beside that answer and 0 beside the other. The highlighted row shows the word you are checking. The row with a 1 marks the answer. Change the answer and watch which row we grade.`,
+            `模型刚才只看到了 the cat。现在揭开末词 ${endings[target]}，给这一行记 1，另一行记 0。高亮行跟着你选的词移动，标签为 1 的行才是实际出现的词。换个答案，看看我们改查哪一行。`,
           ),
-          formula: `the cat → ${endings[target]}　 p = ${fmt(p)}`,
+          formula: `the cat → ${endings[target]}　 y(${endings[label]}) = ${Number(label === target)}　 p(${endings[label]}) ≈ ${fmt(m.before.p[label])}`,
           figure: {
             kind: 'table',
             head: [
@@ -375,7 +382,7 @@ export const basics: Record<string, Experiment> = {
               Number(fmt(m.before.p[i])),
               Number(i === target),
             ]),
-            highlight: target,
+            highlight: label,
           },
         },
         {
@@ -424,6 +431,7 @@ export const basics: Record<string, Experiment> = {
               [w, m.lossBefore.toFixed(6)],
               [w + nudge, nudgedLoss.toFixed(6)],
             ],
+            highlight: inspected[2] ?? 0,
           },
         },
         {
@@ -462,6 +470,7 @@ export const basics: Record<string, Experiment> = {
           formula: `w′ = ${w} − ${rate} × (${fmt(m.gradient)}) ≈ ${fmt(m.nextWeight)}`,
           figure: {
             kind: 'table',
+            highlight: [0, 0, 1, 2][inspected[4] ?? 0],
             head: [
               t('Quantity', '观察量'),
               t('Before', '更新前'),
@@ -492,7 +501,7 @@ export const basics: Record<string, Experiment> = {
             `Only the cat example supplied an answer. But kitten uses the same weight. Compare the last row before and after the change. A different guess tells us that learning carried over. To tell whether it helped, we would need real kitten answers.`,
             `刚才只有 cat 提供了答案，可是 kitten 也在用同一个权重。对比最后一行的两个数。如果猜测变了，说明刚学到的东西也影响到了 kitten。想知道有没有帮上忙，得找真实的小猫样本来核对。`,
           ),
-          formula: `w: ${fmt(w)} → ${fmt(m.nextWeight)}　 P(${endings[target]} | the kitten)`,
+          formula: `w: ${fmt(w)} → ${fmt(m.nextWeight)}　 P(${endings[target]} | the ${nouns[comparison]})`,
           figure: {
             kind: 'table',
             head: [
@@ -505,7 +514,7 @@ export const basics: Record<string, Experiment> = {
               fmt(predict(i, w, 0).p[target]),
               fmt(predict(i, m.nextWeight, 0).p[target]),
             ]),
-            highlight: 2,
+            highlight: comparison,
           },
         },
         {

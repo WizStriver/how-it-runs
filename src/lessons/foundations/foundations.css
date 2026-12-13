@@ -228,3 +228,9 @@
   text-align: end;
 }
 .fd-paper-path a { display: inline-block; margin: 6px 0 10px; font-size: .9rem; font-weight: 650; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+
+.fd-corpus li[aria-current='true'] {
+  border-color: var(--nn-teal);
+  box-shadow: inset 3px 0 var(--nn-teal);
+  background: var(--selected);
+}

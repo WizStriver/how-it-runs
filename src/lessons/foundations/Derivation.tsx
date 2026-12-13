@@ -13,11 +13,15 @@ interface Props {
   params: number[]
   step: number
   position: number
+  active?: number
+  inspect: (index: number) => void
+  selectWord: (index: number) => void
   pause: () => void
 }
 
-export function Derivation({ slug, params, step, position, pause }: Props) {
+export function Derivation({ slug, params, step, position, active, inspect, selectWord, pause }: Props) {
   const { t } = useLanguage()
+  const picked = { active: active ?? 0, onInspect: inspect }
   if (slug === 'examples') {
     const [noun, extra] = params
     const { samples, counts } = examples(noun, extra)
@@ -27,7 +31,7 @@ export function Derivation({ slug, params, step, position, pause }: Props) {
       if (!N) return <Operations label={prefix + ' · ' + t('No matching cards', '没有匹配的句子')}
         steps={[op('', 'naps 0 + runs 0', t('0 cards, no fraction', '共 0 张，不能算比例'))]} />
       return <Operations label={t('Count the cards in order', '按顺序翻开句子计票')}
-        onInspect={pause}
+        {...picked}
         steps={samples.map((word, i) => {
           const naps = samples.slice(0, i + 1).filter(w => w === endings[0]).length
           return op(String(i + 1), `${prefix} ${word} · ${word} +1`,
@@ -41,7 +45,7 @@ export function Derivation({ slug, params, step, position, pause }: Props) {
     const add = Number(step === 3)
     const total = N + 2 * add
     return <Operations label={add ? t('Give each ending one extra vote', '两种结尾各添一票') : t('Use the same total for both endings', '两种结尾共用同一个总票数')}
-      onInspect={pause}
+      {...picked}
       steps={counts.map((count, i) => op(endings[i],
         add ? `(${count} + 1) ÷ (${N} + 1 + 1)` : `${count} ÷ (${counts.join(' + ')})`,
         total ? `${count + add}/${total} ≈ ${n(100 * (count + add) / total, 2)}%` : t('Cannot divide by 0', '不能除以 0')))}
@@ -55,13 +59,13 @@ export function Derivation({ slug, params, step, position, pause }: Props) {
     const [a, b] = params
     const x = embeddings[a], y = embeddings[b]
     if (step < 2) return <Operations label={t('The ID picks a row. We filled the numbers in by hand.', '编号只用来选行，行里的数是事先手填的。')}
-      key={a} initial={a} onInspect={pause}
+      active={a} onInspect={selectWord}
       steps={nouns.map((word, i) => op(word, `${word} → ID ${i}`, vec(embeddings[i])))} />
     if (step === 2) return <Operations label={t('Add one product at a time', '从 0 开始，每次加上一项乘积')}
       steps={runningDot(['x₁', 'x₂'], x, y)} onInspect={pause} />
     return <Operations label={t('Compare each row with ', '逐行比较同一个词 ') + nouns[b]}
       steps={embeddings.map((row, i) => op(nouns[i], row.map((v, j) => times(v, y[j])).join(' + '),
-        n(sum(row.map((v, j) => v * y[j])))))} initial={a} key={a} onInspect={pause} />
+        n(sum(row.map((v, j) => v * y[j])))))} active={a} onInspect={selectWord} />
   }
   if (slug === 'network') {
     const [word, w, b] = params
@@ -76,7 +80,7 @@ export function Derivation({ slug, params, step, position, pause }: Props) {
       endings.map((word, i) => op(word, `exp(${n(m.scores[i])}) ≈ ${n(m.mass[i])}`,
         `${n(m.mass[i])} ÷ ${n(sum(m.mass))} ≈ ${n(100 * m.p[i], 2)}%`)),
     ]
-    return <Operations onInspect={pause} steps={operations[step]} label={step === 3 ? t('exp(x) means 2.718… raised to x. Add both values for the vote total.', 'exp(x) 是 2.718… 的 x 次方。两项相加是总票数。') : title} />
+    return <Operations {...picked} steps={operations[step]} label={step === 3 ? t('exp(x) means 2.718… raised to x. Add both values for the vote total.', 'exp(x) 是 2.718… 的 x 次方。两项相加是总票数。') : title} />
   }
   if (slug === 'learning') {
     const [target, w, rate] = params
@@ -118,7 +122,8 @@ export function Derivation({ slug, params, step, position, pause }: Props) {
       t('Compare each word before and after (′) updating w', '同一词对照更新前后，′ 表示新权重'),
       t('Start over with the old w and move the row instead', '回到旧的 w，单独改动词表行'),
     ]
-    return <Operations label={labels[step]} steps={operations[step]} onInspect={pause} />
+    return <Operations label={labels[step]} steps={operations[step]}
+      active={active ?? (step === 0 ? target : step === 5 ? 4 : 0)} onInspect={inspect} />
   }
   if (slug === 'recurrent') {
     const [sentence, carry, delta] = params
@@ -146,7 +151,7 @@ export function Derivation({ slug, params, step, position, pause }: Props) {
     const x = RECURRENT_VOCAB[words[i - 1]], old = run.states[i - 1]
     return <Operations label={`${wh} · ${words[i - 1]} ${vec(x)} · h${i - 1} = ${vec(old)}`}
       steps={[0, 1].map(j => op('h' + i + '[' + j + ']', `${x[j]} + ${times(carry, old[j])}${j === 0 ? ' + ' + times(0.15, old[1]) : ''}`,
-        `tanh(${n(run.sums[i - 1][j])}) ≈ ${n(run.states[i][j])}`))} onInspect={pause} />
+        `tanh(${n(run.sums[i - 1][j])}) ≈ ${n(run.states[i][j])}`))} {...(step === 2 ? picked : { onInspect: pause })} />
   }
   if (slug === 'translation') {
     const [src, mode, carry] = params
@@ -181,7 +186,7 @@ export function Derivation({ slug, params, step, position, pause }: Props) {
     }
     if (step === 2) return <Operations label={t('Compare the same turn with two different inputs', '对照同一步的两种输入')}
       steps={trace.steps.map(s => op(String(s.step), `${s.fedTeacher} → ${s.predTeacher}`, `${s.fedFree} → ${s.predFree}`))}
-      onInspect={pause} />
+      active={active ?? 1} onInspect={inspect} />
     return <Operations label={t('Nudge the first word by 0.0001, then compare the last note', '首词改动 0.0001，再比较末尾笔记')}
       steps={trace.retentionByLength.map(({ base, nudged, length, firstWordRetention }) =>
         op(String(length), `(${n(nudged, 9)} − (${n(base, 9)})) ÷ 0.0001`, n(firstWordRetention, 6)))}
@@ -201,21 +206,21 @@ export function Derivation({ slug, params, step, position, pause }: Props) {
           const products = x.map((num, j) => times(weights[j], num))
           return op(word + (k + 1), products.join(' + ') + ' + (' + ALIGNMENT_BA[k] + ')', `tanh(${n(v)}) ≈ ${n(Math.tanh(v))}`)
         }), op(word + ' Σ', `${g} × (${terms.map(x => n(Math.tanh(x))).join(' + ')})`, n(cur.scores[i]))]
-      })} onInspect={pause} />
+      })} {...picked} />
     if (step === 1) {
       const tickets = cur.scores.map(Math.exp)
       return <Operations label={t('Convert each score into votes. Add all three for the denominator.', '把每个得分换成票数。三项相加是分母。')}
         steps={words.map((word, i) => op(word, `exp(${n(cur.scores[i])}) ≈ ${n(tickets[i])}`,
-          `${n(tickets[i])} ÷ ${n(sum(tickets))} ≈ ${n(100 * cur.weights[i], 2)}%`))} onInspect={pause} />
+          `${n(tickets[i])} ÷ ${n(sum(tickets))} ≈ ${n(100 * cur.weights[i], 2)}%`))} {...picked} />
     }
     if (step === 2) return <Operations label={t('Keep the shares. Switch the column you read.', '份额保持不变，换列取数。')}
       steps={[0, 1].map(j => op('c[' + j + ']', cur.weights.map((w, i) => times(w, trace.annotations[i][j])).join(' + '), n(cur.readout[j])))}
-      onInspect={pause} />
+      {...picked} />
     return <Operations label={t('Read the largest share in each row', '逐行找出最大份额')}
       steps={trace.steps.map(s => {
         const peak = Math.max(...s.weights)
         return op(s.targetWord, vec(s.weights), words.filter((_, i) => s.weights[i] === peak).join(' / ') + ' · ' + n(100 * peak, 1) + '%')
-      })} initial={target} key={target} onInspect={pause} />
+      })} active={target} onInspect={selectWord} />
   }
   return null
 }

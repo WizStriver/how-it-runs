@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useLanguage } from '../../i18n/Language'
+import { n } from '../foundations/Operations'
 import { forward } from './model'
 
 export type Run = ReturnType<typeof forward>
@@ -10,28 +11,35 @@ export interface SceneProps {
   row: number
   head: number
   keyIndex: number
+  inspected: number
 }
 export function num(n: number, digits = 2) {
   const rounded = Number(n.toFixed(digits))
   return String(Object.is(rounded, -0) ? 0 : rounded)
 }
-export const pct = (n: number) => num(n * 100, 1) + '%'
+export const pct = (value: number) => n(value * 100, 2) + '%'
 
 export function Vector({
   label,
   values,
   accent = false,
+  activeCoordinate,
+  digits = 2,
 }: {
   label: string
   values: readonly number[]
   accent?: boolean
+  activeCoordinate?: number | readonly number[]
+  digits?: number
 }) {
   return (
     <div className={'tf-vector' + (accent ? ' accent' : '')}>
       <span>{label}</span>
       <div className="tf-coordinates">
         {values.map((value, i) => (
-          <b key={i}>{num(value)}</b>
+          <b key={i} aria-current={(Array.isArray(activeCoordinate) ? activeCoordinate.includes(i) : i === activeCoordinate) ? 'true' : undefined}>
+            {num(value, digits)}
+          </b>
         ))}
       </div>
     </div>
@@ -86,6 +94,7 @@ export function Bars({
       {values.map((v, i) => (
         <div
           className={'tf-bar-row' + (highlight === i ? ' marked' : '')}
+          aria-current={highlight === i ? 'true' : undefined}
           key={i}
         >
           <b>{labels[i]}</b>
@@ -102,7 +111,7 @@ export function Bars({
               }}
             />
           </div>
-          <code>{probabilities ? pct(v) : num(v)}</code>
+          <code>{probabilities ? pct(v) : n(v)}</code>
         </div>
       ))}
     </div>

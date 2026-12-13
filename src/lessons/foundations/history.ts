@@ -471,7 +471,8 @@ const alignmentControls: Knob[] = [
 export const historyLessons: Record<string, Experiment> = {
   recurrent: {
     controls: recurrentControls,
-    frames(parameters: number[], t: Translate): Frame[] {
+    frames(parameters: number[], t: Translate, inspected: Record<number, number> = {}): Frame[] {
+      const axis = inspected[2] ?? 0
       const sentIdx = readOptionIndex(parameters, 0, recurrentControls[0])
       const carry = readParam(parameters, 1, recurrentControls[1])
       const deltaX1 = readParam(parameters, 2, recurrentControls[2])
@@ -548,10 +549,10 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('Use one recipe at every word', '读每个词都用同一张配方'),
           body: t(
-            `Use the same recipe for every new word. Keep ${n(carry,1)} times the first number on the old note, add 0.15 times the second, then add the new word’s first number. Squeeze the sum with tanh. The same multipliers are reused at all ${T} steps. That reuse is the recurrent part.`,
-            `每读一个词都用同一张配方。把旧笔记的第一个数乘 ${n(carry,1)}，加上第二个数的 0.15 倍，再加新词的第一个数。用 tanh 把总和压一下。读完 ${T} 个词，这张配方用了 ${T} 次，这就是这里的循环。`,
+            `Use the same recipe for every new word. Start with the new word’s number and add ${n(carry,1)} times the matching number on the old note. Only the first sum takes one extra term, 0.15 times the old second number. Squeeze the sum with tanh. The same multipliers are reused at all ${T} steps. That reuse is the recurrent part.`,
+            `每读一个词都用同一张配方。新词的每个数都加上旧笔记对应项的 ${n(carry,1)} 倍。只有第一个和要额外加上旧笔记第二项的 0.15 倍。用 tanh 把总和压一下。读完 ${T} 个词，这张配方用了 ${T} 次，这就是这里的循环。`,
           ),
-          formula: `h_${T}[0] ≈ tanh(${finalWord[0]} + ${n(carry,1)} × (${n(previous[0])}) + 0.15 × (${n(previous[1])})) ≈ ${n(curTrace.states[T][0])}`,
+          formula: `h_${T}[${axis}] ≈ tanh(${finalWord[axis]} + ${n(carry,1)} × (${n(previous[axis])})${axis ? "" : ` + 0.15 × (${n(previous[1])})`}) ≈ ${n(curTrace.states[T][axis])}`,
           trail: stateTrail,
           figure: {
             kind: 'network',
@@ -615,7 +616,8 @@ export const historyLessons: Record<string, Experiment> = {
 
   translation: {
     controls: translationControls,
-    frames(parameters: number[], t: Translate): Frame[] {
+    frames(parameters: number[], t: Translate, inspected: Record<number, number> = {}): Frame[] {
+      const turn = inspected[2] ?? 1
       const srcIdx = readOptionIndex(parameters, 0, translationControls[0])
       const modeIdx = readOptionIndex(parameters, 1, translationControls[1])
       const carry = readParam(parameters, 2, translationControls[2])
@@ -712,8 +714,8 @@ export const historyLessons: Record<string, Experiment> = {
                 `在当前 “${tr.source.join(' ')}” 与 r = ${n(carry, 2)} 下，第 1 步猜中了 “${tr.steps[0].predFree}”，因此训练期“教学强制”与自主推断在三步观察窗内完全一致（${freeSeq}）。试试在 “big red cat” 上调低 r 或切到 4 词句，观察首步出错后如何滚雪球。`,
               ),
           formula: t(
-            `Step 3 output: Teacher=${tr.steps[2].predTeacher}   vs   Free inference=${tr.steps[2].predFree}`,
-            `第 3 步生成结果：教学强制=${tr.steps[2].predTeacher}   对比   自主推断=${tr.steps[2].predFree}`,
+            `Step ${turn + 1} · Teacher → ${tr.steps[turn].predTeacher}   Free inference → ${tr.steps[turn].predFree}`,
+            `第 ${turn + 1} 步 · 教学强制 → ${tr.steps[turn].predTeacher}   自主推断 → ${tr.steps[turn].predFree}`,
           ),
           figure: {
             kind: 'table',
@@ -729,7 +731,7 @@ export const historyLessons: Record<string, Experiment> = {
               `${st.fedTeacher} → ${st.predTeacher}`,
               `${st.fedFree} → ${st.predFree}`,
             ]),
-            highlight: 1,
+            highlight: turn,
           },
         },
         {
@@ -763,7 +765,9 @@ export const historyLessons: Record<string, Experiment> = {
 
   alignment: {
     controls: alignmentControls,
-    frames(parameters: number[], t: Translate): Frame[] {
+    frames(parameters: number[], t: Translate, inspected: Record<number, number> = {}): Frame[] {
+      const source = inspected[1] ?? 0
+      const axis = inspected[2] ?? 0
       const stepIdx = readOptionIndex(parameters, 0, alignmentControls[0])
       const sharpness = readParam(parameters, 1, alignmentControls[1])
       const modStrength = readParam(parameters, 2, alignmentControls[2])
@@ -813,7 +817,7 @@ export const historyLessons: Record<string, Experiment> = {
               n(cur.scores[i], 3),
               `${n(cur.weights[i] * 100, 1)}%`,
             ]),
-            highlight: bestSrcIdx,
+            highlight: Math.floor((inspected[0] ?? 0) / (ALIGNMENT_WA.length + 1)),
           },
         },
         {
@@ -822,7 +826,7 @@ export const historyLessons: Record<string, Experiment> = {
             `Give each score a positive amount with exp, then divide by the total. This splits 100% among all three notes. For “${cur.targetWord}”, the largest share goes to “${ALIGNMENT_SOURCE_TOKENS[bestSrcIdx]}”. Try another writing step and check who gets the largest share now.`,
             `把每个分数用指数函数 exp 变成正数，再各自除以总和，这就把 100% 分给了三张笔记。写 ${cur.targetWord} 时，${ALIGNMENT_SOURCE_TOKENS[bestSrcIdx]} 分到最多。换到下一步，再看看谁分得最多。`,
           ),
-          formula: `α(${ALIGNMENT_SOURCE_TOKENS[bestSrcIdx]}) ≈ ${n(amounts[bestSrcIdx], 4)} ÷ ${n(total, 4)} ≈ ${n(cur.weights[bestSrcIdx] * 100, 1)}%`,
+          formula: `α(${ALIGNMENT_SOURCE_TOKENS[source]}) ≈ ${n(amounts[source], 4)} ÷ ${n(total, 4)} ≈ ${n(cur.weights[source] * 100, 2)}%`,
           trail: weightTrail,
           figure: {
             kind: 'bars',
@@ -840,7 +844,7 @@ export const historyLessons: Record<string, Experiment> = {
             `Take each note in proportion to its share. Multiply each first coordinate by its share and add, then repeat for the second coordinate. You get two numbers for this writing step. Changing the step changes the mixture.`,
             `每张笔记有多少份额，就从它的两个数里各取多少。把三个词的第一个数乘上各自的份额，再相加。对第二个数也这样做。换一个写作步骤，看看重新混合的结果。`,
           ),
-          formula: `c_${cur.outputStep}[0] ≈ ${cur.weights.map((w, i) => `(${n(w, 4)} × ${n(full.annotations[i][0], 3)})`).join(' + ')} ≈ ${n(cur.readout[0], 3)}`,
+          formula: `c_${cur.outputStep}[${axis}] ≈ ${cur.weights.map((w, i) => `(${n(w, 4)} × ${n(full.annotations[i][axis], 3)})`).join(' + ')} ≈ ${n(cur.readout[axis], 4)}`,
           trail: [
             ...weightTrail,
             { label: `c_${cur.outputStep}`, value: `[${n(cur.readout[0], 3)}, ${n(cur.readout[1], 3)}]` },
