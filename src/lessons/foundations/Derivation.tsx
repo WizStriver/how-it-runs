@@ -173,16 +173,29 @@ export function Derivation({ slug, params, step, position, active, inspect, sele
       const names = SEQ2SEQ_TARGET_CANDIDATES
       const scoreTerms = second.scoreTerms.map(terms => terms.map(([w, x]) => times(w, x)))
       const shares = shareSteps(names, second.logits)
-      return <Operations label={`c = ${vec(c)} · ${previous} = ${vec(second.previousWord)} · ${t('Score, then share votes', '先算分，再按票数分配')}`}
-        steps={[
-          op('s₁', `tanh(0.45 × ${vec(c)} + 0.75 × [0,0] + 0.65 × ${vec(c)})`, vec(first.nextState)),
-          op('s₂', `tanh(0.45 × ${vec(first.nextState)} + 0.75 × ${vec(second.previousWord)} + 0.65 × ${vec(c)})`, vec(second.nextState)),
-          op(t('All scores', '原始分'), vec(second.logits), 'max = ' + n(Math.max(...second.logits))),
-          ...names.flatMap((word, i) => [
-            op(word, scoreTerms[i].join(' + '), n(second.logits[i])),
-            { ...shares[i], label: word + ' %' },
-          ])
-        ]} onInspect={pause} />
+      const pick = active ?? 0
+      const label = pick === 0
+        ? t(`Start with s₀ = c and <start> = ${vec(first.previousWord)}.`, `第一步用 s₀ = c，输入起始符 <start> = ${vec(first.previousWord)}。`)
+        : t(`Turn 2 reads ${previous} = ${vec(second.previousWord)} from ${mode ? 'the first guess' : 'the reference'}.`,
+          `第二步读入${mode ? '第一次猜的词' : '参考词'} ${previous} = ${vec(second.previousWord)}。`)
+      return <div className="fd-decoder">
+        <Operations label={t('Final note ', '原句最后的笔记 ') + `c = h_${trace.source.length} ≈ ${vec(c)} · ${label}`}
+          steps={[
+            op('s₁', `tanh(0.45 × ${vec(c)} + 0.75 × ${vec(first.previousWord)} + 0.65 × ${vec(c)})`, vec(first.nextState)),
+            op('s₂', `tanh(0.45 × ${vec(first.nextState)} + 0.75 × ${vec(second.previousWord)} + 0.65 × ${vec(c)})`, vec(second.nextState)),
+            op(t('All scores', '原始分'), vec(second.logits), 'max = ' + n(Math.max(...second.logits))),
+            ...names.flatMap((word, i) => [
+              op(word, scoreTerms[i].join(' + '), n(second.logits[i])),
+              { ...shares[i], label: word + ' %' },
+            ])
+          ]} {...picked} />
+        <small>{pick < 2
+          ? t('The fixed multipliers 0.45, 0.75 and 0.65 apply to the old memory, the input word and c, one coordinate at a time.',
+            '依次给旧记忆、输入词、笔记 c 乘上预设的 0.45、0.75 和 0.65。两列各自相加，再分别用 tanh 压缩。')
+          : t(`Dot product for each word. In order, take both numbers of c, both of s₂, both of ${previous}, then 1. Multiply by that word’s fixed weights and add. A zero skips a number. The last weight adds a fixed offset.`,
+            `每个词都按这个顺序算点积。依次取 c 的两个数、s₂ 的两个数、${previous} 的两个数，最后添 1。逐项乘这个词的预设权重再相加。权重为 0 就跳过该项，最后一项加上固定偏置。`)}
+        </small>
+      </div>
     }
     if (step === 2) return <Operations label={t('Compare the same turn with two different inputs', '对照同一步的两种输入')}
       steps={trace.steps.map(s => op(String(s.step), `${s.fedTeacher} → ${s.predTeacher}`, `${s.fedFree} → ${s.predFree}`))}

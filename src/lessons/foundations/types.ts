@@ -14,7 +14,7 @@ export interface Frame extends BaseFrame {
 }
 export interface Experiment {
   controls: Knob[]
-  frames: (parameters: number[], t: Translate, inspected?: Record<number, number>) => Frame[]
+  frames: (parameters: number[], t: Translate, inspected?: Record<number, number>, position?: number) => Frame[]
   challenge: Pair
   answer: Pair
 }
