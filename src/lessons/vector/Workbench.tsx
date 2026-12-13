@@ -13,6 +13,7 @@ import { Icon } from '../../ui/Icon'
 import { chapters, countTerms, fmt, pair } from './scene'
 import type { Experiment, Phase, Scene } from './scene'
 import type { LessonInfo } from '../registry'
+import { Measure, MissedCups, Shortlist, type Leg } from './Measure'
 import { Space } from './Space'
 import { tokenize, vocabularyFor } from './lessonData'
 import './workbench.css'
@@ -40,16 +41,17 @@ function RankList({ rank, run }: { rank: Scene['best']; run: Experiment }) {
     </ol>
   )
 }
-function Inspector({ frame, run, sample, choose }: {
+function Inspector({ frame, run, sample, choose, leg, select }: {
   frame: Scene
   run: Experiment
   sample?: Experiment['docs'][number]
+  leg: Leg
+  select: (leg: Leg) => void
   choose: (id: string) => void
 }) {
   const { t } = useLanguage()
   const flavors = sample && tokenize(sample.text)
   const active = run.docs.find((d) => d.id === frame.active)
-  const [qx, qy] = run.queryPoint
   const terms = countTerms(frame.terms ?? [])
   return (
     <div className="inspector-body" data-phase={frame.phase}>
@@ -128,16 +130,7 @@ function Inspector({ frame, run, sample, choose }: {
           <div className="data-row">
             {active.name} <code>{pair(active.point)}</code>
           </div>
-          <div className="formula">
-            <span>{t('Euclidean distance', '欧氏距离')}</span>
-            <code>
-              √(({fmt(qx)} − {fmt(active.point[0])})² + ({fmt(qy)} −{' '}
-              {fmt(active.point[1])})²)
-            </code>
-            <strong>
-              ≈ {fmt(Math.hypot(qx - active.point[0], qy - active.point[1]))}
-            </strong>
-          </div>
+          <Measure run={run} cup={active} leg={leg} select={select} />
         </>
       )}
       {(frame.phase === 'exact' || frame.phase === 'graph') && (
@@ -153,6 +146,7 @@ function Inspector({ frame, run, sample, choose }: {
               {t('Waiting for the first record', '等待比较第一条记录')}
             </p>
           )}
+          <Shortlist key={frame.title} run={run} frame={frame} />
           <div className="data-row">
             {t('Scored', '已算距离')}{' '}
             <strong>
@@ -180,6 +174,7 @@ function Inspector({ frame, run, sample, choose }: {
             {t('Exact top three', '精确搜索前三名')}
           </div>
           <RankList rank={run.exact} run={run} />
+          <MissedCups run={run} />
         </>
       )}
     </div>
@@ -198,6 +193,8 @@ export function Workbench({
   const first = (phase: Phase) => run.frames.findIndex((f) => f.phase === phase)
   const player = usePlayback(run.frames.length)
   const f = run.frames[player.index]
+  const [measure, setMeasure] = useState<{ frame: Scene; leg: Leg }>()
+  const leg = measure?.frame === f ? measure.leg : 'line'
   const [cup, chooseCup] = useState('B')
   const sample = player.index === 0 ? run.docs.find(d => d.id === cup) : undefined
   const ch = chapters.find((c) => c.id === f.phase)!
@@ -329,7 +326,7 @@ export function Workbench({
                     : t('Paused', '已暂停')}
               </span>
             </div>
-            <Space frame={f} run={run} sample={sample} />
+            <Space leg={leg} frame={f} run={run} sample={sample} />
             <div className="legend">
               <span>
                 <i className="dot-doc" />
@@ -415,7 +412,7 @@ export function Workbench({
               </button>
             </div>
             {tab === 'step' ? (
-              <Inspector frame={f} run={run} sample={sample} choose={chooseCup} />
+              <Inspector leg={leg} select={leg => setMeasure({ frame: f, leg })} frame={f} run={run} sample={sample} choose={chooseCup} />
             ) : (
               <div className="inspector-body parameters">
                 <h3>{t('Change the query', '改变这次查询')}</h3>
