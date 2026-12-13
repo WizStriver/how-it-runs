@@ -34,11 +34,14 @@ export const steps: readonly Pair[] = [
 function explainMix(query: Coordinates, inputs: readonly Coordinates[], row: Trace['cross'], t: Translate) {
   const terms = row.scores.map(score => Math.exp(score))
   const fraction = `${num(terms[0])} ÷ (${terms.map(num).join(' + ')}) ≈ ${pct(row.weights[0])}`
-  const firstPair = `(${num(query[0])} × ${num(inputs[0][0])} + ${num(query[1])} × ${num(inputs[0][1])}) ÷ √2 ≈ ${num(row.scores[0])}`
+  const matches = inputs.map(([a, b], i) =>
+    `(${num(query[0])} × ${num(a)} + ${num(query[1])} × ${num(b)}) ÷ √2 ≈ ${num(row.scores[i])}`)
   const mix = row.value.map((value, i) => `${inputs.map((v, j) => pct(row.weights[j]) + ' × ' + num(v[i])).join(' + ')} ≈ ${num(value)}`)
   return [
-    t(`Match the two slots, multiply and add. Divide by √2 because each row has two slots. The first match gives ${firstPair}. The second gives ${num(row.scores[1])}.`,
-      `把对应的数相乘再相加。每行有两格，所以按这个模型的规则除以 √2。第一行算出 ${firstPair}。第二行同理，得到 ${num(row.scores[1])}。`),
+    t(`Compare ${vec(query)} with each row. Multiply matching boxes and add. To keep the scores small, divide by the square root of the number of boxes, here √2.`,
+      `拿 ${vec(query)} 跟每行比较。对应格子相乘再相加。为免分数太大，按模型的规则除以格数的平方根，这里是 √2。`),
+    t(`First row gives ${matches[0]}. Second row gives ${matches[1]}.`,
+      `第一行算 ${matches[0]}。第二行算 ${matches[1]}。`),
     t(`Softmax makes each score positive by raising e (about 2.718) to that power. Divide the first result by the sum to find its share, ${fraction}. The rest goes to the second row.`,
       `把分数当作指数，算 e（约 2.718）的相应次方，得到两个正数。第一个数除以总数就是第一行的份额，${fraction}。剩下的归第二行。这叫 softmax。`),
     t(`Take that share of each row, one slot at a time. First slot, ${mix[0]}. Second slot, ${mix[1]}. Only the display rounds the numbers.`,
@@ -76,7 +79,11 @@ export function describe(run: Trace, t: Translate): Scene[] {
       title: t('Let each English word read both words', '让每个英文词都读一遍源句'),
       detail: t(`The part that reads English, the encoder, makes a new row for each word. Follow the thicker line. Memory 1 takes ${encoderRow[0]} of “${color}” and ${encoderRow[1]} of “ink”. Even the row for ink now carries a little color.`,
         `负责读英文的部分叫编码器。它给每个词写一行新笔记，线越粗，取的份额越大。记忆 1 取 “${color}” 的 ${encoderRow[0]} 和 ink 的 ${encoderRow[1]}。再看第 2 行，连墨水也带上了颜色。`),
-      calculation: explainMix(run.inputs[0], run.inputs, first, t),
+      calculation: [
+        ...explainMix(run.inputs[0], run.inputs, first, t),
+        t(`For memory 2 repeat this with the “ink” row ${vec(run.inputs[1])}. Its two scores are ${second.scores.map(num).join(' and ')}. Taking ${pct(second.weights[0])} of “${color}” and ${pct(second.weights[1])} of “ink” gives ${vec(second.value)}.`,
+          `算记忆 2 时，换用 ink 的 ${vec(run.inputs[1])} 去比较，两次得分为 ${second.scores.map(num).join(' 和 ')}。取 ${color} 的 ${pct(second.weights[0])} 和 ink 的 ${pct(second.weights[1])}，得到 ${vec(second.value)}。`),
+      ],
       left: t('Input coordinates', '输入坐标'), right: t('Encoder memory', '编码器记忆'),
       inputs: run.inputs.map((v, i) => coordinate(run.source[i], v)),
       outputs: run.encoded.map((row, i) => coordinate(memory + ' ' + (i + 1), row.value)),
@@ -87,7 +94,11 @@ export function describe(run: Trace, t: Translate): Scene[] {
       title: t('Hide the answer from the decoder', '把要猜的词挡在解码器外面'),
       detail: t('The part that writes French, the decoder, can see the start marker and “encre”. We hide the answer during practice so it cannot copy it. When translating for real, that word has yet to be written. Changing the English color leaves this step unchanged.',
         '负责写法语的部分叫解码器。它能看到开头标记和 encre。练习时要把答案遮住，免得它照抄。真正翻译时，下一个词还没写出来。此刻切换英文颜色，右边的数会保持原样。'),
-      calculation: explainMix(targetInputs[1], targetInputs, run.decoder, t),
+      calculation: [
+        t(`Here we assigned ${vec(targetInputs[0])} to the start marker and ${vec(targetInputs[1])} to “encre”. Both are fixed. Leave the future word out of the calculation entirely.`,
+          `我们给开头标记填了 ${vec(targetInputs[0])}，给 encre 填了 ${vec(targetInputs[1])}。两行固定不变。未来的词不参与计算。`),
+        ...explainMix(targetInputs[1], targetInputs, run.decoder, t),
+      ],
       left: t('Target positions', '目标词位置'), right: t('Decoder state', '解码器状态'),
       inputs: [
         { name: prefix[0], value: vec(targetInputs[0]) }, { name: prefix[1], value: vec(targetInputs[1]) },
