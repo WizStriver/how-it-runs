@@ -1,0 +1,27 @@
+.v-map, .v-words, .v-lists {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 6px;
+  background: #0e211d;
+  font-size: .94rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.v-map svg { width: min(100%, 240px); }
+.v-map figcaption, .v-lists > div, .v-words > div { display: grid; gap: 6px; }
+.v-map figcaption b { color: #ffd38d; }
+.v-map figcaption small { color: #b6cfc3; }
+.v-map figcaption span { color: #a1c5fc; }
+.v-lists { align-items: start; }
+.v-lists > div { flex: 1 1 120px; }
+.v-lists figcaption { flex-basis: 100%; text-align: center; color: #c5f589; }
+.v-words > div { text-align: center; }
+.v-map .v-highlight, .v-lists .v-highlight, .v-words .v-highlight { color: #c5f589; }
+@media (prefers-reduced-motion: no-preference) {
+  .v-pin { transition: transform .5s ease-out; }
+}
