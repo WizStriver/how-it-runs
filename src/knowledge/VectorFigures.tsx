@@ -179,6 +179,11 @@ export function TwoMaps({ choice, step }: Props) {
 
 function Lists({ run, reveal }: { run: ReturnType<typeof computeVecExactVsGraph | typeof computeVecAnnRecall>; reveal: boolean }) {
   const { t, locale } = useLanguage()
+  const [picked, pick] = useState('')
+  const ids = new Set(run.exactTop3.map(c => c.id))
+  if (reveal) run.approxTop3.forEach(c => ids.add(c.id))
+  const active = ids.has(picked) ? picked : run.exactTop3[0].id
+  const doc = run.docs.find(d => d.id === active)!
   return <figure className="v-lists">
     {[run.exactTop3, run.approxTop3].map((list, i) => (
       <div key={i}>
@@ -191,6 +196,17 @@ function Lists({ run, reveal }: { run: ReturnType<typeof computeVecExactVsGraph 
         })}
       </div>
     ))}
+    <div className="v-proof">
+      <div className="v-choices">
+        {t('Check a distance', '选一杯核对距离')}
+        {[...ids].map(id => <button type="button" key={id}
+          aria-pressed={id === active} onClick={() => pick(id)}>{id}</button>)}
+      </div>
+      <div key={active} aria-live="polite">
+        <code>Q {pair(run.query)} → {active} {pair(doc.point)}</code>
+        <code>{gap(run.query, doc.point)}</code>
+      </div>
+    </div>
     {reveal && <div className="v-visits">
       <b>{t('Order measured · each cup costs one check', '按量过的先后排列 · 每杯用掉一次预算')}</b>
       <ol key={run.visits.join('')}>

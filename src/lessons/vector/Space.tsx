@@ -49,6 +49,12 @@ export function Space({ run, frame, sample, leg }: { leg: Leg; run: Experiment; 
     return { x: x - 5, y: y - 5, w: 10, h: 10 }
   })
   if (showQuery) bounds.push({ x: q[0] - 9, y: q[1] - 9, w: 18, h: 18 })
+  // Reserve tick labels before searching for a free spot for a point name.
+  for (const tick of [0, 2, 4, 6, 8, 10]) {
+    const [x, y] = xy([tick, tick])
+    if (tick) bounds.push({ x: x0 - 23, y: y - 10, w: 20, h: 18 })
+    bounds.push({ x: x - 9, y: y0 + 5, w: 18, h: 16 })
+  }
   const labels: {
     x: number
     y: number

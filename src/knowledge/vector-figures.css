@@ -25,7 +25,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .v-pin { transition: transform .5s ease-out; }
 }
-.v-words figcaption, .v-lists .v-visits { flex: 1 0 100%; text-align: left; }
+.v-words figcaption, .v-lists .v-visits, .v-lists .v-proof { flex: 1 0 100%; text-align: left; }
 .v-words figcaption code, .v-proof code { display: block; }
 .v-skipped strong, .v-skipped code { text-decoration: line-through; opacity: .74; }
 .v-proof {

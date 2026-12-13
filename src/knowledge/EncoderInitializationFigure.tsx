@@ -173,6 +173,11 @@ export function EncoderInitializationFigure({
             y
           </text>
           {pins.map((pin) => {
+            // Put the lower label below its point when two starting words are close.
+            const crowded = pins.some(other =>
+              other.point[1] > pin.point[1] &&
+              py(pin.point[1]) - py(other.point[1]) < 14 &&
+              Math.abs(px(other.point[0]) - px(pin.point[0])) < 40)
             const arrow = pin.old ? movement(pin.old, pin.point) : ''
             return (
               <g key={pin.mark}>
@@ -205,7 +210,7 @@ export function EncoderInitializationFigure({
                   )}
                   <text
                     x={pin.point[0] > 0.65 ? -8 : 8}
-                    y={pin.old && pin.mark === 'rich' ? 13 : -5}
+                    y={crowded || (pin.old && pin.mark === 'rich') ? 14 : -5}
                     textAnchor={pin.point[0] > 0.65 ? 'end' : 'start'}
                   >
                     {pin.mark}

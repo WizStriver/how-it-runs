@@ -15,7 +15,7 @@ import type { Experiment, Phase, Scene } from './scene'
 import type { LessonInfo } from '../registry'
 import { Measure, MissedCups, Shortlist, type Leg } from './Measure'
 import { Space } from './Space'
-import { tokenize, vocabularyFor } from './lessonData'
+import { queriesFor, tokenize, vocabularyFor } from './lessonData'
 import './workbench.css'
 
 export interface Parameters {
@@ -49,7 +49,8 @@ function Inspector({ frame, run, sample, choose, leg, select }: {
   select: (leg: Leg) => void
   choose: (id: string) => void
 }) {
-  const { t } = useLanguage()
+  const { t, locale } = useLanguage()
+  const custom = !queriesFor(locale).includes(run.query)
   const flavors = sample && tokenize(sample.text)
   const active = run.docs.find((d) => d.id === frame.active)
   const terms = countTerms(frame.terms ?? [])
@@ -59,8 +60,11 @@ function Inspector({ frame, run, sample, choose, leg, select }: {
       <p className="frame-detail" data-step-cue>{frame.detail}</p>
       {frame.phase === 'encode' && (
         <>
-          <div className="small-label">{t('Input text', '输入文本')}</div>
+          <div className="small-label">{custom ? t('Your original text', '你输入的原文') : t('Input text', '输入文本')}</div>
           <div className="input-quote">“{run.query}”</div>
+          {custom && <p className="frontier">
+            {t('Recognized terms', '识别到的词')} · {run.terms.map(term => term.word).join(t(', ', '、'))}
+          </p>}
           {sample && flavors ? (
             <div className="cup-example">
               <label>{t('How did this cup get its dot?', '这杯咖啡的点是怎么标的？')}

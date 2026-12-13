@@ -58,5 +58,6 @@ test('a different ruler and cup change both the ring and the measured value', as
   await expect(page.locator('.v-map circle[r="10"]')).toHaveAttribute('cx', '160')
   await page.locator('.language-switch').click()
   await expect(work).toContainText('只比较方向')
+  await expect(page.locator('.paper-readings dd').first()).toHaveText('余弦相似度 · 1')
   await expect(work.getByRole('button', { name: 'B', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
