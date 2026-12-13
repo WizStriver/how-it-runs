@@ -1,5 +1,6 @@
 // @Author: XieBaoBin
 
+import { ScoreWork, UpdateWork } from './EncoderWork'
 import { useId } from 'react'
 import { useLanguage } from '../i18n/Language'
 import { encoderVocabulary, type Point } from './encoder'
@@ -228,6 +229,8 @@ export function EncoderInitializationFigure({
           </b>
         </span>
       </div>
+      {step === 1 && <ScoreWork trace={trace} />}
+      {step === 2 && <UpdateWork trace={trace} />}
     </figure>
   )
 }

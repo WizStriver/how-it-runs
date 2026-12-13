@@ -131,6 +131,7 @@ export function computeVecVocab(choice: number) {
     enWords: enTerms.map((t) => t.word),
     zhWords: zhTerms.map((t) => t.word),
     point: exp.queryPoint,
+    nearestPoint: exp.docs.find(d => d.id === topBean.id)!.point,
     topBeanId: topBean.id,
     topBeanDist: topBean.distance,
   }
@@ -311,6 +312,7 @@ export function computeVecExactVsGraph(choice: number) {
     exactTop3: exp.exact,
     approxTop3: exp.approx,
     missed,
+    visits: stopScene.visited,
     nextEdge: stopScene.nextEdge,
   }
 }
@@ -338,6 +340,7 @@ export function computeVecAnnRecall(choice: number) {
     exactTop3: exp.exact,
     approxTop3: exp.approx,
     missed,
+    visits: stopScene.visited,
     nextEdge: stopScene.nextEdge,
   }
 }
@@ -754,6 +757,7 @@ const vecSameEncoderNode: ConceptNode = {
 
 const vecDocPoolingNode: ConceptNode = {
   id: 'vec-doc-pooling',
+  view: { figure: () => import('./VectorFigures').then(m => m.Pool) },
   title: p('How do several token vectors become one document vector?', '多个词元向量怎样汇成一个文档向量？'),
   section: 'Vector · §1d',
   intro: p(

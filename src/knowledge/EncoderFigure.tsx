@@ -1,3 +1,4 @@
+import { ScoreWork, UpdateWork } from './EncoderWork'
 import { useId } from 'react'
 import { useLanguage } from '../i18n/Language'
 import type { Explore } from './view'
@@ -149,8 +150,9 @@ function ScoreBars({ trace }: { trace: Trace }) {
 export function EncoderFigure({ choice, step, onExplore }: { choice: number; step: number; onExplore: Explore }) {
   const { t } = useLanguage()
   const trace = traceEncoder(choice)
-  const usingIndex = step >= 3,
-    current = step === 2 ? trace.after : trace.before
+  const usingIndex = step >= 3
+  const preview = step === 2 ? traceEncoder(2).after : trace.before
+  const current = preview
   const old = [trace.before.q, trace.before.p, trace.before.n]
   const records = [current.q, current.p, current.n]
   const roles = [t('Query', '查询'), t('Positive', '正例'), t('Negative', '负例')]
@@ -174,7 +176,7 @@ export function EncoderFigure({ choice, step, onExplore }: { choice: number; ste
         mark: ['Q', '+', '−'][i],
         label: roles[i],
         point: record.vector,
-        old: step === 2 && trace.queryVersion === 1 ? old[i].vector : undefined,
+        old: step === 2 ? old[i].vector : undefined,
       }))
   if (step === 0) {
     return <TokenCountFigure onCompare={() => onExplore(initializationQuestion.id, initializationQuestion.ask)}>
@@ -232,18 +234,18 @@ export function EncoderFigure({ choice, step, onExplore }: { choice: number; ste
       {step === 2 && (
         <div className="encoder-measure">
           <span>
-            {trace.queryVersion === 1
-              ? t('○ Start → ● after update', '○ 起点 → ● 更新后')
-              : t('Original positions · zero updates', '初始位置 · 零次更新')}
+            {t('Preview · ○ start → ● after one update', '预演 · ○ 起点 → ● 更新一步')}
           </span>
           <span>
             {t('Loss', '损失')}{' '}
             <b>
-              {display(trace.before.loss)} → {display(trace.after.loss)}
+              {display(trace.before.loss)} → {display(preview.loss)}
             </b>
           </span>
         </div>
       )}
+      {step === 1 && <ScoreWork trace={trace} />}
+      {step === 2 && <UpdateWork trace={trace} />}
     </figure>
   )
 }
