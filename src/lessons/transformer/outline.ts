@@ -73,7 +73,7 @@ export const transformerSeriesCount = outline.length + paperReadings.length
 export const transformerSeries = {
   id: 'transformer', name: courseName,
   description: {
-    en: 'Know vectors and weights? Follow a small language model one token at a time.',
-    'zh-CN': '了解向量和权重后，跟着一个小模型逐词计算。',
+    en: 'Can a translator remember a color until it needs it? Follow one word from the input to the answer.',
+    'zh-CN': '翻译时，怎样把颜色记到最后？跟着一个词，从输入走到答案。',
   },
 }

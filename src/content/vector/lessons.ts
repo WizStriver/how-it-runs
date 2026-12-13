@@ -5,6 +5,10 @@ export const order = 10
 export const lessons: RegisteredLesson[] = [
   {
     id: 'vector-search',
+    catalogHint: {
+      en: 'Find a coffee you like using a map and a ruler.',
+      'zh-CN': '用一张地图、一把尺子，找一杯合口味的咖啡。',
+    },
     copy: {
       en: {
         category: 'Databases',

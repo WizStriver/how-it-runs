@@ -32,7 +32,7 @@ function CatalogTopic({ topic, current, lessonLink }: {
   const heading = <>
     <span className="catalog-series-name">{topic.name[locale]}</span>
     <small>{count(topic.count)}</small>
-    {topic.description && <span className="catalog-series-description">{topic.description[locale]}</span>}
+    {topic.description && <span id={`catalog-description-${topic.id}`} className="catalog-series-description">{topic.description[locale]}</span>}
   </>
   const entries = topic.sections.map(({ section, lessons, startIndex }, sectionIndex) => {
     const links = <div className="catalog-lessons" key="lessons">
@@ -58,7 +58,9 @@ function CatalogTopic({ topic, current, lessonLink }: {
     </section>
   })
   return <details data-series={topic.id} className="catalog-series">
-    <summary className="catalog-topic-heading"><Icon name="chevron" size={16} />{heading}</summary>
+    <summary className="catalog-topic-heading"
+      aria-label={`${topic.name[locale]} ${count(topic.count)}`}
+      aria-describedby={topic.description ? `catalog-description-${topic.id}` : undefined}><Icon name="chevron" size={16} />{heading}</summary>
     {entries}
   </details>
 }

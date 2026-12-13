@@ -83,8 +83,8 @@ const cards = {
       '反向传播究竟省去了哪些重复计算？',
     ],
     intro: [
-      'To find out which of 100 dials matter, you could try them one by one. How much work can you save by tracing the answer backward once?',
-      '想知道 100 个旋钮各起多大作用，可以逐个拨动、重新算分。若从答案往回追一次，能省下多少次计算？',
+      'To find out which of 100 dials matter, nudge each one and measure how the score changes. This is called a finite difference. How much work can you save by tracing the answer backward once?',
+      '想知道 100 个旋钮各起多大作用，可以逐个拨动一点，看分数变化。这叫有限差分。若从答案往回追一次，能省下多少次计算？',
     ],
   },
   'ch3-cross-entropy-softmax': {

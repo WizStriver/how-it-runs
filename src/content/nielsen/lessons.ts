@@ -8,8 +8,8 @@ const nielsenSeries = {
   id: 'nielsen', name: bookName,
   collapsibleSections: true,
   description: {
-    en: 'Read Michael Nielsen’s book with experiments on training, gradients and convolution.',
-    'zh-CN': '配合 Michael Nielsen 原书，用实验理解训练、梯度和卷积。',
+    en: 'Teach a machine to read handwritten digits as you work through Michael Nielsen’s book.',
+    'zh-CN': '跟着 Michael Nielsen 的书，一步步教电脑认出手写数字。',
   },
 }
 

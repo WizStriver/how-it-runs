@@ -15,6 +15,7 @@ export interface CatalogSection {
 }
 
 export interface RegisteredLesson {
+  catalogHint?: Bilingual
   series?: CatalogSection & { description?: Bilingual; collapsibleSections?: boolean }
   section?: CatalogSection
   id: string
