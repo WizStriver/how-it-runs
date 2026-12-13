@@ -89,3 +89,19 @@ test('the displayed BLEU answers are computed for the supplied candidate and ref
     assert.equal(run.answers[run.correct][0], score.toFixed(1))
   }
 })
+
+test('each Table 3 comparison explains the selected setting in both languages', () => {
+  const node = experimentNodes.find(item => item.id === 'ablations')!
+  const clues = [
+    ['One head', '单头'], ['Each key', '每个键'], ['feed-forward', '前馈网络'],
+    ['dropout', '随机丢弃'], ['label smoothing', '标签平滑'], ['each position', '每个位置'],
+  ]
+  assert.equal(clues.length, node.options.length)
+  for (const [i, clue] of clues.entries()) {
+    const detail = node.run(i).frames[1].detail
+    for (const lang of [0, 1] as const) {
+      assert.ok(detail[lang].includes(clue[lang]), detail[lang])
+      if (i) assert.doesNotMatch(detail[lang], /one.head|单头/i)
+    }
+  }
+})

@@ -431,6 +431,20 @@ const ablations: PaperNode = {
       '平滑会改变目标概率分配。关闭平滑时 PPL 为 4.67、BLEU 为 25.3，基础行为 4.92、25.8。回到所选的'+['头数','键宽','前馈层','随机丢弃','平滑','位置编码'][i]+'比较，要分别解读这两个指标。'), () => 1)],
   run(i) {
     const settings = ['h: 8 → 1; dₖ,dᵥ: 64 → 512', 'dₖ: 64 → 16', 'dFF: 2048 → 4096', 'p: 0.1 → 0', 'ε: 0.1 → 0', 'sin/cos → Epos']
+    const change = [
+      pair('One head now does the work of eight. Its keys and values widen from 64 to 512 numbers each to keep the total width the same.',
+        '把八个头换成一个头。为让总宽度相同，单头的键和值都从 64 个数加宽到 512 个数。'),
+      pair('Each key uses 16 numbers instead of 64. This gives each head fewer numbers to compare when matching words.',
+        '每个键从 64 个数缩到 16 个数。每个头给两个词打匹配分时，能比较的数变少了。'),
+      pair('The middle of the feed-forward network expands from 2,048 to 4,096 numbers. It can hold twice as many intermediate results per word.',
+        '前馈网络的中间一层从 2,048 格扩到 4,096 格。处理每个词时，能暂存的中间结果翻倍。'),
+      pair('During training, dropout used to hide about one signal in ten. This version keeps them all.',
+        '原来训练时会随机遮住约十分之一的信号。关闭随机丢弃后，这些信号全都留下。'),
+      pair('Without label smoothing, the training target puts all its weight on the correct answer. PPL improves here even though BLEU falls.',
+        '关闭标签平滑后，训练目标把全部分量都给正确答案。这次困惑度降低了，BLEU 却也下降了。'),
+      pair('The model learns a row of numbers for each position. The original model calculates them with sine and cosine. PPL stays the same to two decimal places.',
+        '原来用正弦和余弦算出位置的表示，现在让模型学出每个位置对应的一行数。困惑度保留两位小数后相同。'),
+    ][i]
     const { bleu, ppl, delta } = variation(i)
     return {
       frames: [
@@ -438,8 +452,8 @@ const ablations: PaperNode = {
           '同一张成绩单上有两项。困惑度 PPL 越低，参考句里的小片段越容易猜。BLEU 越高，译文跟参考句的词组重合表现越好。有没有一项进步、另一项却退步的情况？'),
           row('Changed setting', '改变的设置',settings[i]),row('Base · PPL / BLEU','基础模型 · PPL / BLEU','4.92 / 25.8'),
           row('Variant · PPL / BLEU','变体 · PPL / BLEU',fixed(ppl,2)+' / '+fixed(bleu,1))),
-        frame(pair('Read the measured difference', '读取测得的差值'),pair(`The change is ${bleu.toFixed(1)} − 25.8 = ${delta.toFixed(1)} BLEU points. In the one-head experiment that head was widened to keep the total width comparable. These differences describe this test. A new training run could give a different gap.`,
-          `这里的分数变化是 ${bleu.toFixed(1)} − 25.8 = ${delta.toFixed(1)}。单头实验还加宽了这个头，让总宽度可比。这是本次实测的差距，换一轮训练可能会变。`),
+        frame(pair('Read the measured difference', '读取测得的差值'),pair(`The change is ${bleu.toFixed(1)} − 25.8 = ${delta.toFixed(1)} BLEU points. ${change[0]} These differences describe this test. A new training run could give a different gap.`,
+          `这里的分数变化是 ${bleu.toFixed(1)} − 25.8 = ${delta.toFixed(1)}。${change[1]}这是本次实测的差距，换一轮训练可能会变。`),
           row('Δ PPL', 'PPL 差值',fixed(ppl,2)+' − 4.92 = '+fixed(ppl-4.92,2)),row('Δ BLEU','BLEU 差值',fixed(bleu,1)+' − 25.8 = '+fixed(delta,1))),
       ],
       question: pair('Which direction did development BLEU move for the selected variant?', '选中变体的开发集 BLEU 朝哪个方向变化？'),
