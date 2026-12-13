@@ -2,6 +2,19 @@
 
 **English** · [简体中文](lesson-design.zh-CN.md) · [Contributor guide](../CONTRIBUTING.md)
 
+## ELI5 comes first
+
+Assume a curious reader who has never studied the subject. Give them a situation they can reason about before introducing a technical name. Keep the exact computation available so they can explain a second example on their own.
+
+1. **Start with a choice.** Two cups are equally fruity. You prefer a light roast. Which cup would you try? Give enough information for one defensible answer.
+2. **Make the clue visible.** The fruit scores tie. Roast decides. Point to both scores on the map, let the reader choose another cup and show the arithmetic that put it there. The explanation must match a control the reader can actually use.
+3. **Introduce the name after the action.** Draw a straight line, measure it, then name Euclidean distance. Mark the boundary of the analogy. A café can name its two axes. A trained text model usually has dimensions that are hard to name.
+4. **Ask for a new prediction.** Change one detail, let the reader try again and direct them back to the relevant step after a miss. Keep the opening optional so anyone can go straight to the experiment.
+
+Review both languages from a cold start. Cover the formulas and ask whether a newcomer can describe what moved, why it moved and what a different input would do. Then uncover the formulas and check every number. A successful build checks coverage. A fresh reader still needs to judge whether the question makes sense.
+
+## Choose what to animate
+
 Start with a moment a reader can predict. In vector search, pause just before the search spends its last distance calculation. Which document could still enter the top three? That question suggests a graph of reachable documents and a ranked result to check the prediction. A swirling field of points would leave the decision hidden.
 
 ## Follow a question down, then rebuild the answer

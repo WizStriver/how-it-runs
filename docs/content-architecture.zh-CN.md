@@ -11,7 +11,11 @@
 | 新学科或新课程 | 建立 `src/content/<主题>/pack.ts`；有目录条目时增加 `lessons.ts` | 自动发现、课程排序、归属索引和生产分包 |
 | 特殊交互或来源 | 在节点上声明可选的 `view.figure`、`view.controls`、`view.scene`、`sources` | 通用阅读器按需呈现自定义视图 |
 
-`lessons.ts` 导出数值型 `order` 和名为 `lessons` 的 `RegisteredLesson[]`。课程视图通过 `lazy(() => import(...))` 加载。相同顺序的包按目录名排序。只提供知识点的包仅需一个入口文件。移动知识点时，保留 ID 和公开路由即可保留链接。已有学习记录还依赖预设编号和帧号，调整课程内容时应保留其含义。[向量内容包](../src/content/vector/pack.ts) · [课程清单](../src/content/vector/lessons.ts) · [知识点模型](../src/knowledge/model.ts)
+`lessons.ts` 导出数值型 `order` 和名为 `lessons` 的 `RegisteredLesson[]`。课程视图通过 `lazy(() => import(...))` 加载。相同顺序的包按目录名排序。只提供知识点的包可以省去课程清单。移动知识点时，保留 ID 和公开路由即可保留链接。已有学习记录还依赖预设编号和帧号，调整课程内容时应保留其含义。[向量内容包](../src/content/vector/pack.ts) · [课程清单](../src/content/vector/lessons.ts) · [知识点模型](../src/knowledge/model.ts)
+
+双语开场题写在内容包的 [firstLook.ts](../src/content/vector/firstLook.ts)。按课程 ID 导出 `lessonLooks`，按知识点 ID 导出 `firstLooks`，没有对应内容的集合可以省略。课程在实验控件之前渲染 `<FirstGuess item={lessonLooks[lesson.id]} />`。知识点通过 `nodes = withFirstLooks(rawNodes, firstLooks)` 接入，独立访问和沿依赖追问都能看到同一道题。论文入口直接复用第一个主题的题目。
+
+每道 [FirstLook](../src/knowledge/firstLook.ts) 包含双语题干 `prompt`、两个双语选项 `choices`、从零开始的正确选项下标 `correct` 和双语原因 `why`。[覆盖测试](../src/knowledge/firstLook.test.ts) 自动发现每个包，核对题目和实际加载结果。验算所需的线索如果在中间一帧，可以用 `reviewFrame(choice)` 指向这一帧。自定义动画用 `view.steps` 提供自己的步骤名称。
 
 所有一级主题都可以展开和收起，只有一篇实验的主题也一样。打开目录时会自动展开当前实验所在的主题。没有设置 `series` 的实验使用双语 `topic` 作为目录标题。多篇实验归入同一主题时，共用 `series.id` 和双语名称。系列内需要再分组时，填写含稳定 ID 与双语名称的 `section`。书籍目录可以设置 `series.collapsibleSections` 让读者按章展开。目录自动统计篇数，组内沿用注册顺序。[Nielsen 课程清单](../src/content/nielsen/lessons.ts)
 

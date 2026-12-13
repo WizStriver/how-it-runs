@@ -10,6 +10,8 @@ A contribution can be a clearer sentence on a confusing frame, a counterexample 
 - **You have a lesson in mind.** Give the question, a small input, and one decision the reader should be able to predict. A lesson on attention, for example, could let the reader change a mask and observe which tokens can influence the output. [Propose a lesson](https://github.com/WizStriver/how-it-runs/issues/new?template=lesson.yml)
 - **You already have a focused fix.** Open a pull request directly. Check existing work to avoid duplicating it. [Open issues](https://github.com/WizStriver/how-it-runs/issues)
 
+Start every lesson and prerequisite with an [ELI5 prediction](docs/lesson-design.md#eli5-comes-first) in both languages. Show the everyday clue before the technical term. Check both choices and the actual experiment on a narrow screen.
+
 For a new lesson, map each unfamiliar operation to a concrete prerequisite question. Declare its edge, show the runnable prerequisite and use the original inputs for the return check. Include one non-default round trip in your pull request. [Lesson design standard](docs/lesson-design.md#follow-a-question-down-then-rebuild-the-answer) · [Coverage inventory](docs/knowledge-audit.md)
 
 ## Set up your fork

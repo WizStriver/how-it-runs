@@ -10,6 +10,8 @@
 - **提出一篇新实验。** 给出学习问题、一组小输入，以及读者应当能预测的一个决策。例如，讲注意力机制时，可以让读者改变掩码，观察哪些 token 还能影响输出。[提议新实验](https://github.com/WizStriver/how-it-runs/issues/new?template=lesson.yml)
 - **提交已有的小修复。** 可以直接发起拉取请求。先看已有议题，避免重复开发。[查看议题](https://github.com/WizStriver/how-it-runs/issues)
 
+每篇课程和每个基础实验都要配一组中英文的 [ELI5 开场题](docs/lesson-design.zh-CN.md#eli5-是前提)。先给日常线索，再引出术语。在手机窄屏上分别选择两种答案，核对反馈和实际实验是否一致。
+
 新增实验时，把每个陌生操作写成一个可追问的问题，登记依赖边，提供可运行的基础实验，并用原输入生成回程验算。在拉取请求中附上一组非默认输入的往返记录。[实验设计规范](docs/lesson-design.zh-CN.md#向下寻找依赖向上重建理解) · [课程覆盖索引](docs/knowledge-audit.zh-CN.md)
 
 ## 准备开发环境
