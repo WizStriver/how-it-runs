@@ -19,7 +19,7 @@ export function usePlayback(length: number, initial = 0, position?: { index: num
       setPlaying(false)
       return
     }
-    const timer = window.setTimeout(() => setIndex(index + 1), 6000 / speed)
+    const timer = window.setTimeout(() => setIndex(index + 1), 4000 / speed)
     return () => window.clearTimeout(timer)
   }, [playing, index, speed, length, suspended, setIndex])
   function seek(next: number, nextLength = length) {
