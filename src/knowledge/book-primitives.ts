@@ -8,7 +8,13 @@ export const row = (en: string, zh: string, value: number | string, fraction?: n
   value: String(value),
   magnitude: fraction,
 })
-export const step = (title: Pair, detail: Pair, ...rows: Reading[]): Frame => ({ title, detail, rows })
+export type Snapshot = { label: Pair; cells: number[][]; active?: number[] }
+export const panel = (en:string, zh:string, cells:number[][], active?:number[]):Snapshot => ({
+  label:p(en,zh), cells, active,
+})
+export const step = (panels: Snapshot[], title: Pair, detail: Pair, ...rows: Reading[]): Frame & {panels:Snapshot[]} => ({
+  title, detail, rows, panels,
+})
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x))
 
 const gate: ConceptNode = {
@@ -47,6 +53,7 @@ const gate: ConceptNode = {
     return {
       frames: [
         step(
+          [panel('Score','分数',[[z]]), panel('exp(−z)','exp(−z)',[[Math.exp(-z)]]), panel('Brightness','亮度',[[a]])],
           p('Start with half brightness', '先找亮一半的位置'),
           p(
             'Brightness a runs from 0 to 1. At dial reading z = 0, exp(0) = 1, so a = 1 ÷ (1 + 1) = 0.5. Try either end of the dial and check the bar.',
@@ -56,6 +63,7 @@ const gate: ConceptNode = {
           row('a = 1 / (1 + exp(−z))', 'a = 1 / (1 + exp(−z))', fmt(a), a),
         ),
         step(
+          [panel('Before','原亮度',[[a]]), panel('Add 0.1','读数加 0.1',[[next]]), panel('Gain','亮度变化',[[next-a]])],
           p('Predict how much brighter it gets', '多拧 0.1 会亮多少？'),
           p(
             'The slope of this curve is a × (1 − a). At half brightness that is 0.5 × 0.5 = 0.25. A nudge of 0.1 there should add about 0.025. Compare with the actual change at your setting.',
@@ -136,6 +144,7 @@ const chain: ConceptNode = {
     return {
       frames: [
         step(
+          [panel('Extra','原变化',[[0.1]]), panel('× '+a,'× '+a,[[middle]])],
           p('Follow just the extra 0.1', '只跟着多出来的 0.1 走'),
           p(
             `The first box multiplies everything by ${a}. The original reading stays in both runs, so subtracting the two results leaves just the extra ${fmt(middle)}.`,
@@ -145,6 +154,7 @@ const chain: ConceptNode = {
           row('Change in the middle', '中间变化', '0.1 × ' + a + ' = ' + fmt(middle)),
         ),
         step(
+          [panel('First','第一盒',[[middle]]), panel('× '+b,'× '+b,[[end]])],
           p('Use the middle change as the new input', '把中间多出来的数送进第二盒'),
           p(
             `The second box receives ${fmt(middle)} extra, then multiplies it by ${b}. A negative multiplier reverses the direction. For a curved rule we multiply local slopes to estimate very small changes. This is the chain rule.`,
@@ -217,6 +227,7 @@ const mean: ConceptNode = {
     return {
       frames: [
         step(
+          [panel('Slopes','斜率',[[a,b]]), panel('Add','相加',[[a+b]])],
           p('Read the signs before adding', '先看正负号，再把两票相加'),
           p(
             `A negative slope means raising the weight slightly reduces that example’s loss. A positive slope means it increases. Adding ${a} and ${b} gives ${a + b}. Keep the signs so opposing effects can cancel.`,
@@ -227,6 +238,7 @@ const mean: ConceptNode = {
           row('Sum', '总和', a + b),
         ),
         step(
+          [panel('Total','合计',[[a+b]]), panel('÷ 2','÷ 2',[[g]]), panel('Move','位移',[[-g]])],
           p('Go against the average slope', '取完平均，往反方向走'),
           p(
             `Two examples divide the total by 2. The mean slope is ${fmt(g)}. Choose a step size of 1 and start at 0. Subtracting the slope gives 0 − (${fmt(g)}) = ${fmt(-g)}.`,
@@ -283,6 +295,7 @@ const evaluation: ConceptNode = {
     return {
       frames: [
         step(
+          [panel('A · B','A · B',[[1,-1],[0,0]]), panel('Square','平方',[[1,1],[0,0]]), panel('Mean','各行平均',[[1],[0]])],
           p('Count a miss on either side', '多猜 1 和少猜 1 都算错'),
           p(
             'A missed by +1 and −1. Adding would hide both misses. Square each first, then average to get (1² + (−1)²) ÷ 2 = 1. This mean squared error, or MSE, is 0 for B on the practice questions.',
@@ -292,6 +305,7 @@ const evaluation: ConceptNode = {
           row('B · training errors', 'B · 训练误差', '[0, 0] → MSE 0'),
         ),
         step(
+          [panel('B','B',[i?[0,1]:[1,3]]), panel('Square','平方',[i?[0,1]:[1,9]]), panel('÷ 2','和除以 2',[[b]])],
           p('Choose on a fresh pair', '用新题挑选模型'),
           p(
             `On the validation pair B gets ${i ? '(0² + 1²) ÷ 2 = 0.5' : '(1² + 3²) ÷ 2 = 5'}. Compare that with A’s 1. Once you have used this pair to choose, save a separate test pair to check the winner.`,

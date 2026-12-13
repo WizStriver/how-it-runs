@@ -1,3 +1,4 @@
+import { op, fmt, sumTerms } from './working'
 import { bookCard } from './catalog'
 import { n, sigmoid, type Unit } from './types'
 
@@ -67,6 +68,11 @@ export const ch4: Unit[] = [
             `把采样点 x 移到左边界 ${n(left)}。两者相差 0，乘多大的陡度 k 还是 0。把 0 送进开关函数 σ，灯就亮一半。往右移，灯变亮。调大 k，明暗交替会更快。`,
           ),
           formula: `σ(kx+b), b = −kL = ${n(-k * left)}  ·  σ(k(x−L)) ≈ ${n(a(x))}`,
+          work: [
+            op(t('Distance to edge', '距左边界'), `${fmt(x)} − ${fmt(left)}`, x - left),
+            op(t('Adjust steepness', '乘陡度'), `${k} × (${fmt(x-left)})`, k * (x-left)),
+            op(t('Light level', '开关亮度'), `1 ÷ (1 + exp(${fmt(-k * (x-left))}))`, a(x)),
+          ],
           figure: {
             kind: 'lines',
             xLabel: 'x',
@@ -83,6 +89,11 @@ export const ch4: Unit[] = [
             '让第二盏灯到 0.75 才亮一半，用第一盏的亮度减去第二盏。两道边界之间，第一盏更亮。越往右，两盏都接近 1，相减就接近 0。把 x 移到 1 试试。',
           ),
           formula: `B(x) = ${n(a(x))} − ${n(b(x))} ≈ ${n(bump(x))}`,
+          work: [
+            op(t('First switch', '第一盏'), `σ(${k} × (${fmt(x)} − ${left}))`, a(x)),
+            op(t('Second switch', '第二盏'), `σ(${k} × (${fmt(x)} − 0.75))`, b(x)),
+            op(t('Difference', '两者相减'), `${fmt(a(x))} − ${fmt(b(x))}`, bump(x)),
+          ],
           figure: {
             kind: 'lines',
             xLabel: 'x',
@@ -103,6 +114,11 @@ export const ch4: Unit[] = [
             `在 x = ${n(x)} 的地方，两盏灯亮度相差 ${n(bump(x))}。把差值加两次，凸起就高一倍。用 0 减去它，凸起就变成凹槽。两盏灯管位置，乘的数管高度和朝向。`,
           ),
           formula: `2B(x) ≈ ${n(2 * bump(x))}  ·  −B(x) ≈ ${n(-bump(x))}`,
+          strip: [{name:t('At x = ', '当前位置 x = ')+fmt(x), cells:[[bump(x), 2*bump(x), -bump(x)]]}],
+          work: [
+            op(t('Higher', '加倍'), `${fmt(bump(x))} + ${fmt(bump(x))}`, 2 * bump(x)),
+            op(t('Lower', '凹槽'), `0 − ${fmt(bump(x))}`, -bump(x)),
+          ],
           figure: {
             kind: 'bars',
             label: t(
@@ -120,6 +136,11 @@ export const ch4: Unit[] = [
             '另一种开关 tanh 从 −1 逐渐升到 1。先加 1，范围变成 0 到 2，再除以 2，中间仍是 0.5。两条曲线形状有差别，都能搭出很陡的台阶。',
           ),
           formula: 'g(x) = (1 + tanh(k(x−L))) / 2',
+          work: [
+            op(t('Other switch', '另一种开关'), `tanh(${fmt(k * (x - left))})`, Math.tanh(k * (x - left))),
+            op(t('Shift and halve', '上移后减半'), `(1 + ${fmt(Math.tanh(k * (x - left)))}) ÷ 2`, (1 + Math.tanh(k * (x-left))) / 2),
+            op(t('Old switch', '原来的开关'), `σ(${fmt(k * (x-left))})`, a(x)),
+          ],
           figure: {
             kind: 'lines',
             xLabel: 'x',
@@ -180,6 +201,10 @@ export const ch4: Unit[] = [
       )
       const err = (values: number[]) =>
         values.map((v, i) => Math.abs(v - ideal[i]))
+      const gaps = err(predicted)
+      const worst = gaps.indexOf(Math.max(...gaps))
+      const offsetScores = [-0.3,0,0.3].map(offset => inverse(staircase(domain[worst],bins,k,offset)))
+      const offsetMean = offsetScores.reduce((s,v) => s + v, 0) / 3
       return [
         {
           title: t('Copy the wave one step at a time', '只用平板，怎么拼出一条波浪？'),
@@ -188,6 +213,11 @@ export const ch4: Unit[] = [
             `把长为 1 的纸条均分成 ${bins} 段。第一段的中点是 0.5 ÷ ${bins} ≈ ${n(0.5 / bins)}，在曲线上读出高度 ${n(levels[0])}，整段都照这个高度铺。试着多切几段，每段内的起伏会变小。`,
           ),
           formula: `Δx = 1 / ${bins} ≈ ${n(1 / bins)}`,
+          work: [
+            op(t('Width', '一段多宽'), `1 ÷ ${bins}`, 1 / bins),
+            op(t('First midpoint', '第一段中点'), `${fmt(1 / bins)} ÷ 2`, 0.5 / bins),
+            op(t('Read the wave', '代入示例波浪'), `0.5 + 0.28 × sin(2π × ${fmt(0.5 / bins)})`, levels[0]),
+          ],
           figure: {
             kind: 'lines',
             xLabel: 'x',
@@ -206,6 +236,11 @@ export const ch4: Unit[] = [
             `最后还要经过开关 σ。想让它输出 0.5，前面就填 0。想输出 ${n(levels[0])}，就要填约 ${n(inverse(levels[0]))}。把期望的高度倒推回输入，这步叫 logit，适用于大于 0 且小于 1 的高度。`,
           ),
           formula: 'logit(y) = ln(y/(1−y))   ·   σ(logit(y)) = y',
+          work: [
+            op(t('First height', '第一段的比值'), `${fmt(levels[0])} ÷ (1 − ${fmt(levels[0])})`, levels[0] / (1 - levels[0])),
+            op(t('Reverse switch', '求出输入'), `ln(${fmt(levels[0] / (1 - levels[0]))})`, inverse(levels[0])),
+            op(t('Check', '代回验证'), `σ(${fmt(inverse(levels[0]))})`, levels[0]),
+          ],
           figure: {
             kind: 'lines',
             xLabel: 'x',
@@ -224,11 +259,30 @@ export const ch4: Unit[] = [
             '先铺第一段的输入高度，到每道边界就用开关加上相邻两段的高度差，最后再过 σ。开关有坡度，拐角会变圆。每隔 0.01 量一次两条线的竖直距离，共量 101 次。两次之间还可能藏着更大的误差。',
           ),
           formula: `${t('Maximum sampled error', '采样点的最大误差')} |ŷ−y| ≈ ${n(Math.max(...err(predicted)))}`,
+          probe: {
+            label: t('Adjacent steps','查看相邻台阶'),
+            choices: Array.from({length:bins-1},(_,i) => {
+              const left = inverse(target((i+0.5) / bins)), right = inverse(target((i+1.5) / bins))
+              return {
+                name: `${i+1} → ${i+2}`,
+                rows: [
+                  op(t('Midpoints','两个中点'), `(${i+0.5}, ${i+1.5}) ÷ ${bins}`, `${fmt((i+0.5)/bins)}, ${fmt((i+1.5)/bins)}`),
+                  op(t('Change before σ','开关前的高度差'), `${fmt(right)} − (${fmt(left)})`, right-left),
+                  op(t('Edge contribution','在最大差距处的贡献'), `${fmt(right-left)} × σ(${k} × (${domain[worst]} − ${fmt((i+1)/bins)}))`, (right-left) * sigmoid(k*(domain[worst]-(i+1)/bins))),
+                ],
+              }
+            }),
+          },
+          work: [
+            op(t('Largest gap', '最大差距的位置'), t('Sample '+worst+' of 0…100', '采样点编号 '+worst+'，从 0 起'), domain[worst]),
+            op(t('Distance there', '在此处相减取绝对值'), `abs(${fmt(predicted[worst])} − ${fmt(ideal[worst])})`, gaps[worst]),
+          ],
           figure: {
             kind: 'lines',
             xLabel: 'x',
             yLabel: t('Output', '输出'),
             x: domain,
+            focus: worst,
             series: [
               { name: t('Target', '目标'), values: ideal },
               { name: t('Constructed net', '构造的网络'), values: predicted },
@@ -242,11 +296,18 @@ export const ch4: Unit[] = [
             '把两组台阶分别向左、向右错开 0.3 格，加上原来一组，在最后一道开关前取平均。比较两条误差线的最高点。试试 14 段、陡度 70，平均后反而略差。这些参数是我们搭出来的，怎样靠训练找到它们还得另想办法。',
           ),
           formula: `max₁ = ${n(Math.max(...err(predicted)))}  ·  max₃ = ${n(Math.max(...err(shifted)))}`,
+          work: [
+            op(t('Same sample', '同一个采样点'), `x = ${domain[worst]}`, offsetScores.map(v=>fmt(v)).join(', ')),
+            op(t('Mean of three', '三套输入取平均'), `(${sumTerms(offsetScores)}) ÷ 3`, offsetMean),
+            op(t('After switch', '最后过开关'), `σ(${fmt(offsetMean)})`, shifted[worst]),
+            op(t('New gap here', '该点的新差距'), `abs(${fmt(shifted[worst])} − ${fmt(ideal[worst])})`, err(shifted)[worst]),
+          ],
           figure: {
             kind: 'lines',
             xLabel: 'x',
             yLabel: '|ŷ−y|',
             x: domain,
+            focus: worst,
             series: [
               { name: t('One grid', '单组网格'), values: err(predicted) },
               {
@@ -298,10 +359,10 @@ export const ch4: Unit[] = [
         sigmoid(k * (v - 0.25)) - sigmoid(k * (v - 0.75))
       const grid = (fn: (x: number, y: number) => number) =>
         Array.from({ length: 11 }, (_, i) =>
-          Array.from({ length: 11 }, (_, j) => fn(j / 10, i / 10)),
+          Array.from({ length: 11 }, (_, j) => fn(j / 10, (10 - i) / 10)),
         )
       const active: [number, number][] = [
-        [Math.round(y * 10), Math.round(x * 10)],
+        [10 - Math.round(y * 10), Math.round(x * 10)],
       ]
       return [
         {
@@ -311,6 +372,11 @@ export const ch4: Unit[] = [
             '想象棋盘上每格都有灯。横坐标 x 经过 0.25 时灯逐渐亮，经过 0.75 时灯逐渐暗。上下移动 y 看看。同一列的亮度始终相同，因为开关只读 x。',
           ),
           formula: `B(x) ≈ ${n(strip(x))}`,
+          work: [
+            op(t('Enter', '越过左边界'), `σ(${k} × (${x} − 0.25))`, sigmoid(k * (x - 0.25))),
+            op(t('Leave', '越过右边界'), `σ(${k} × (${x} − 0.75))`, sigmoid(k * (x - 0.75))),
+            op(t('This column', '当前列亮度'), `${fmt(sigmoid(k * (x - 0.25)))} − ${fmt(sigmoid(k * (x - 0.75)))}`, strip(x)),
+          ],
           figure: {
             kind: 'grid',
             label: t('Vertical band', '竖向条带'),
@@ -325,6 +391,11 @@ export const ch4: Unit[] = [
             '把同样的两个开关接到纵坐标 y 上，这次同一行的灯同样亮。保持 y 不动，左右移动 x。试着指出哪块区域能同时落在两条亮带里。',
           ),
           formula: `B(y) ≈ ${n(strip(y))}`,
+          work: [
+            op(t('Enter', '越过下边界'), `σ(${k} × (${y} − 0.25))`, sigmoid(k * (y - 0.25))),
+            op(t('Leave', '越过上边界'), `σ(${k} × (${y} − 0.75))`, sigmoid(k * (y - 0.75))),
+            op(t('This row', '当前行亮度'), `${fmt(sigmoid(k * (y - 0.25)))} − ${fmt(sigmoid(k * (y - 0.75)))}`, strip(y)),
+          ],
           figure: {
             kind: 'grid',
             label: t('Horizontal band', '横向条带'),
@@ -339,6 +410,11 @@ export const ch4: Unit[] = [
             `一条亮带约得 1 分，两条都亮约得 2 分。把门槛设在正中间的 1.5。当前两项相加是 ${n(strip(x) + strip(y))}，减去门槛再乘 12，让开关切换得更快。边缘仍会有半明半暗的格子。`,
           ),
           formula: `T = σ(12 × (${n(strip(x))} + ${n(strip(y))} − 1.5)) ≈ ${n(tower(x, y, k))}`,
+          work: [
+            op(t('Add the strips', '两带相加'), sumTerms([strip(x),strip(y)]), strip(x) + strip(y)),
+            op(t('Pass threshold', '跨过门槛多少'), `${fmt(strip(x) + strip(y))} − 1.5`, strip(x) + strip(y) - 1.5),
+            op(t('Tile', '重叠亮度'), `σ(12 × ${fmt(strip(x) + strip(y) - 1.5)})`, tower(x,y,k)),
+          ],
           figure: {
             kind: 'grid',
             label: t('Tile activation', '小块激活值'),
@@ -353,6 +429,12 @@ export const ch4: Unit[] = [
             '第一块完全亮时抬高 0.8。复制一块，往右、往上各挪 0.4，完全亮时压低 0.4。如果两块都全亮，叠在一起就高 0.8 − 0.4 = 0.4。用更小的块拼，就能跟上更细的起伏。',
           ),
           formula: 'S = 0.8T(x,y) − 0.4T(x−0.4,y−0.4)',
+          work: [
+            op(t('Raise', '第一块抬高'), `0.8 × ${fmt(tower(x,y,k))}`, 0.8 * tower(x,y,k)),
+            op(t('Shift', '挪过的新位置'), `(${x} − 0.4, ${y} − 0.4)`, '(' + fmt(x-0.4) + ', '+fmt(y-0.4)+')'),
+            op(t('Lower', '第二块压低'), `0.4 × ${fmt(tower(x-0.4,y-0.4,k))}`, 0.4 * tower(x-0.4,y-0.4,k)),
+            op(t('Height', '最终高度'), `${fmt(0.8 * tower(x,y,k))} − ${fmt(0.4 * tower(x-0.4,y-0.4,k))}`, 0.8 * tower(x,y,k) - 0.4 * tower(x-0.4,y-0.4,k)),
+          ],
           figure: {
             kind: 'grid',
             label: t('Weighted tiles', '加权叠加的小块'),

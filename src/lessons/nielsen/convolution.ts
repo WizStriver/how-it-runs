@@ -79,6 +79,7 @@ export function convUpdate(shape: number, rate: number) {
   const featureGrad = before.flat.map((_, i) =>
     errors.reduce((s, d, j) => s + d * readout[j][i], 0),
   )
+  const winners = filters.map(() => [] as { grad: number; row: number; column: number }[])
   const kernelGrad = filters.map(() => scan(3, () => 0)),
     biasGrad = [0, 0]
   for (let h = 0; h < 2; h++) {
@@ -96,6 +97,7 @@ export function convUpdate(shape: number, rate: number) {
           ([i, j]) => before.maps[h][i][j] === peak,
         )!
         const grad = featureGrad[4 * h + 2 * r + c]
+        winners[h].push({ grad, row: y, column: x })
         biasGrad[h] += grad
         for (let i = 0; i < 3; i++)
           for (let j = 0; j < 3; j++)
@@ -110,5 +112,5 @@ export function convUpdate(shape: number, rate: number) {
     for (let i = 0; i < 8; i++)
       readout[h][i] -= rate * errors[h] * before.flat[i]
   }
-  return { before, after: evaluate(), kernelGrad, errors }
+  return { before, after: evaluate(), kernelGrad, errors, winners, image }
 }

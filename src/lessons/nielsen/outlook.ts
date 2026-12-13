@@ -1,3 +1,4 @@
+import { op, fmt } from './working'
 import { bookCard } from './catalog'
 import type { Unit } from './types'
 import { n } from './types'
@@ -48,6 +49,10 @@ export const outlook: Unit = {
           'success = completed tasks / requests',
           '成功率 = 完成的任务数 / 请求数',
         ),
+        work: [
+          op(t('Familiar', '熟悉请求'), '94 − 80', t('14 more per 100','每百次多对 14 个')),
+          op(t('Unfamiliar', '陌生请求'), '35 − 65', t('30 fewer per 100','每百次少对 30 个')),
+        ],
         figure: {
           kind: 'table',
           head: [
@@ -69,6 +74,12 @@ export const outlook: Unit = {
         ),
         formula:
           show(scoreOld(known, odd)) + ' → ' + show(scoreNew(known, odd)),
+        work: [
+          op(t('Unfamiliar', '陌生请求'), `1,000 × ${share}%`, odd),
+          op(t('Familiar', '熟悉请求'), `1,000 − ${odd}`, known),
+          op(t('Old success', '旧版成功率'), `(${known} × 0.8 + ${odd} × 0.65) ÷ 1,000`, show(scoreOld(known,odd))),
+          op(t('New success', '新版成功率'), `(${known} × 0.94 + ${odd} × 0.35) ÷ 1,000`, show(scoreNew(known,odd))),
+        ],
         figure: {
           kind: 'bars',
           label: t(
@@ -93,6 +104,14 @@ export const outlook: Unit = {
           feedback +
           '% = ' +
           observed,
+        work: [
+          op(t('Unfamiliar replies', '陌生请求的反馈'), `${odd} × ${feedback}%`, observed),
+          op(t('Total replies', '反馈总数'), `${known} + ${observed}`, known + observed),
+          op(t('Old successes', '反馈中旧版成功'), `${known} × 0.8 + ${observed} × 0.65`, known * 0.8 + observed * 0.65),
+          op(t('New successes', '反馈中新版成功'), `${known} × 0.94 + ${observed} × 0.35`, known * 0.94 + observed * 0.35),
+          op(t('Before', '旧版反馈成功率'), known + observed ? `${fmt(known * 0.8 + observed * 0.65)} ÷ ${known + observed}` : t('Zero denominator','分母为零'), report(scoreOld)),
+          op(t('After', '新版反馈成功率'), known + observed ? `${fmt(known * 0.94 + observed * 0.35)} ÷ ${known + observed}` : t('Zero denominator','分母为零'), report(scoreNew)),
+        ],
         figure: {
           kind: 'table',
           head: [
@@ -124,6 +143,11 @@ export const outlook: Unit = {
           'task performance → adoption → collected data → revised model',
           '任务表现 → 使用量 → 收集的数据 → 下一版模型',
         ),
+        work: [
+          op(t('Missing cases', '没反馈的请求'), `${odd} − ${observed}`, odd - observed),
+          op(t('Blind spot', '遗漏的比例'), `${odd - observed} ÷ 1,000`, show((odd - observed) / 1000)),
+          op(t('Next check', '下一步查什么'), t('Silent visitors','无反馈用户'), odd > observed ? t('Sample their outcomes','抽样核对真实结果') : t('No missing visits','本次模拟没有遗漏')),
+        ],
         figure: {
           kind: 'table',
           head: [t('Question', '问题'), t('What to measure', '测量什么')],

@@ -36,7 +36,10 @@ export interface Frame {
   title: string
   body: string
   formula: string
+  strip?: import('./working').Panel[]
   figure: Figure
+  work?: readonly import('./working').Operation[]
+  probe?: import('./working').SourceProbe
 }
 export interface Knob {
   label: Pair

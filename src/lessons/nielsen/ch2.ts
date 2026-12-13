@@ -1,3 +1,4 @@
+import { op, fmt, sumTerms } from './working'
 import { bookCard } from './catalog'
 // @Author: XieBaoBin
 
@@ -104,6 +105,14 @@ export function forward221(
     a3,
     sp3: sigmoidPrime(z3),
   }
+}
+
+function traceForward(t: Translate, p: Forward221, w2: Mat2x2, b2: Vec2, w3: Vec2, b3: number) {
+  return [
+    ...p.a2.map((a,i) => op(t('Judge ', '评委 ') + (i + 1),
+      `σ(${fmt(w2[i][0])} × (${p.a1[0]}) + (${fmt(w2[i][1])}) × (${p.a1[1]}) + (${fmt(b2[i])}))`, a)),
+    op(t('Guess','猜测'), `σ(${fmt(w3[0])} × ${fmt(p.a2[0])} + (${fmt(w3[1])}) × ${fmt(p.a2[1])} + (${fmt(b3)}))`, p.a3),
+  ]
 }
 
 export function backprop221(
@@ -415,6 +424,12 @@ export const ch2: Unit[] = [
             `给第一位评委设好两项权重 0.8、−0.5，起始分 0.1。算下来是 0.8 × ${x1} − 0.5 × 0.4 + 0.1 = ${n(s1.z2[0])}。另一位有自己的一行权重。把两行排成一张表，叫矩阵，就能一次算出两人的分数。`,
           ),
           formula: `zˡ = wˡaˡ⁻¹ + bˡ,   aˡ = σ(zˡ) = [${n(s1.a2[0])}, ${n(s1.a2[1])}] → ${n(s1.a3)}`,
+          work: [
+            op(t('Judge 1', '第一位评委'), `0.8 × (${x1}) − 0.5 × 0.4 + 0.1`, s1.z2[0]),
+            op(t('Judge 2', '第二位评委'), `−0.4 × (${x1}) + 0.9 × 0.4 − 0.2`, s1.z2[1]),
+            op(t('Two switches', '两个开关'), `σ(${fmt(s1.z2[0])}), σ(${fmt(s1.z2[1])})`, s1.a2.map(v => fmt(v)).join(', ')),
+            op(t('Final switch', '最后过开关'), `σ(${w311} × ${fmt(s1.a2[0])} − 0.6 × ${fmt(s1.a2[1])} + ${DEFAULT_B3})`, s1.a3),
+          ],
           figure: {
             kind: 'network',
             label: t('2-2-1 sigmoid forward pass', '2-2-1 Sigmoid 正向传播'),
@@ -440,6 +455,14 @@ export const ch2: Unit[] = [
             `这里只根据最后的预测和答案扣分。第一行用预测 ${n(s1.a3)} 减去答案 ${y1}，将差平方再减半，约扣 ${n(s1.cost, 4)} 分。第二行照算。两份扣分取平均，每道题就一样重要。`,
           ),
           formula: `C = (C₁ + C₂) / 2 = (${n(s1.cost, 4)} + ${n(s2.cost, 4)}) / 2 = ${n(meanCost, 4)}`,
+          work: [
+            op(t('Second inputs','第二题输入'),'x₁, x₂',s2.a1.join(', ')),
+            op(t('Card 2 target','第二题目标'), `1 − ${y1}`, 1 - y1),
+            ...traceForward(t,s2,DEFAULT_W2,DEFAULT_B2,w3,DEFAULT_B3),
+            op(t('Card 1', '第一题'), `(${fmt(s1.a3)} − ${y1})² ÷ 2`, s1.cost),
+            op(t('Card 2', '第二题'), `(${fmt(s2.a3)} − ${fmt(1 - y1)})² ÷ 2`, s2.cost),
+            op(t('Mean', '每题平均'), `(${fmt(s1.cost)} + ${fmt(s2.cost)}) ÷ 2`, meanCost),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -478,6 +501,11 @@ export const ch2: Unit[] = [
             `最后的分数动一点，先经过 S 形曲线，变化量乘上 a × (1 − a)，约为 ${n(s1.sp3, 4)} 倍。接着扣分又随预测差 ${n(s1.dCda3, 4)} 变化。两次倍率相乘得到 δ³，表示扣分对这个分数有多敏感。`,
           ),
           formula: `∇_a C = ${n(s1.dCda3, 4)},   σ'(z³) = ${n(s1.sp3, 4)},   δ³ = ${n(s1.delta3, 4)}`,
+          work: [
+            op(t('First gap', '第一题的差值'), `${fmt(s1.a3)} − ${y1}`, s1.dCda3),
+            op(t('Slope', '曲线斜率'), `${fmt(s1.a3)} × (1 − ${fmt(s1.a3)})`, s1.sp3),
+            op(t('Combined', '相乘'), `${fmt(s1.dCda3)} × ${fmt(s1.sp3)}`, s1.delta3),
+          ],
           figure: {
             kind: 'bars',
             label: t('Output derivative components', '输出层导数分量对比'),
@@ -492,6 +520,12 @@ export const ch2: Unit[] = [
             `把 δ³ 分别乘两位评委的权重，写在第一行。第二行是各自曲线的斜率。先算第一列 ${n(pullHidden[0], 4)} × ${n(s1.sp2[0], 4)}，再算第二列。符号 ⊙ 就表示按位置一对一相乘。`,
           ),
           formula: `δ² = [s₁·t₁, s₂·t₂] = [${n(s1.delta2[0], 4)}, ${n(s1.delta2[1], 4)}]`,
+          work: [
+            ...w3.flatMap((w, i) => [
+              op(t('Wire '+(i+1), '第 '+(i+1)+' 条线'), `${fmt(s1.delta3)} × (${w})`, pullHidden[i]),
+              op(t('Judge '+(i+1), '评委 '+(i+1)), `${fmt(pullHidden[i])} × ${fmt(s1.a2[i])} × (1 − ${fmt(s1.a2[i])})`, s1.delta2[i]),
+            ]),
+          ],
           figure: {
             kind: 'grid',
             label: t(
@@ -611,14 +645,20 @@ export const ch2: Unit[] = [
             `预测 ${n(bp.a3, 4)} 减去答案 ${y}，相差 ${n(bp.dCda3, 4)}。分数稍微一变，S 形曲线只传递其中一部分，比例是 a × (1 − a) ≈ ${n(bp.sp3, 4)}。把这个比例乘上刚才的差，就知道扣分对分数变化有多敏感。`,
           ),
           formula: `BP1: δ³ = (a³ − y) ⊙ σ'(z³) = ${n(bp.dCda3, 4)} × ${n(bp.sp3, 4)} = ${n(bp.delta3, 4)}`,
+          work: [
+            ...traceForward(t,bp,DEFAULT_W2,DEFAULT_B2,w3,b31),
+            op(t('Final gap', '最后猜偏多少'), `${fmt(bp.a3)} − ${y}`, bp.dCda3),
+            op(t('Switch slope', '开关斜率'), `${fmt(bp.a3)} × (1 − ${fmt(bp.a3)})`, bp.sp3),
+            op(t('Sent back', '传回信号'), `${fmt(bp.dCda3)} × ${fmt(bp.sp3)}`, bp.delta3),
+          ],
           figure: {
             kind: 'bars',
             label: t(
-              'BP1 error signal across layers',
-              'BP1/BP2 各神经元误差 δ',
+              'Gap × switch slope gives the output signal',
+              '差值乘开关斜率，得到末层信号',
             ),
-            labels: ['δ³₁', 'δ²₁', 'δ²₂'],
-            values: [n(bp.delta3, 4), n(bp.delta2[0], 4), n(bp.delta2[1], 4)],
+            labels: [t('Gap','差值'), t('Slope','斜率'), 'δ³₁'],
+            values: [bp.dCda3, bp.sp3, bp.delta3],
           },
         },
         {
@@ -628,6 +668,10 @@ export const ch2: Unit[] = [
             `沿第一条线往回走。把刚才的信号 ${n(bp.delta3, 4)} 乘上线的权重 ${w311}，再乘第一个神经元自己的斜率 ${n(bp.sp2[0], 4)}。把权重设成 0，这一路就收不到信号了。第二条线仍用自己的权重 ${w3[1]}。`,
           ),
           formula: `BP2: δ² = ((w³)ᵀ δ³) ⊙ σ'(z²) = [${n(bp.delta2[0], 4)}, ${n(bp.delta2[1], 4)}]`,
+          work: [
+            ...w3.map((w, i) => op(t('Wire '+(i+1), '第 '+(i+1)+' 条线'), `${fmt(bp.delta3)} × (${fmt(w)})`, bp.delta3 * w)),
+            ...w3.map((w, i) => op(t('Switch '+(i+1), '第 '+(i+1)+' 道开关'), `${fmt(bp.delta3 * w)} × ${fmt(bp.sp2[i])}`, bp.delta2[i])),
+          ],
           figure: {
             kind: 'network',
             label: t(
@@ -650,6 +694,11 @@ export const ch2: Unit[] = [
             `偏置加 1，总分就加 1。权重加 1，总分只会增加线上传来的输入量，这里是 ${n(bp.a2[0], 4)}。所以权重的斜率要用信号乘输入。最后一列把旋钮往两边各拨一点，独立核对算出的斜率。`,
           ),
           formula: `∂C/∂w³₁₁ = a²₁ δ³ = ${n(bp.a2[0], 4)} × ${n(bp.delta3, 4)} = ${n(bp.gradW3[0], 5)}`,
+          work: [
+            op(t('Output bias', '输出偏置'), `1 × (${fmt(bp.delta3)})`, bp.gradB3),
+            op(t('Output weight', '输出权重'), `${fmt(bp.a2[0])} × (${fmt(bp.delta3)})`, bp.gradW3[0]),
+            op(t('First weight', '第一层权重'), `${bp.a1[0]} × (${fmt(bp.delta2[0])})`, bp.gradW2[0][0]),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -677,6 +726,11 @@ export const ch2: Unit[] = [
             '∂C/∂θ = Σ (∂C/∂z_downstream) · (∂z_downstream/∂θ)',
             '∂C/∂θ = Σ (∂C/∂z_下游) · (∂z_下游/∂θ)',
           ),
+          work: [
+            op(t('Via first judge', '经第一位评委'), `${DEFAULT_W2[0][0]} × (${fmt(bp.delta2[0])})`, DEFAULT_W2[0][0] * bp.delta2[0]),
+            op(t('Via second judge', '经第二位评委'), `${DEFAULT_W2[1][0]} × (${fmt(bp.delta2[1])})`, DEFAULT_W2[1][0] * bp.delta2[1]),
+            op(t('Total for x₁', '输入 x₁ 的总影响'), sumTerms(bp.delta2.map((d, i) => DEFAULT_W2[i][0] * d)), bp.delta2.reduce((s,d,i) => s + DEFAULT_W2[i][0] * d, 0)),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -743,6 +797,7 @@ export const ch2: Unit[] = [
 
       const step0 = minibatchStep221(samples, w2, b2, w3, b3, eta)
 
+      const updates = [step0]
       const stepHistory: number[] = [n(step0.beforeCost, 5)]
       let curW2 = step0.w2Next
       let curB2 = step0.b2Next
@@ -752,6 +807,7 @@ export const ch2: Unit[] = [
 
       for (let s = 2; s <= 5; s += 1) {
         const res = minibatchStep221(samples, curW2, curB2, curW3, curB3, eta)
+        updates.push(res)
         stepHistory.push(n(res.afterCost, 5))
         curW2 = res.w2Next
         curB2 = res.b2Next
@@ -770,6 +826,22 @@ export const ch2: Unit[] = [
             `先看高亮行。预测是 ${n(step0.perSample[0].a3, 4)}，答案是 ${samples[0].y}。把差距往回传，得到每条连线的斜率。所有行都用同一套权重，让这 ${m} 个样本评价同一个起点。`,
           ),
           formula: `m = ${m},   ${t('C_before', '更新前代价 C')} = ${n(step0.beforeCost, 5)}`,
+          probe: {
+            label: t('Trace a card','看单题怎么算'),
+            choices: step0.perSample.map((p,i) => ({
+              name: `[${p.a1.join(', ')}]`,
+              rows: [
+                ...traceForward(t,p,w2,b2,w3,b3),
+                op(t('Output signal','末层信号'), `(${fmt(p.a3)} − ${samples[i].y}) × ${fmt(p.a3)} × (1 − ${fmt(p.a3)})`, p.delta3),
+                op(t('Output weight','输出权重斜率'), `${fmt(p.a2[0])} × (${fmt(p.delta3)})`, p.gradW3[0]),
+                op(t('Hidden weight','隐藏权重斜率'), `${p.a1[0]} × ${fmt(p.sp2[0])} × ${w3[0]} × (${fmt(p.delta3)})`, p.gradW2[0][0]),
+              ],
+            })),
+          },
+          work: [
+            ...step0.perSample.map((p,i) => op(t('Card '+(i+1),'第 '+(i+1)+' 题'), `(${fmt(p.a3)} − ${samples[i].y})² ÷ 2`, p.cost)),
+            op(t('Mean loss', '平均扣分'), `(${sumTerms(step0.perSample.map(p => p.cost))}) ÷ ${m}`, step0.beforeCost),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -796,6 +868,12 @@ export const ch2: Unit[] = [
             `把第一个隐藏权重收到的斜率相加，除以 ${m}，得到平均斜率 ${n(step0.avgGradW2[0][0], 5)}。乘上 −${n(eta, 2)} 就是这次往下坡走的量 ${n(deltaW211, 5)}。权重从 ${w211} 调到 ${n(step0.w2Next[0][0], 5)}。`,
           ),
           formula: `${t('w_new', '新权重')} = w − (η/m) Σ ∂C_k/∂w   (C: ${n(step0.beforeCost, 5)} → ${n(step0.afterCost, 5)})`,
+          work: [
+            op(t('Hidden slope', '隐藏权重平均斜率'), `(${sumTerms(step0.perSample.map(p => p.gradW2[0][0]))}) ÷ ${m}`, step0.avgGradW2[0][0]),
+            op(t('Change', '这次改变'), `−${eta} × (${fmt(step0.avgGradW2[0][0])})`, deltaW211),
+            op(t('New weight', '新权重'), sumTerms([w211, deltaW211]), step0.w2Next[0][0]),
+            op(t('All weights updated', '全部更新后重算'), `(${sumTerms(updates[1].perSample.map(p => p.cost))}) ÷ ${m}`, step0.afterCost),
+          ],
           figure: {
             kind: 'bars',
             label: t(
@@ -823,6 +901,10 @@ export const ch2: Unit[] = [
             `每道题有两个输入，一道题放一列，就得到 2 行 ${m} 列的输入表。每列都用同一套权重。用矩阵把各列一起算，跟逐题算完再平均，得到的更新相同。`,
           ),
           formula: `Z²(2×${m}) = W²(2×2) · A¹(2×${m}) + b²1ᵀ,   ∇W³ = δ³ · (A²)ᵀ / ${m}`,
+          work: [
+            ...step0.perSample.map((p,i) => op(t('Column '+(i+1),'第 '+(i+1)+' 列'), `${fmt(p.delta3)} × ${fmt(p.a2[0])}`, p.gradW3[0])),
+            op(t('Output slope', '输出权重平均斜率'), `(${sumTerms(step0.perSample.map(p=>p.gradW3[0]))}) ÷ ${m}`, step0.avgGradW3[0]),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -865,6 +947,22 @@ export const ch2: Unit[] = [
             `Steps 0 → 5 cost: ${stepHistory[0]} → ${stepHistory[1]} → … → ${stepHistory[5]}`,
             `第 0 → 5 步代价：${stepHistory[0]} → ${stepHistory[1]} → … → ${stepHistory[5]}`,
           ),
+          probe: {
+            label: t('Inspect an update','选择一次更新'),
+            choices: updates.map((step,i) => {
+              const nextCosts = samples.map(({x,y}) => backprop221(...x,y,step.w2Next,step.b2Next,step.w3Next,step.b3Next).cost)
+              return {
+                name: `${i} → ${i+1}`,
+                rows: [
+                  op(t('First weight','第一个权重'), `${fmt(i ? updates[i-1].w2Next[0][0] : w211)} − ${eta} × (${fmt(step.avgGradW2[0][0])})`, step.w2Next[0][0]),
+                  op(t('New hidden layer','新隐藏层'), 'W² / b²', step.w2Next.flat().map(v=>fmt(v)).join(', ')+' / '+step.b2Next.map(v=>fmt(v)).join(', ')),
+                  op(t('New readout','新输出层'), 'W³ / b³', step.w3Next.map(v=>fmt(v)).join(', ')+' / '+fmt(step.b3Next)),
+                  op(t('New mean loss','新平均扣分'), `(${sumTerms(nextCosts)}) ÷ ${m}`, step.afterCost),
+                ],
+              }
+            }),
+          },
+          work: [op(t('Five updates','五次更新'), stepHistory.slice(0,5).join(' → '), stepHistory[5])],
           figure: {
             kind: 'lines',
             xLabel: t('SGD step', '更新步数'),
@@ -966,6 +1064,12 @@ export const ch2: Unit[] = [
             `FD passes = P + 1 = ${fdPasses},   Backprop = 2 passes (count ratio ${n(fdPasses / bpPasses, 1)} : 1)`,
             `有限差分次数 = P + 1 = ${fdPasses}，反向传播 = 2 次遍历（次数比 ${n(fdPasses / bpPasses, 1)} : 1）`,
           ),
+          work: [
+            op(t('First layer', '第一层参数'), `${width} × (4 + 1)`, width * 5),
+            op(t('More layers', '其余隐藏层'), `${depth - 1} × ${width} × (${width} + 1)`, (depth - 1) * width * (width + 1)),
+            op(t('Output layer', '输出层'), `2 × (${width} + 1)`, 2 * (width + 1)),
+            op(t('One trial each', '逐个试加原值'), `${width * 5} + ${(depth - 1) * width * (width + 1)} + ${2 * (width + 1)} + 1`, fdPasses),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Hidden width H', '隐藏层宽度 H'),
@@ -994,6 +1098,11 @@ export const ch2: Unit[] = [
             `P(4, H=${width}, L=${depth}, 2) = ${paramCount} weights & biases`,
             `P(4, H=${width}, L=${depth}, 2) = ${paramCount} 个权重与偏置`,
           ),
+          work: [
+            op(t('One unit', '一个单元'), `${width} + 1`, width + 1),
+            op(t('New layer', '多一层'), `${width} × ${width + 1}`, width * (width + 1)),
+            op(t('New total', '加上原有参数'), `${paramCount} + ${width * (width + 1)}`, paramCount + width * (width + 1)),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -1032,6 +1141,14 @@ export const ch2: Unit[] = [
             `现在放大一个固定的双输入例子。第一个输入是 ${x1}，接着依次经过第一条曲线、权重为 ${n(ps.da2ToZ3)} 的连线、最后一条曲线和扣分规则。把这五个倍率相乘，就能估计第一条线的权重轻轻一动会有多大影响。`,
           ),
           formula: `∂C/∂w²₁₁ = x₁ · σ'(z²₁) · w³₁₁ · σ'(z³₁) · (a³₁ − y) = ${n(ps.totalGrad, 5)}`,
+          work: [
+            op(t('Activation','第一个隐藏单元'), 'σ(0.8 × 1 − 0.5 × 0.4 + 0.1)', sigmoid(0.7)),
+            op(t('Its slope','它的斜率'), `${fmt(sigmoid(0.7))} × (1 − ${fmt(sigmoid(0.7))})`, ps.dz2ToA2),
+            op(t('First switch', '第一个开关'), `${ps.dxToZ2} × ${fmt(ps.dz2ToA2)}`, ps.dxToZ2 * ps.dz2ToA2),
+            op(t('One wire', '乘中间权重'), `${fmt(ps.dxToZ2 * ps.dz2ToA2)} × ${ps.da2ToZ3}`, ps.dxToZ2 * ps.dz2ToA2 * ps.da2ToZ3),
+            op(t('Final switch', '过最后开关'), `${fmt(ps.dxToZ2 * ps.dz2ToA2 * ps.da2ToZ3)} × ${fmt(ps.dz3ToA3)}`, ps.dxToZ2 * ps.dz2ToA2 * ps.da2ToZ3 * ps.dz3ToA3),
+            op(t('Loss slope', '乘扣分斜率'), `${fmt(ps.dxToZ2 * ps.dz2ToA2 * ps.da2ToZ3 * ps.dz3ToA3)} × (${fmt(ps.da3ToC)})`, ps.totalGrad),
+          ],
           figure: {
             kind: 'network',
             label: t(
@@ -1063,6 +1180,11 @@ export const ch2: Unit[] = [
             `ΔC_linear = ${n(linearDeltaC, 5)}   vs   ΔC_exact = ${n(actualDeltaC, 5)}`,
             `一阶预测 ΔC = ${n(linearDeltaC, 5)}   对比   真实变化 ΔC = ${n(actualDeltaC, 5)}`,
           ),
+          work: [
+            op(t('Estimate', '斜率估算'), `${fmt(ps.totalGrad)} × (${dw})`, linearDeltaC),
+            op(t('Actual', '实测差值'), `${fmt(cAfter)} − ${fmt(cBefore)}`, actualDeltaC),
+            op(t('Miss', '两者差距'), `abs(${fmt(actualDeltaC)} − (${fmt(linearDeltaC)}))`, Math.abs(actualDeltaC - linearDeltaC)),
+          ],
           figure: {
             kind: 'bars',
             label: t(

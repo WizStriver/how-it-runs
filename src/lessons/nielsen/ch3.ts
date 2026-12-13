@@ -1,3 +1,4 @@
+import { op, fmt, sumTerms } from './working'
 import { bookCard } from './catalog'
 // @Author: XieBaoBin
 
@@ -96,6 +97,11 @@ export function fitPolyRegularized(
   noiseScale: number,
 ): {
   weights: number[]
+  training: { x: number; y: number }[]
+  firstStep: { weight: number; gradient: number; next: number }[]
+  finalStep: { weight: number; gradient: number; next: number }[]
+  trainErrors: number[]
+  valErrors: number[]
   trainHistory: number[]
   valHistory: number[]
   evalX: number[]
@@ -105,6 +111,8 @@ export function fitPolyRegularized(
   l1Norm: number
   nonZeroCount: number
 } {
+  const firstStep: {weight: number; gradient: number; next: number}[] = []
+  const finalStep: typeof firstStep = []
   const nTrain = 7
   const trainX = Array.from(
     { length: nTrain },
@@ -153,6 +161,7 @@ export function fitPolyRegularized(
       }
     }
     for (let k = 0; k < dims; k += 1) {
+      const weight = w[k]
       if (k === 0) {
         w[k] -= lr * grad[k]
       } else if (mode === 'l2') {
@@ -165,6 +174,10 @@ export function fitPolyRegularized(
         else w[k] = 0
       } else {
         w[k] -= lr * grad[k]
+      }
+      if (step === 0 || step === steps - 1) {
+        const log = step === 0 ? firstStep : finalStep
+        log.push({weight, gradient: grad[k], next: w[k]})
       }
     }
   }
@@ -184,8 +197,13 @@ export function fitPolyRegularized(
   const l1Norm = nonBias.reduce((s, v) => s + Math.abs(v), 0)
   const nonZeroCount = nonBias.filter((v) => Math.abs(v) > 1e-4).length
 
+  const misses = (xs: number[], ys: number[]) => xs.map((x,i) =>
+    polyFeatures(x).reduce((acc,v,k) => acc + v * w[k], 0) - ys[i])
   return {
     weights: w,
+    training: trainX.map((x,i) => ({x,y:trainY[i]})), firstStep, finalStep,
+    trainErrors: misses(trainX, trainY),
+    valErrors: misses(valX, valY),
     trainHistory,
     valHistory,
     evalX,
@@ -201,6 +219,8 @@ export function dropoutEnsembleAnalysis(
   keepProb: number,
   noiseLevel: number,
 ): {
+  hiddenActs: number[]
+  outWeights: number[]
   fullLogit: number
   unscaledSubsetOutputs: number[]
   exactEnsembleMean: number
@@ -237,6 +257,7 @@ export function dropoutEnsembleAnalysis(
   const noisyScaled = Math.abs(keepProb * noiseLevel * outWeights[0])
 
   return {
+    hiddenActs, outWeights,
     fullLogit,
     unscaledSubsetOutputs,
     exactEnsembleMean,
@@ -252,6 +273,8 @@ export function weightInitSimulation(
   activeFrac: number,
   biasStd: number,
 ): {
+  naiveScores: number[]
+  scaledScores: number[]
   theoreticalNaiveStd: number
   theoreticalScaledStd: number
   empiricalNaiveStd: number
@@ -323,6 +346,7 @@ export function weightInitSimulation(
   }
 
   return {
+    naiveScores: zNaive, scaledScores: zScaled,
     theoreticalNaiveStd: Math.sqrt(nActive + biasStd * biasStd),
     theoreticalScaledStd: Math.sqrt(activeFrac + biasStd * biasStd),
     empiricalNaiveStd: stNaive.std,
@@ -340,6 +364,7 @@ export function ravineOptimizationCompare(
   mu: number,
   eta: number,
 ): {
+  path: {u:number; v:number; du:number; dv:number; cost:number}[]
   sgdLogCosts: number[]
   momLogCosts: number[]
   hessianLogCosts: number[]
@@ -355,11 +380,13 @@ export function ravineOptimizationCompare(
   let velU = 0
   let velV = 0
 
+  const path = []
   const sgdLogCosts: number[] = []
   const momLogCosts: number[] = []
   const hessianLogCosts: number[] = []
 
   for (let step = 0; step <= 25; step += 1) {
+    path.push({u:uM, v:vM, du:velU, dv:velV, cost:cost(uM,vM)})
     if (step % 5 === 0) {
       sgdLogCosts.push(n(Math.log10(Math.max(1e-12, cost(uS, vS))), 3))
       momLogCosts.push(n(Math.log10(Math.max(1e-12, cost(uM, vM))), 3))
@@ -380,7 +407,7 @@ export function ravineOptimizationCompare(
   }
 
   return {
-    sgdLogCosts,
+    path, sgdLogCosts,
     momLogCosts,
     hessianLogCosts,
     sgdFinalCost: cost(uS, vS),
@@ -458,10 +485,10 @@ const regControls: Knob[] = [
 ]
 
 const expOptions: Pair[] = [
-  ['1× base', '1× 原样本'],
-  ['2× shifted', '2× 平移扩充'],
-  ['4× shift+rot', '4× 平移旋转'],
-  ['8× full aug', '8× 充分扩充'],
+  ['1× (8 strokes)', '1×（8 份）'],
+  ['2× (16 strokes)', '2×（16 份）'],
+  ['4× (32 strokes)', '4×（32 份）'],
+  ['8× (64 strokes)', '8×（64 份）'],
 ]
 
 const dropoutControls: Knob[] = [
@@ -595,6 +622,8 @@ export const ch3: Unit[] = [
       const cmp = singleNeuronTrainingComparison(z0, eta, 60)
       const epochs = [0, 10, 20, 30, 40, 50, 60]
       const logits = [1.8, 0.6 + boost, -0.4]
+      const shares = logits.map(v => Math.exp(v))
+      const shareTotal = shares.reduce((sum,v) => sum + v, 0)
       const probs = softmaxProbs(logits)
       const ceLoss = -Math.log(Math.max(1e-12, probs[0]))
       const grads = [probs[0] - 1, probs[1], probs[2]]
@@ -610,6 +639,12 @@ export const ch3: Unit[] = [
             `∂C_quad/∂w = (a−y)σ'(z) = ${n(cmp.quadGrad0, 4)}   vs   ∂C_CE/∂w = a−y = ${n(cmp.ceGrad0, 4)}`,
             `∂C_平方/∂w = (a−y)σ'(z) = ${n(cmp.quadGrad0, 4)}   对比   ∂C_交叉熵/∂w = a−y = ${n(cmp.ceGrad0, 4)}`,
           ),
+          work: [
+            op(t('Initial guess', '起始猜测'), `1 ÷ (1 + exp(${-z0}))`, sigmoid(z0)),
+            op(t('Slope', '开关斜率'), `${fmt(sigmoid(z0))} × (1 − ${fmt(sigmoid(z0))})`, cmp.sp0),
+            op(t('Squared loss', '平方扣分后走一步'), `${z0} − ${eta} × ${fmt(cmp.quadGrad0)}`, z0 - eta * cmp.quadGrad0),
+            op(t('Cross-entropy', '交叉熵后走一步'), `${z0} − ${eta} × ${fmt(cmp.ceGrad0)}`, z0 - eta * cmp.ceGrad0),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Gradient step', '训练步数'),
@@ -638,6 +673,11 @@ export const ch3: Unit[] = [
             `C_CE(y=0, a=${n(cmp.ceOutputs[0], 3)}) = −ln(1 − a) = ${n(-Math.log(Math.max(1e-9, 1 - sigmoid(z0))), 3)} nats`,
             `C_交叉熵(y=0, a=${n(cmp.ceOutputs[0], 3)}) = −ln(1 − a) = ${n(-Math.log(Math.max(1e-9, 1 - sigmoid(z0))), 3)} 奈特`,
           ),
+          work: [
+            op(t('Chance of 0', '正确答案的概率'), `1 − ${fmt(sigmoid(z0))}`, 1 - sigmoid(z0)),
+            op(t('Penalty', '越少见扣得越多'), `−ln(${fmt(1 - sigmoid(z0))})`, -Math.log(1 - sigmoid(z0))),
+            op(t('Back-check', '倒推概率'), `exp(−${fmt(-Math.log(1 - sigmoid(z0)))})`, 1 - sigmoid(z0)),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -683,6 +723,12 @@ export const ch3: Unit[] = [
             `先用指数函数把三个分数各变成正数，再分别除以它们的总和，这叫 Softmax。第 1 类现在分到 ${n(probs[1] * 100, 1)}%。试着抬高它的分数。三类的份额合起来始终是 100%，其他两类就得让出一部分。`,
           ),
           formula: `a_j = exp(z_j) / Σ exp(z_k),   Σ a_j = ${n(probs[0] + probs[1] + probs[2], 3)}`,
+          work: [
+            op(t('Boost class 1','只给第 1 类加分'), `0.6 + (${boost})`, logits[1]),
+            op(t('Three scores', '三个起始分'), `exp([${logits.map(v => fmt(v)).join(', ')}])`, shares.map(v => fmt(v)).join(', ')),
+            op(t('All votes', '合计'), sumTerms(shares), shareTotal),
+            op(t('Share for 1', '第 1 类占比'), `${fmt(shares[1])} ÷ ${fmt(shareTotal)}`, probs[1]),
+          ],
           figure: {
             kind: 'bars',
             label: t(
@@ -704,6 +750,12 @@ export const ch3: Unit[] = [
             `答案是第 0 类，所以三类的目标份额是 [1, 0, 0]。用预测份额逐个减去目标，得到三个斜率。第一个是 ${n(probs[0], 3)} − 1。更新时减掉这个负数，第 0 类就会加分，另两类则减分。`,
           ),
           formula: `C = −ln(a_0) = ${n(ceLoss, 3)},   ∂C/∂z_j = a_j − 1_{j=0} = [${n(grads[0], 3)}, ${n(grads[1], 3)}, ${n(grads[2], 3)}]`,
+          work: [
+            op(t('Chance of 0', '第 0 类的概率'), `${fmt(shares[0])} ÷ ${fmt(shareTotal)}`, probs[0]),
+            op(t('Penalty', '扣分'), `−ln(${fmt(probs[0])})`, ceLoss),
+            op(t('Right class', '正确项减 1'), `${fmt(probs[0])} − 1`, grads[0]),
+            op(t('Other classes', '其余项减 0'), `[${fmt(probs[1])}, ${fmt(probs[2])}] − [0, 0]`, grads.slice(1).map(v=>fmt(v)).join(', ')),
+          ],
           figure: {
             kind: 'bars',
             label: t(
@@ -743,6 +795,11 @@ export const ch3: Unit[] = [
       const noneRes = fitPolyRegularized('none', 0, noise)
       const curRes = fitPolyRegularized(mode, lambda, noise)
       const checkpoints = [0, 80, 160, 240, 320, 400]
+      const trainSquares = curRes.trainErrors.map(v => v ** 2)
+      const valSquares = curRes.valErrors.map(v => v ** 2)
+      const basis = polyFeatures(0.5)
+      const weightTerms = curRes.weights.map((v,i) => v * basis[i])
+      const shrink = mode === 'none' ? 0 : 0.25 * lambda / 7
 
       return [
         {
@@ -755,6 +812,25 @@ export const ch3: Unit[] = [
             `Val MSE: ${curRes.valHistory[5]}   vs   Train MSE: ${curRes.trainHistory[5]}   (gap = ${n(curRes.valHistory[5] - curRes.trainHistory[5], 4)})`,
             `验证 MSE：${curRes.valHistory[5]}   对比   训练 MSE：${curRes.trainHistory[5]}（差值 = ${n(curRes.valHistory[5] - curRes.trainHistory[5], 4)}）`,
           ),
+          probe: {
+            label: t('Practice point','查看训练点'),
+            choices: curRes.training.map(({x,y}, i) => ({
+              name: `${i+1} · (${fmt(x)}, ${fmt(y)})`,
+              rows: [
+                op(t('First guess','起点都为 0'), `0 − (${fmt(y)})`, -y),
+                op(t('Push on w₁','对首个权重的影响'), `${fmt(-y)} × (${fmt(x)})`, -y * x),
+                op(t('Mean push','七点平均斜率'), `(${sumTerms(curRes.training.map(p=>-p.y*p.x))}) ÷ 7`, curRes.firstStep[1].gradient),
+                op(t('First data step','先按数据走'), `0 − 0.25 × (${fmt(curRes.firstStep[1].gradient)})`, -0.25 * curRes.firstStep[1].gradient),
+                op(t('After penalty','计入限制后'), mode === 'l1' ? `max(0, ${fmt(-0.25 * curRes.firstStep[1].gradient)} − ${fmt(shrink)})` : t('No shrinkage at 0','起点为零，没有额外扣除'), curRes.firstStep[1].next),
+              ],
+            })),
+          },
+          work: [
+            op(t('First miss', '训练第一题的误差平方'), `(${fmt(curRes.trainErrors[0])})²`, trainSquares[0]),
+            op(t('Seven in all', '七题相加'), sumTerms(trainSquares), trainSquares.reduce((s,v) => s + v, 0)),
+            op(t('Divide by 7', '训练平均'), `${fmt(trainSquares.reduce((s,v) => s + v, 0))} ÷ 7`, curRes.trainHistory[5]),
+            op(t('Check on 20', '换 20 题验证'), `${fmt(valSquares.reduce((s,v) => s + v, 0))} ÷ 20`, curRes.valHistory[5]),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Gradient step', '训练步数'),
@@ -780,6 +856,23 @@ export const ch3: Unit[] = [
             `||w||₂: ${n(noneRes.l2Norm, 3)} (unreg) → ${n(curRes.l2Norm, 3)} (selected)`,
             `||w||₂：${n(noneRes.l2Norm, 3)}（无正则）→ ${n(curRes.l2Norm, 3)}（当前方案）`,
           ),
+          probe: {
+            label: t('Build each term at x = 0.5','在 x = 0.5 处逐项计算'),
+            initial: 2,
+            choices: basis.map((v,i) => ({
+              name: 'P' + i,
+              rows: [
+                op(t('Start with','起点'), 'P₀ = 1, P₁ = x', '1, 0.5'),
+                op(t('Next shape','求这一项'), i<2 ? 'P' + i : `(${2*i-1} × 0.5 × (${fmt(basis[i-1])}) − ${i-1} × (${fmt(basis[i-2])})) ÷ ${i}`, v),
+                op(t('Weight × shape','权重乘这一项'), `${fmt(curRes.weights[i])} × (${fmt(v)})`, weightTerms[i]),
+              ],
+            })),
+          },
+          work: [
+            op(t('Seven shapes', '七项取值'), 'P₀…P₆', basis.map(v=>fmt(v)).join(', ')),
+            op(t('Weighted sum', '逐项乘权重再加'), sumTerms(weightTerms), weightTerms.reduce((s,v) => s + v, 0)),
+            op(t('Compare target', '和目标比较'), `${curRes.predY[6]} − ${curRes.trueY[6]}`, n(curRes.predY[6] - curRes.trueY[6])),
+          ],
           figure: {
             kind: 'lines',
             xLabel: 'x',
@@ -799,13 +892,31 @@ export const ch3: Unit[] = [
         {
           title: t('Shrink by a share or by an amount?', '按比例缩小，还是扣固定量？'),
           body: t(
-            'Try a weight of 0.05 with a shrink setting of 0.1. L2 takes a tenth, leaving 0.045. The L1 rule here takes up to 0.1 and stops at zero. The chart applies the selected rule to six weights, leaving the starting offset alone.',
-            '拿 0.05 的权重试算，设收缩强度为 0.1。L2 去掉十分之一，还剩 0.045。这里的 L1 最多扣 0.1，碰到 0 就停。图中按所选设置处理六个权重，起始偏置不参与收缩。',
+            `Look at the last of 400 updates. The data suggest one move. L2 then subtracts a fraction of the old weight. L1 instead subtracts a fixed amount from the new magnitude, stopping at zero. Compare that result with the matching bar. The bias is exempt.`,
+            `来看第 400 次更新。先按七个训练点给的建议走一步。L2 再减去原权重的一小部分，L1 则从新权重的绝对值扣固定量，最多扣到零。下面挑一根柱子验算。偏置不参与收缩。`,
           ),
           formula: t(
             `Weights with |w| > 0.0001 (w₁..w₆): ${curRes.nonZeroCount} / 6,   ||w||₁ = ${n(curRes.l1Norm, 3)}`,
             `|w| > 0.0001 的特征权重 (w₁..w₆)：${curRes.nonZeroCount} / 6，||w||₁ = ${n(curRes.l1Norm, 3)}`,
           ),
+          probe: {
+            label: t('Weight on the chart','查看柱子的权重'),
+            choices: curRes.finalStep.slice(1).map(({weight, gradient, next}, i) => {
+              const proposal = weight - 0.25 * gradient
+              return {
+                name: 'w' + (i + 1),
+                rows: [
+                  op(t('Data step','只按数据走'), `${fmt(weight)} − 0.25 × (${fmt(gradient)})`, proposal),
+                  op(t('Penalty step','限制强度'), `0.25 × ${mode === 'none' ? 0 : lambda} ÷ 7`, shrink),
+                  op(t('Bar height','柱子高度'), mode === 'l2' ? `${fmt(proposal)} − ${fmt(shrink)} × (${fmt(weight)})` :
+                    mode === 'l1' ? `${Math.sign(proposal)} × max(0, ${fmt(Math.abs(proposal))} − ${fmt(shrink)})` : fmt(proposal), next),
+                ],
+              }
+            }),
+          },
+          work: [
+            op(t('Final size', '实际六项绝对值之和'), sumTerms(curRes.weights.slice(1).map(Math.abs)), curRes.l1Norm),
+          ],
           figure: {
             kind: 'bars',
             label: t(
@@ -826,6 +937,11 @@ export const ch3: Unit[] = [
             `Val MSE: ${noneRes.valHistory[5]} → ${curRes.valHistory[5]},   Non-zero: ${curRes.nonZeroCount}/6`,
             `验证 MSE：${noneRes.valHistory[5]} → ${curRes.valHistory[5]}，非零权重：${curRes.nonZeroCount}/6`,
           ),
+          work: [
+            op(t('Weight length', '权重长度变化'), `${fmt(curRes.l2Norm)} − ${fmt(noneRes.l2Norm)}`, curRes.l2Norm - noneRes.l2Norm),
+            op(t('Validation cost', '验证扣分变化'), `${curRes.valHistory[5]} − ${noneRes.valHistory[5]}`, n(curRes.valHistory[5] - noneRes.valHistory[5], 4)),
+            op(t('What changed?', '验证结果'), t('Lower penalty wins','扣分较少更好'), curRes.valHistory[5] < noneRes.valHistory[5] ? t('Improved','更准') : curRes.valHistory[5] === noneRes.valHistory[5] ? t('Tied at this precision','显示精度下相同') : t('Worse','变差')),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -889,14 +1005,18 @@ export const ch3: Unit[] = [
       const maskVector = [1, 2, 3, 4].map((slot) =>
         slot <= 4 - analysis.maskedCount ? 1 : 0,
       )
-      const hiddenVals = [0.92, 0.78, 0.61, 0.85].map((h, i) =>
+      const hiddenVals = analysis.hiddenActs.map((h, i) =>
         maskVector[i] === 1 ? h : 0,
       )
 
-      // Closed-form expected excess MSE ~ noise^2 * d / (N_base * mult) + bias^2
-      const valErrors = multValues.map((m) =>
-        n(0.025 + (noise * noise * 4) / (8 * m), 4),
-      )
+      // The first eight readings lean high. Add balanced pairs and fit a constant by averaging.
+      const readings = multValues.map(m => {
+        const high = 4 * m + 1, low = 4 * m - 1
+        const mean = (high * (1 + noise) + low * (1 - noise)) / (8 * m)
+        return { high, low, mean }
+      })
+      const { high, low, mean } = readings[expIdx]
+      const valErrors = readings.map(({ mean }) => (mean - 1) ** 2)
 
       return [
         {
@@ -909,6 +1029,10 @@ export const ch3: Unit[] = [
             `Hidden mask = [${maskVector.join(', ')}]   (kept: ${4 - analysis.maskedCount}/4)`,
             `隐藏层掩码 = [${maskVector.join(', ')}]（保留：${4 - analysis.maskedCount}/4）`,
           ),
+          work: [
+            ...hiddenVals.map((v,i) => op(t('Vote '+(i+1),'第 '+(i+1)+' 票'), `${analysis.hiddenActs[i]} × ${maskVector[i]} × (${analysis.outWeights[i]})`, v * analysis.outWeights[i])),
+            op(t('Group score', '这一组的总分'), sumTerms(hiddenVals.map((v,i) => v * analysis.outWeights[i])), hiddenVals.reduce((s,v,i) => s + v * analysis.outWeights[i], 0)),
+          ],
           figure: {
             kind: 'network',
             label: t(
@@ -941,6 +1065,15 @@ export const ch3: Unit[] = [
             `Σ P·f = ${n(analysis.exactEnsembleMean, 4)} = p·f_full = ${n(analysis.scaledFullPass, 4)}`,
             `Σ P·f_子网 = ${n(analysis.exactEnsembleMean, 4)} = p·f_整网 = ${n(analysis.scaledFullPass, 4)}`,
           ),
+          work: [
+            ...[[0,2],[1,3],[2,3]].map(([i,j],index) => op(
+              t('Mask ','子网 ') + 'ABC'[index],
+              `${analysis.hiddenActs[i]} × ${analysis.outWeights[i]} + ${analysis.hiddenActs[j]} × (${analysis.outWeights[j]})`,
+              analysis.unscaledSubsetOutputs[index])),
+            op(t('All four', '全员到齐'), sumTerms(analysis.hiddenActs.map((v,i) => v * analysis.outWeights[i])), analysis.fullLogit),
+            op(t('Expected share', '乘参与机会'), `${fmt(analysis.fullLogit)} × ${keepProb}`, analysis.scaledFullPass),
+            op(t('Check 16 groups', '用 16 组复核'), t('Sum of score × chance','各组分数乘概率再加'), analysis.exactEnsembleMean),
+          ],
           figure: {
             kind: 'bars',
             label: t(
@@ -971,6 +1104,10 @@ export const ch3: Unit[] = [
             `Single-unit shock: ±${n(analysis.noisyErrorUnscaled, 3)} → ±${n(analysis.noisyErrorScaled, 3)}`,
             `单路扰动偏移：±${n(analysis.noisyErrorUnscaled, 3)} → ±${n(analysis.noisyErrorScaled, 3)}`,
           ),
+          work: [
+            op(t('Vote shift', '第一票的改动'), `${noise} × 1.2`, analysis.noisyErrorUnscaled),
+            op(t('Mean shift', '平均改动'), `${fmt(analysis.noisyErrorUnscaled)} × ${keepProb}`, analysis.noisyErrorScaled),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -1005,21 +1142,28 @@ export const ch3: Unit[] = [
         {
           title: t('Practice with variations', '换个写法再练习'),
           body: t(
-            `A slightly tilted 7 can still be a 7. Such variations give a learner extra practice. This illustration starts with eight examples and assumes more examples reduce one part of the error. It estimates 0.025 + 4 × ${n(noise, 2)}² ÷ (8 × ${mult}). The digit experiments in the book used real images.`,
-            `稍微写斜一点，7 还是 7。这样的变体可以拿来多练习。图里从 8 个样本出发，假定增加样本能减小一部分误差，用 0.025 + 4 × ${n(noise, 2)}² ÷ (8 × ${mult}) 来估算。原书的数字识别实验用的是真实图片。`,
+            `A tilted 7 can still be a 7. Try a simpler variation. We know a stroke is 1 unit wide. Five copies look ${fmt(noise)} wider and three look ${fmt(noise)} narrower. Estimate its width by averaging. Each extra set adds four of each kind. The errors balance better here. Adding only wide copies could make the guess worse.`,
+            `7 写斜一点，还是 7。先试一种简单变化。原笔画宽 1 格，5 份副本各宽了 ${fmt(noise)} 格，3 份各窄了 ${fmt(noise)} 格。用平均宽度来猜原宽。每多一组就各加 4 份，偏差更容易抵消。如果只加偏宽的，反倒可能猜得更偏。`,
           ),
           formula: t(
-            `Data = ${mult}× base → Validation MSE = ${valErrors[expIdx]}`,
-            `数据 = ${mult}× 原样本 → 预期验证 MSE = ${valErrors[expIdx]}`,
+            `${mult}× samples → squared miss ${fmt(valErrors[expIdx])}`,
+            `样本扩到 ${mult} 倍 → 误差平方 ${fmt(valErrors[expIdx])}`,
           ),
+          work: [
+            op(t('Copies', '共几份'), `8 × ${mult}`, 8 * mult),
+            op(t('Wider', '偏宽的份数'), `5 + 4 × (${mult} − 1)`, high),
+            op(t('Narrower', '偏窄的份数'), `3 + 4 × (${mult} − 1)`, low),
+            op(t('Estimate', '取平均'), `(${high} × ${fmt(1 + noise)} + ${low} × ${fmt(1 - noise)}) ÷ ${8 * mult}`, mean),
+            op(t('Squared miss', '差多少再平方'), `(${fmt(mean)} − 1)²`, valErrors[expIdx]),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Dataset size multiplier', '训练数据扩充倍数'),
-            yLabel: t('Expected validation MSE', '预期验证误差'),
+            yLabel: t('Squared miss', '误差平方'),
             x: multValues,
             series: [
               {
-                name: t('Augmented validation error', '扩充后验证误差'),
+                name: t('Squared width error', '宽度误差平方'),
                 values: valErrors,
               },
             ],
@@ -1055,6 +1199,10 @@ export const ch3: Unit[] = [
       )
       const scaledStds = fanIns.map(() => n(sim.theoreticalScaledStd, 2))
       const epochs = [0, 5, 10, 15, 20]
+      const count = Math.round(nIn * activeFrac)
+      const slopes = sim.scaledScores.map(v => sigmoid(v) * (1 - sigmoid(v)))
+      const slopeSum = slopes.reduce((s,v) => s + v, 0)
+      const start = sigmoid(sim.empiricalScaledStd)
 
       return [
         {
@@ -1067,6 +1215,12 @@ export const ch3: Unit[] = [
             `std(z_naive) = √(${Math.round(nIn * activeFrac)} + σ_b²) = ${n(sim.theoreticalNaiveStd, 2)}   vs   std(z_1/√n) = ${n(sim.theoreticalScaledStd, 2)}`,
             `N(0,1) 标准差 = √(${Math.round(nIn * activeFrac)} + σ_b²) = ${n(sim.theoreticalNaiveStd, 2)}   对比   1/√n 标准差 = ${n(sim.theoreticalScaledStd, 2)}`,
           ),
+          work: [
+            op(t('Active inputs', '打开的输入'), `${nIn} × ${activeFrac}`, count),
+            op(t('Original spread', '原来的分散程度'), `√(${count} + ${biasStd}²)`, sim.theoreticalNaiveStd),
+            op(t('Scale each wire', '逐条缩小权重'), `1 ÷ √${nIn}`, 1 / Math.sqrt(nIn)),
+            op(t('After scaling', '缩小后的分散程度'), `√(${activeFrac} + ${biasStd}²)`, sim.theoreticalScaledStd),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Fan-in n_in', '输入连接数 n_in'),
@@ -1089,6 +1243,20 @@ export const ch3: Unit[] = [
             `Saturated (|z| > 4): N(0,1) = ${n(sim.naiveSaturatedPct, 1)}%   vs   1/√n_in = ${n(sim.scaledSaturatedPct, 1)}%`,
             `|z| > 4 饱和占比：N(0,1) = ${n(sim.naiveSaturatedPct, 1)}%   对比   1/√n_in = ${n(sim.scaledSaturatedPct, 1)}%`,
           ),
+          probe: {
+            label: t('Inspect one of 200 units','查看 200 个单元中的一个'),
+            choices: sim.naiveScores.map((z,i) => ({
+              name: String(i+1),
+              rows: [
+                op(t('Original score','原始总分'), fmt(z), Math.abs(z)>4 ? t('Outside ±4','超出 ±4') : t('Inside ±4','在 ±4 内')),
+                op(t('Scaled score','缩小后总分'), fmt(sim.scaledScores[i]), Math.abs(sim.scaledScores[i])>4 ? t('Outside ±4','超出 ±4') : t('Inside ±4','在 ±4 内')),
+              ],
+            })),
+          },
+          work: [
+            op(t('Original count', '缩小前占比'), `${sim.naiveScores.filter(v => Math.abs(v) > 4).length} ÷ 200`, fmt(sim.naiveSaturatedPct) + '%'),
+            op(t('Scaled count', '缩小后占比'), `${sim.scaledScores.filter(v => Math.abs(v) > 4).length} ÷ 200`, fmt(sim.scaledSaturatedPct) + '%'),
+          ],
           figure: {
             kind: 'bars',
             label: t(
@@ -1109,6 +1277,11 @@ export const ch3: Unit[] = [
             `Mean σ′(z): ${n(sim.naiveMeanPrime, 4)} (naive)   vs   ${n(sim.scaledMeanPrime, 4)} (scaled)`,
             `平均 σ′(z)：${n(sim.naiveMeanPrime, 4)}（未缩放）   对比   ${n(sim.scaledMeanPrime, 4)}（1/√n_in 缩放）`,
           ),
+          work: [
+            op(t('First output', '缩小后第一项'), `σ(${fmt(sim.scaledScores[0])})`, sigmoid(sim.scaledScores[0])),
+            op(t('Its slope', '这一项的斜率'), `${fmt(sigmoid(sim.scaledScores[0]))} × (1 − ${fmt(sigmoid(sim.scaledScores[0]))})`, slopes[0]),
+            op(t('Mean of 200', '200 项平均'), `${fmt(slopeSum)} ÷ 200`, sim.scaledMeanPrime),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -1147,6 +1320,12 @@ export const ch3: Unit[] = [
             `Cost drop over 20 epochs: ${sim.naiveCurve[0]}→${sim.naiveCurve[4]} (naive) vs ${sim.scaledCurve[0]}→${sim.scaledCurve[4]} (1/√n_in)`,
             `20 轮代价变化：${sim.naiveCurve[0]}→${sim.naiveCurve[4]}（未缩放）对比 ${sim.scaledCurve[0]}→${sim.scaledCurve[4]}（1/√n_in）`,
           ),
+          work: [
+            op(t('Starting guess', '以缩小后的标准差为起点'), `σ(${fmt(sim.empiricalScaledStd)})`, start),
+            op(t('First penalty', '第一笔扣分'), `${fmt(start)}² ÷ 2`, 0.5 * start ** 2),
+            op(t('New weight', '第一次调权重'), `${fmt(sim.empiricalScaledStd)} − 0.35 × ${fmt(start)}² × (1 − ${fmt(start)})`, sim.empiricalScaledStd - 0.35 * start ** 2 * (1 - start)),
+            op(t('After 20', '20 次后扣分'), `${sim.scaledCurve[0]} → …`, sim.scaledCurve.at(-1)!),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Epoch', '训练轮次'),
@@ -1214,19 +1393,17 @@ export const ch3: Unit[] = [
         )
       }
 
-      // Illustrative overfitting trajectory: scan argmin dynamically and apply patience rule
-      const epochXs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-      const trainCurve = epochXs.map((e) =>
-        n(0.45 * Math.exp(-0.32 * e) + 0.02, 3),
-      )
-      const valCurve = epochXs.map((e) =>
-        n(
-          0.46 * Math.exp(-0.28 * e) +
-            0.028 * Math.max(0, e - 5) ** 1.35 +
-            0.05,
-          3,
-        ),
-      )
+      // A trainable scalar starts at 0. The training and validation labels deliberately differ.
+      const epochXs = [0], guesses = [0]
+      const trainCurve = [0.25], valCurve = [0.75 ** 2 / 4]
+      for (let epoch = 1; epoch <= 65; epoch++) {
+        const before = guesses[epoch - 1]
+        const guess = before - eta * (before - 1) / 2
+        epochXs.push(epoch)
+        guesses.push(guess)
+        trainCurve.push((guess - 1) ** 2 / 4)
+        valCurve.push((guess - 0.75) ** 2 / 4)
+      }
       let bestEpoch = 0
       let noImprove = 0
       let stopEpoch = epochXs.length - 1
@@ -1243,8 +1420,10 @@ export const ch3: Unit[] = [
         }
       }
 
+      epochXs.length = stopEpoch + 1
+      trainCurve.length = stopEpoch + 1
+      valCurve.length = stopEpoch + 1
       const gradVarRel = [1.0, 0.1, 0.02]
-      const stepCostRel = [1.0, 0.28, 0.12] // simulated vectorization proxy (not live hardware timing)
 
       return [
         {
@@ -1257,6 +1436,11 @@ export const ch3: Unit[] = [
             `Stability threshold η_max = 2 / κ ≈ 1.67   |   current η = ${n(eta, 2)} (${Math.abs(1 - 1.2 * eta) < 1 ? 'stable' : 'unstable'})`,
             `稳定阈值 η_max = 2 / κ ≈ 1.67   |   当前 η = ${n(eta, 2)}（${Math.abs(1 - 1.2 * eta) < 1 ? '稳定收敛' : '已越过稳定上限'}）`,
           ),
+          work: [
+            op(t('Initial slope', '碗底外的初始斜率'), '2 × 0.6 × 1', 1.2),
+            op(t('Take a step', '走一步'), `1 − ${eta} × 1.2`, 1 - eta * 1.2),
+            op(t('New penalty', '新扣分'), `0.6 × (${fmt(1 - eta * 1.2)})²`, runQuad(eta)[1]),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Step', '更新步数'),
@@ -1276,25 +1460,45 @@ export const ch3: Unit[] = [
         {
           title: t('Save the best practice round', '保留表现最好的一轮'),
           body: t(
-            `The check questions test what practice has taught you. In this example their lowest penalty is ${valCurve[bestEpoch]} at round ${bestEpoch}. Wait ${patience} rounds for an improvement. At round ${stopEpoch} stop and restore the best version. Keep the final exam untouched.`,
-            `用单独的验证题检查练习效果。这组示例中，第 ${bestEpoch} 轮扣分最低，为 ${valCurve[bestEpoch]}。再等 ${patience} 轮还没进步，就在第 ${stopEpoch} 轮停下，拿回最好的一版。最后的考试题继续留着。`,
+            `One dial starts at 0. The practice card says 1, the separate check card says 0.75. Each scores a miss as the squared gap divided by 4. Move toward 1 using step size ${eta}. The best check score came at round ${bestEpoch}. Stop after ${patience} rounds without improvement.`,
+            `旋钮从 0 起。练习卡的答案是 1，另留一张验证卡，答案是 0.75。两张都按差的平方除以 4 扣分。用步长 ${eta} 向 1 靠近。第 ${bestEpoch} 轮验证扣分最少，连续 ${patience} 轮没再进步就停。`,
           ),
           formula: t(
             `Best val epoch = ${bestEpoch},   Patience = ${patience} → Stop at epoch ${stopEpoch}`,
             `最佳验证轮 = ${bestEpoch}，耐心轮数 = ${patience} → 在第 ${stopEpoch} 轮早停`,
           ),
+          probe: {
+            label: t('Check a round','复算某一轮'),
+            choices: epochXs.slice(1).map(round => {
+              const old = guesses[round-1], value = guesses[round]
+              return {
+                name: `${round-1} → ${round}`,
+                rows: [
+                  op(t('Practice slope', '练习题斜率'), `(${fmt(old)} − 1) ÷ 2`, (old - 1) / 2),
+                  op(t('Turn dial','调旋钮'), `${fmt(old)} − ${eta} × (${fmt((old - 1) / 2)})`, value),
+                  op(t('Practice','练习扣分'), `(${fmt(value)} − 1)² ÷ 4`, trainCurve[round]),
+                  op(t('Check','验证扣分'), `(${fmt(value)} − 0.75)² ÷ 4`, valCurve[round]),
+                ],
+              }
+            }),
+          },
+          work: [
+            op(t('Best so far', '最低验证扣分'), t('Round '+bestEpoch, '第 '+bestEpoch+' 轮'), valCurve[bestEpoch]),
+            op(t('Wait', '观察后几轮'), valCurve.slice(bestEpoch + 1, stopEpoch + 1).map(v => fmt(v)).join(' → '), t((stopEpoch-bestEpoch)+' rounds', (stopEpoch-bestEpoch)+' 轮')),
+            op(t('Restore', '停止后取回'), t('Stop at '+stopEpoch, '第 '+stopEpoch+' 轮停止'), t('Round '+bestEpoch, '第 '+bestEpoch+' 轮')),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Epoch', '训练轮次'),
-            yLabel: t('Illustrative loss', '示意损失'),
+            yLabel: t('Loss on this card', '本题扣分'),
             x: epochXs,
             series: [
               {
-                name: t('Illustrative train loss (fits weights)', '示意训练损失（只调权重）'),
+                name: t('Practice · target 1', '练习 · 目标 1'),
                 values: trainCurve,
               },
               {
-                name: t('Illustrative validation loss (picks stop)', '示意验证损失（决定早停）'),
+                name: t('Check · target 0.75', '验证 · 目标 0.75'),
                 values: valCurve,
               },
             ],
@@ -1304,25 +1508,30 @@ export const ch3: Unit[] = [
         {
           title: t('How often do the weights change?', '多久改一次权重？'),
           body: t(
-            `Group 1,000 examples into sets of ${m}. You get ${1000 / m} updates. Averaging independent examples from the same source cuts the variance of the suggested change to 1/${m} of a single example’s. The times illustrate possible speedups on parallel hardware.`,
-            `1,000 道题每 ${m} 道一组，共能改 ${1000 / m} 次权重。从同一来源独立抽题，把建议取平均，建议的波动用方差衡量，就剩单题的 1/${m}。耗时一列是并行计算的示意值。`,
+            `Group 1,000 examples into sets of ${m}. You get ${1000 / m} updates. Averaging independent examples from the same source cuts the variance of the suggested change to 1/${m} of a single example’s. The spread shrinks by the square root of that fraction.`,
+            `1,000 道题每 ${m} 道一组，共能改 ${1000 / m} 次权重。从同一来源独立抽题，把建议取平均，建议的波动用方差衡量，就剩单题的 1/${m}。把方差比开方，就得到标准差之比。`,
           ),
           formula: t(
             `Under i.i.d. draws: Var(∇_batch) ∝ 1/m = ${n(1 / m, 3)},   updates per 1000 samples = ${1000 / m}`,
             `独立同分布假设下：Var(∇_batch) ∝ 1/m = ${n(1 / m, 3)}，每千样本更新 ${1000 / m} 次`,
           ),
+          work: [
+            op(t('Updates', '更新次数'), `1,000 ÷ ${m}`, 1000 / m),
+            op(t('Variance ratio', '方差占比'), `1 ÷ ${m}`, fmt(100 / m) + '%'),
+            op(t('Relative spread', '标准差之比'), `√(1 ÷ ${m})`, n(100 / Math.sqrt(m),2) + '%'),
+          ],
           figure: {
             kind: 'table',
             head: [
               'm',
               t('Relative variance (1/m, i.i.d.)', '相对方差 (1/m，独立抽样)'),
-              t('Simulated epoch time (proxy)', '模拟单轮耗时（示意）'),
+              t('Relative spread', '标准差之比'),
               t('Updates / 1k samples', '每千样本更新次数'),
             ],
             rows: [
-              [1, '100%', '1.00×', 1000],
-              [10, '10%', '0.28×', 100],
-              [50, '2%', '0.12×', 20],
+              [1, '100%', '100%', 1000],
+              [10, '10%', '31.62%', 100],
+              [50, '2%', '14.14%', 20],
             ],
             highlight: batchIdx,
           },
@@ -1334,9 +1543,14 @@ export const ch3: Unit[] = [
             '比较百分数前先看中间一列。每行用了多少个隐藏单元、多少练习题，最后考的是同一套题吗？表里是书中记录的成绩。上方的旋钮只改变这堂课的小实验。',
           ),
           formula: t(
-            `Current knobs: η=${n(eta, 2)}, patience=${patience}, m=${m} (rel. var ${n(gradVarRel[batchIdx] * 100, 0)}%, time proxy ${n(stepCostRel[batchIdx], 2)}×)`,
-            `当前参数：η=${n(eta, 2)}，耐心=${patience}，m=${m}（方差比 ${n(gradVarRel[batchIdx] * 100, 0)}%，耗时示意 ${n(stepCostRel[batchIdx], 2)}×）`,
+            `Current knobs: η=${n(eta, 2)}, patience=${patience}, m=${m} (rel. var ${n(gradVarRel[batchIdx] * 100, 0)}%, spread ${fmt(100 / Math.sqrt(m))}%)`,
+            `当前参数：η=${n(eta, 2)}，耐心=${patience}，m=${m}（方差比 ${n(gradVarRel[batchIdx] * 100, 0)}%，标准差比 ${fmt(100 / Math.sqrt(m))}%）`,
           ),
+          work: [
+            op(t('Our group','本次练习'), `1,000 ÷ ${m}`,t('updates ', '更新次数 ') + 1000/m),
+            op(t('Same test', '同是测试成绩'), '96.59% − 95.42%', t('1.17 points','1.17 个百分点')),
+            op(t('Different exams', '换过考题'), t('98.04% validation vs 96.49% test','98.04% 验证与 96.49% 测试'), t('Cannot attribute the difference','不能直接归因')),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -1407,6 +1621,8 @@ export const ch3: Unit[] = [
       })
       const reluPrimes = zGrid.map((z) => (z > 0 ? 1 : 0))
       const equiv = sigmoidTanhEquivalence(zProbe)
+      const trial = fitPolyRegularized('l2', 0.4, 0)
+      const plain = fitPolyRegularized('none', 0, 0)
 
       return [
         {
@@ -1419,6 +1635,23 @@ export const ch3: Unit[] = [
             `v' = μv − η∇C,   w' = w + v'   (μ=${n(mu, 2)}: log₁₀C = ${opt.momLogCosts[5]} vs SGD ${opt.sgdLogCosts[5]})`,
             `v' = μv − η∇C，w' = w + v'（μ=${n(mu, 2)}：log₁₀C = ${opt.momLogCosts[5]} 对比 SGD ${opt.sgdLogCosts[5]}）`,
           ),
+          probe: {
+            label: t('Momentum step','查看动量更新'),
+            choices: opt.path.slice(1).map((point,i) => {
+              const old = opt.path[i]
+              return {
+                name: `${i} → ${i+1}`,
+                rows: [
+                  op(t('Along the valley','沿谷底位移'), `${mu} × (${fmt(old.du)}) − ${eta} × (${fmt(old.u)})`, point.du),
+                  op(t('Across it','横向位移'), `${mu} × (${fmt(old.dv)}) − ${eta} × 16 × (${fmt(old.v)})`, point.dv),
+                  op(t('New position','原位置加位移'), `[${fmt(old.u)}, ${fmt(old.v)}] + [${fmt(point.du)}, ${fmt(point.dv)}]`, `[${fmt(point.u)}, ${fmt(point.v)}]`),
+                  op(t('Penalty','扣分'), `0.5 × (${fmt(point.u)})² + 8 × (${fmt(point.v)})²`, point.cost),
+                  op(t('Chart','图中读数'), `log₁₀(${fmt(point.cost)})`, Math.log10(Math.max(1e-12,point.cost))),
+                ],
+              }
+            }),
+          },
+          work: [],
           figure: {
             kind: 'lines',
             xLabel: t('Optimization step', '迭代步数'),
@@ -1447,6 +1680,12 @@ export const ch3: Unit[] = [
             'Gradient / Momentum: O(P) memory   vs   Full Hessian inverse: O(P²) memory, O(P³) time',
             '梯度 / 动量：O(P) 内存   对比   完整 Hessian 求逆：O(P²) 内存，O(P³) 时间',
           ),
+          work: [
+            op(t('Current run','当前实验'), t('Last 25-step loss','第 25 步扣分'), opt.momFinalCost),
+            op(t('One speed each', '每项存一个速度'), '100 × 1', 100),
+            op(t('All pairs', '记录每一对关系'), '100 × 100', 10000),
+            op(t('Cubic estimate', '求逆量级'), '100 × 100 × 100', 1000000),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -1475,6 +1714,12 @@ export const ch3: Unit[] = [
             '在同一输入处比较斜率。Sigmoid 和 tanh 在两端都会变平。ReLU 让正数原样通过，把负数挡住。折角 0 处没有唯一斜率，图中约定取 0。挪动输入看看差别。',
           ),
           formula: `σ(z) = (1 + tanh(z/2)) / 2 = ${n(equiv.sig, 5)}   |   ReLU′(z) = ${zProbe > 0 ? 1 : 0}`,
+          work: [
+            op(t('S-curve', '开关输出'), `1 ÷ (1 + exp(${-zProbe}))`, equiv.sig),
+            op(t('Slope', '开关斜率'), `${fmt(equiv.sig)} × (1 − ${fmt(equiv.sig)})`, equiv.sig * (1 - equiv.sig)),
+            op(t('Tanh slope', '另一条曲线的斜率'), `1 − tanh(${zProbe})²`, 1 - Math.tanh(zProbe) ** 2),
+            op(t('ReLU slope', '正数才放行'), `${zProbe} ${zProbe > 0 ? '>' : '≤'} 0`, Number(zProbe > 0)),
+          ],
           figure: {
             kind: 'lines',
             xLabel: 'z',
@@ -1491,13 +1736,19 @@ export const ch3: Unit[] = [
         {
           title: t('Put an explanation to the test', '给直觉出一道考题'),
           body: t(
-            'Suppose smaller weights always helped. Would shrinking them almost to zero improve every guess? Keep the practice data fixed, change only the penalty, and check on fresh questions. Look for a case where your prediction fails.',
-            '假设权重越小越好。那把它们几乎都缩到 0，每次预测都会更准吗？固定练习题，只改惩罚强度，再用新题检验。试着找出一个和猜想相反的例子。',
+            'Return to the curve from the second lesson in this chapter. Here seven practice points are clean. Train twice for 400 steps, once without a penalty and once with L2 at 0.4. Did smaller weights predict the 20 new points better? This comparison holds the data fixed.',
+            '回到本章第二课的曲线。固定七个没有噪声的练习点，分别用不加惩罚和强度 0.4 的 L2 练 400 步。看同一批 20 个新点，权重更小，猜得就更好吗？',
           ),
           formula: t(
-            'Plausible story ≠ proof; treat every story as a falsifiable empirical test',
-            '直观故事 ≠ 数学证明；每条直觉都必须经过可控实验检验',
+            'Compare the same 20 unseen points with and without a penalty',
+            '同一批 20 个新点，比较加惩罚与不加惩罚',
           ),
+          work: [
+            op(t('Check momentum','先看本次动量是否有用'), `${fmt(opt.momFinalCost)} − ${fmt(opt.sgdFinalCost)}`, opt.momFinalCost-opt.sgdFinalCost),
+            op(t('Weight length', '权重长度'), `${fmt(plain.l2Norm)}`, trial.l2Norm),
+            op(t('Error change', '验证误差变化'), `${trial.valHistory[5]} − ${plain.valHistory[5]}`, n(trial.valHistory[5] - plain.valHistory[5], 4)),
+            op(t('Which result?', '对照结论'), t('Smaller weights','更小的权重'), trial.valHistory[5] > plain.valHistory[5] ? t('Worse predictions','预测更差') : t('No higher error','误差未上升')),
+          ],
           figure: {
             kind: 'table',
             head: [

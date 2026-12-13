@@ -1,3 +1,4 @@
+import { op, fmt, sumTerms } from './working'
 import { bookCard } from './catalog'
 // @Author: XieBaoBin
 
@@ -152,6 +153,8 @@ export function rotatedAnisotropicMatrix(
 export interface WideNetworkResult {
   activations: [number, number][]
   weights: Mat2[]
+  localSlopes: Mat2[]
+  backward: Mat2[]
   jacobianToLayer1: Mat2
   normsDir1: number[]
   normsDir2: number[]
@@ -212,6 +215,7 @@ export function wideJacobian2x2(
   return {
     activations,
     weights,
+    localSlopes: spDiags, backward: jPerLayer,
     jacobianToLayer1: jPerLayer[0],
     normsDir1,
     normsDir2,
@@ -240,6 +244,8 @@ export function obstaclesSimulation(
   initScale: number,
   mu: number,
 ): {
+  samples: { inputs:number[]; outputs:number[]; derivatives:number[]; mean:number; variance:number }[]
+  training: { weights:number[]; activations:number[]; loss:number; velocities:number[] }[]
   layerDerivs: number[]
   layerSignalStd: number[]
   goodLossCurve: number[]
@@ -254,26 +260,31 @@ export function obstaclesSimulation(
   const layerSignalStd: number[] = []
   const bias = kind === 'sigmoid' ? 0.25 : 0.0
 
+  const samples = []
   let curActs = [...inputs]
   for (let l = 0; l < 4; l += 1) {
     const nextActs: number[] = []
+    const derivatives = []
     let derivSum = 0
     for (const x of curActs) {
       const z = initScale * x + bias
       const res = activate(z, kind)
       nextActs.push(res.a)
+      derivatives.push(res.deriv)
       derivSum += res.deriv
     }
     const meanAct = nextActs.reduce((s, v) => s + v, 0) / nextActs.length
     const variance =
       nextActs.reduce((s, v) => s + (v - meanAct) ** 2, 0) / nextActs.length
+    samples.push({inputs:curActs, outputs:nextActs, derivatives, mean:meanAct, variance})
     layerDerivs.push(n(derivSum / nextActs.length, 4))
     layerSignalStd.push(n(Math.min(10, Math.sqrt(variance)), 3))
     curActs = nextActs
   }
 
   // Coupled 4-layer scalar proxy optimization toward target y = 0.25
-  const runDeepOpt = (scale: number, momentum: number) => {
+  const training: {weights:number[]; activations:number[]; loss:number; velocities:number[]}[] = []
+  const runDeepOpt = (scale: number, momentum: number, record = false) => {
     const w = [scale, scale, scale, scale]
     const v = [0, 0, 0, 0]
     const lr = kind === 'relu' ? 0.04 : 0.25
@@ -295,6 +306,7 @@ export function obstaclesSimulation(
 
     for (let step = 0; step <= 30; step += 1) {
       const f = forwardLoss()
+      if (record) training.push({weights:[...w], activations:f.acts, loss:f.loss, velocities:[...v]})
       if (step % 5 === 0) {
         checkpoints.push(n(Math.min(2, f.loss), 4))
       }
@@ -313,9 +325,10 @@ export function obstaclesSimulation(
 
   const poorScale = kind === 'sigmoid' ? 2.4 : 0.2
   const poorBaselineCurve = runDeepOpt(poorScale, 0.0)
-  const goodLossCurve = runDeepOpt(initScale, mu)
+  const goodLossCurve = runDeepOpt(initScale, mu, true)
 
   return {
+    training, samples,
     layerDerivs,
     layerSignalStd,
     goodLossCurve,
@@ -445,6 +458,7 @@ export const ch5: Unit[] = [
       })
 
       const first = res.layers[0]
+      const last = res.layers[depth - 1]
       const ratioStr =
         res.ratioLayer1ToLast >= 1e-3
           ? String(n(res.ratioLayer1ToLast, 4))
@@ -465,6 +479,12 @@ export const ch5: Unit[] = [
             "z(l) = w·a(l−1) + b,   max σ'(z) = 0.25 at z = 0",
             "z(l) = w·a(l−1) + b，在 z = 0 处 σ'(z) 达到上限 0.25",
           ),
+          work: [
+            op(t('First score', '第一层总分'), `0.5 × ${w} + (${b})`, first.z),
+            op(t('First output', '第一层输出'), `σ(${fmt(first.z)})`, first.a),
+            op(t('First slope', '第一层斜率'), `${fmt(first.a)} × (1 − ${fmt(first.a)})`, first.sp),
+            op(t('Next score', '第二层总分'), `${fmt(first.a)} × ${w} + (${b})`, res.layers[1].z),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Layer index l', '层号 l'),
@@ -490,6 +510,10 @@ export const ch5: Unit[] = [
             `希望末尾输出 0。把末尾的纠错信号往回传 ${depth - 1} 次。传到第一层时，要乘权重再乘这一层的斜率，${n(w)} × ${n(first.sp, 4)} ≈ ${n(first.stepFactor, 4)}。把表中每一步的倍数连乘，就知道传到开头时放大或缩小了多少。`,
           ),
           formula: `|∂C/∂b₁| / |∂C/∂b(${depth})| = ${ratioStr} (${change})`,
+          work: [
+            op(t('Last signal', '末层纠错'), `(${fmt(last.a)} − 0) × ${fmt(last.sp)}`, last.delta),
+            ...res.layers.slice(0, -1).reverse().map(item => op(t('To layer '+item.layer, '传到第 '+item.layer+' 层'), `${fmt(res.layers[item.layer].delta)} × ${w} × ${fmt(item.sp)}`, item.delta)),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -517,6 +541,11 @@ export const ch5: Unit[] = [
             `log₁₀|∂C/∂b₁| = ${n(res.layers[0].logMag, 2)}   vs   log₁₀|∂C/∂b(${depth})| = ${n(res.layers[depth - 1].logMag, 2)}`,
             `log₁₀|∂C/∂b₁| = ${n(res.layers[0].logMag, 2)}   对比   log₁₀|∂C/∂b(${depth})| = ${n(res.layers[depth - 1].logMag, 2)}`,
           ),
+          work: [
+            op(t('Last layer', '最后一层'), `log₁₀(${fmt(Math.max(1e-16,Math.abs(last.delta)))})`, last.logMag),
+            op(t('First layer', '第一层'), `log₁₀(${fmt(Math.max(1e-16,Math.abs(first.delta)))})`, first.logMag),
+            op(t('Chart floor', '图上最小刻度'), 'log₁₀(10⁻¹⁶)', -16),
+          ],
           figure: {
             kind: 'bars',
             label: t('log₁₀(|∂C/∂b_l|) by layer', '各层梯度的 log₁₀(|∂C/∂b_l|)'),
@@ -534,6 +563,11 @@ export const ch5: Unit[] = [
             `log₁₀(|δ¹/δ^L|) across w ∈ [0.5..8] at b = ${n(b, 1)}`,
             `在 b = ${n(b, 1)} 下扫描 w ∈ [0.5..8] 的 log₁₀(|δ¹/δ^L|)`,
           ),
+          work: [
+            op(t('First ÷ last', '首尾强度比'), `${fmt(Math.abs(first.delta))} ÷ ${fmt(Math.abs(last.delta))}`, res.ratioLayer1ToLast),
+            op(t('Selected w', '当前权重'), `log₁₀(${fmt(res.ratioLayer1ToLast)})`, Math.log10(res.ratioLayer1ToLast)),
+            op(t('Nearest sample', '最近的采样权重'), `w = ${wSweep[focusWIdx]}`, sweepLogRatio[focusWIdx]),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Weight w', '权重 w'),
@@ -575,6 +609,9 @@ export const ch5: Unit[] = [
       const layerXs = Array.from({ length: depth }, (_, i) => i + 1)
       const j = res.jacobianToLayer1
       const diag0 = n(j[0][0], 5)
+      const matrix = (m: Mat2) => m.map(row => '[' + row.map(v => fmt(v)).join(', ') + ']').join(' ')
+      const a1 = res.activations[1]
+      const w2 = res.weights[1]
       const off01 = n(j[0][1], 5)
       const off10 = n(j[1][0], 5)
       const diag1 = n(j[1][1], 5)
@@ -590,6 +627,22 @@ export const ch5: Unit[] = [
             `a^l = σ(W^l a^{l-1} + b^l),   θ_step = ${angleDeg}°`,
             `a^l = σ(W^l a^{l-1} + b^l)，每层偏转角 = ${angleDeg}°`,
           ),
+          probe: {
+            label: t('Turn the two inputs', '追踪每层的两个输入'),
+            choices: res.weights.map((m,l) => ({
+              name: t('Layer ', '层 ') + (l + 1) + ' · ' + (angleDeg*l) + '°',
+              rows: [
+                op(t('Rotate by θ','按 θ 旋转'), `[cos θ, −sin θ] [sin θ, cos θ] × diag(${scale}, ${fmt(0.35 * scale)})`, matrix(m)),
+                ...m.map(([v,w],i) => op(t('Output ', '输出 ') + (i+1),
+                  `σ(${fmt(v)} × (${fmt(res.activations[l][0])}) + (${fmt(w)}) × (${fmt(res.activations[l][1])}) ${i === 0 ? '−' : '+'} 0.2)`, res.activations[l+1][i])),
+              ],
+            })),
+          },
+          work: [
+            op(t('First channel', '第一路'), `σ(0.4 × ${scale} − 0.2)`, a1[0]),
+            op(t('Second channel', '第二路'), `σ(−0.3 × 0.35 × ${scale} + 0.2)`, a1[1]),
+            op(t('Next layer', '第二层第一路'), `σ(${fmt(w2[0][0])} × ${fmt(a1[0])} + (${fmt(w2[0][1])}) × ${fmt(a1[1])} − 0.2)`, res.activations[2][0]),
+          ],
           figure: {
             kind: 'network',
             label: t(
@@ -607,6 +660,33 @@ export const ch5: Unit[] = [
             `先从出口传回 [1, 0]。第一列乘 1，第二列乘 0，第一层收到的两个数约为 [${diag0}, ${off10}]。换成 [0, 1] 就只剩第二列。这张记录每一路有多灵敏的表叫雅可比矩阵。`,
           ),
           formula: `δ¹ = J₁ · ∇_a C,   J₁ = [[${diag0}, ${off01}], [${off10}, ${diag1}]]`,
+          probe: {
+            label: t('Rebuild the sensitivity table','复算每一层的灵敏度表'),
+            choices: res.backward.map((jac,l) => {
+              const slope = res.localSlopes[l]
+              const incoming = res.backward[l+1]
+              const w = res.weights[l+1]
+              const a = res.activations[l+1]
+              return {
+                name: 'J' + (l+1),
+                rows: [
+                  op(t('Slopes','输出乘剩余量'), `[${fmt(a[0])} × (1 − ${fmt(a[0])}), ${fmt(a[1])} × (1 − ${fmt(a[1])})]`,
+                    `[${fmt(slope[0][0])}, ${fmt(slope[1][1])}]`),
+                  ...(incoming ? [
+                    op(t('Read next layer','读下一层结果'), 'J' + (l+2), matrix(incoming)),
+                    op(t('Reverse wires','连接反向，行列互换'), matrix(w), matrix(matTranspose2(w))),
+                    op(t('Top left','以左上角为例'), `${fmt(slope[0][0])} × (${fmt(w[0][0])} × ${fmt(incoming[0][0])} + ${fmt(w[1][0])} × ${fmt(incoming[1][0])})`, jac[0][0]),
+                  ] : []),
+                  op(t('This layer','当前结果'), incoming ? 'J' + (l+1) : t('Start with diagonal slopes','先把两项斜率放在对角线'), matrix(jac)),
+                ],
+              }
+            }),
+          },
+          work: [
+            op(t('First input', '第一项'), `${fmt(j[0][0])} × 1 + (${fmt(j[0][1])}) × 0`, j[0][0]),
+            op(t('Second input', '第二项'), `${fmt(j[1][0])} × 1 + (${fmt(j[1][1])}) × 0`, j[1][0]),
+            op(t('Swap the input', '改从另一路出发'), '[0, 1]', '['+fmt(j[0][1])+', '+fmt(j[1][1])+']'),
+          ],
           figure: {
             kind: 'grid',
             label: t(
@@ -633,6 +713,11 @@ export const ch5: Unit[] = [
             `||δ¹(e₁)|| / ||δ¹(e₂)|| = ${n(res.anisotropyRatio, 2)}×   (log₁₀ span: ${res.logNormsDir1[0]} vs ${res.logNormsDir2[0]})`,
             `||δ¹(e₁)|| / ||δ¹(e₂)|| = ${n(res.anisotropyRatio, 2)}×（log₁₀ 跨度：${res.logNormsDir1[0]} 对比 ${res.logNormsDir2[0]}）`,
           ),
+          work: [
+            op(t('First length', '第一路长度'), `√((${fmt(j[0][0])})² + (${fmt(j[1][0])})²)`, res.normsDir1[0]),
+            op(t('Second length', '第二路长度'), `√((${fmt(j[0][1])})² + (${fmt(j[1][1])})²)`, res.normsDir2[0]),
+            op(t('Compare', '两路相比'), `${fmt(res.normsDir1[0])} ÷ ${fmt(res.normsDir2[0])}`, res.anisotropyRatio),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Layer index l', '层号 l'),
@@ -655,6 +740,11 @@ export const ch5: Unit[] = [
             `Scale s = ${n(scale, 1)}, θ = ${angleDeg}°, Depth L = ${depth} → ||δ¹(e₁)|| = ${Number(res.normsDir1[0].toExponential(2))}`,
             `尺度 s = ${n(scale, 1)}，θ = ${angleDeg}°，深度 L = ${depth} → ||δ¹(e₁)|| = ${Number(res.normsDir1[0].toExponential(2))}`,
           ),
+          work: [
+            op(t('Mixed wire', '交叉权重'), `−0.35 × ${scale} × sin(${angleDeg}°)`, w2[0][1]),
+            op(t('First route', '第一路首尾比'), `${fmt(res.normsDir1[0])} ÷ ${fmt(res.normsDir1[depth-1])}`, res.normsDir1[0] / res.normsDir1[depth-1]),
+            op(t('Second route', '第二路首尾比'), `${fmt(res.normsDir2[0])} ÷ ${fmt(res.normsDir2[depth-1])}`, res.normsDir2[0] / res.normsDir2[depth-1]),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -710,6 +800,24 @@ export const ch5: Unit[] = [
       const kind = kinds[actIdx]
       const sim = obstaclesSimulation(kind, initScale, mu)
       const optXs = [0, 5, 10, 15, 20, 25, 30]
+      const inspectLayer = (variance: boolean) => ({
+        label: t('One unit per layer', '每层各一个单元'),
+        choices: sim.samples.map((sample,l) => ({
+          name: t('Layer ', '层 ') + (l+1),
+          rows: [
+            op(t('Weights / bias','每层权重和偏置'), `${initScale} / ${kind === 'sigmoid' ? 0.25 : 0}`, kind),
+            op(t('First of 12','第一项'), `${kind}(${fmt(sample.inputs[0])} × ${initScale} + ${kind === 'sigmoid' ? 0.25 : 0})`, sample.outputs[0]),
+            ...(variance ? [
+              op(t('Twelve outputs','十二项输出'), sample.outputs.map(v=>fmt(v)).join(', '), t('mean ', '平均 ') + fmt(sample.mean)),
+              op(t('First square','第一项平方差'), `(${fmt(sample.outputs[0])} − ${fmt(sample.mean)})²`, (sample.outputs[0]-sample.mean)**2),
+              op(t('Standard deviation','标准差'), `√(${fmt(12*sample.variance)} ÷ 12)`, Math.sqrt(sample.variance)),
+            ] : [
+              op(t('Twelve slopes','十二项斜率'), sumTerms(sample.derivatives), sample.derivatives.reduce((s,v) => s + v,0)),
+              op(t('Mean slope','平均斜率'), `${fmt(sample.derivatives.reduce((s,v)=>s+v,0))} ÷ 12`, sim.layerDerivs[l]),
+            ]),
+          ],
+        })),
+      })
       const layers = [1, 2, 3, 4]
 
       const slopeHint =
@@ -730,6 +838,8 @@ export const ch5: Unit[] = [
             `Proxy mean |f'(z_l)| [L1..L4] = [${sim.layerDerivs.join(', ')}]`,
             `代理模型各层平均导数 [L1..L4] = [${sim.layerDerivs.join(', ')}]`,
           ),
+          probe: inspectLayer(false),
+          work: [],
           figure: {
             kind: 'bars',
             label: t(
@@ -750,6 +860,8 @@ export const ch5: Unit[] = [
             `Proxy layer std(a_l) [L1..L4] = [${sim.layerSignalStd.join(', ')}]`,
             `代理模型各层标准差 std(a_l) [L1..L4] = [${sim.layerSignalStd.join(', ')}]`,
           ),
+          probe: inspectLayer(true),
+          work: [],
           figure: {
             kind: 'lines',
             xLabel: t('Layer index l', '层号 l'),
@@ -781,6 +893,21 @@ export const ch5: Unit[] = [
             `Loss at step 30 ${sim.finalLossGood} (scale=${n(initScale, 1)}, μ=${n(mu, 1)})   vs   ${sim.finalLossPoor} (baseline)`,
             `第 30 步损失 ${sim.finalLossGood}（尺度=${n(initScale, 1)}，μ=${n(mu, 1)}）   对比   ${sim.finalLossPoor}（基线）`,
           ),
+          probe: {
+            label: t('Training step','训练步数'),
+            choices: sim.training.map((p,i) => ({
+              name: String(i),
+              rows: [
+                op(t('Weights','四层各自的权重'), 'W', p.weights.map(v=>fmt(v)).join(', ')),
+                op(t('Last moves','上次位移'), 'ΔW', p.velocities.map(v=>fmt(v)).join(', ')),
+                ...p.weights.map((w,l) => op(t('Layer ', '层 ') + (l+1),
+                  `${kind}(${fmt(p.activations[l])} × (${fmt(w)}) + ${kind === 'sigmoid' ? 0.5 : 0})`,p.activations[l+1])),
+                op(t('Loss','实际扣分'), `(${fmt(p.activations[4])} − 0.25)² ÷ 2`, p.loss),
+                op(t('Chart','图上读数'), `min(2, ${fmt(p.loss)})`, Math.min(2,p.loss)),
+              ],
+            })),
+          },
+          work: [],
           figure: {
             kind: 'lines',
             xLabel: t('Training step', '训练步数'),
@@ -812,6 +939,11 @@ export const ch5: Unit[] = [
             'Unstable gradients + Activation + Weight init + Momentum → Deep trainability',
             '梯度稳定性 + 激活函数 + 初始化尺度 + 动量优化 → 深网可训练性',
           ),
+          work: [
+            op(t('Baseline change', '对照组扣分变化'), `${sim.finalLossPoor} − ${sim.poorBaselineCurve[0]}`, sim.finalLossPoor - sim.poorBaselineCurve[0]),
+            op(t('Your change', '你的扣分变化'), `${sim.finalLossGood} − ${sim.goodLossCurve[0]}`, sim.finalLossGood - sim.goodLossCurve[0]),
+            op(t('Final difference', '最终读数对比'), `${sim.finalLossGood} − ${sim.finalLossPoor}`, sim.finalLossGood - sim.finalLossPoor),
+          ],
           figure: {
             kind: 'table',
             head: [

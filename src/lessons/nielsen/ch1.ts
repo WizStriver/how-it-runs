@@ -1,6 +1,7 @@
+import { op, fmt, sumTerms } from './working'
 import { bookCard } from './catalog'
 import { n, sigmoid, type Unit } from './types'
-import { classes, trainDigits } from './digits'
+import { classes, trainDigits, trainDigitsModel } from './digits'
 
 export const ch1: Unit[] = [
   {
@@ -32,6 +33,10 @@ export const ch1: Unit[] = [
             `灯起初有 ${bias} 分。开关打开记 1，关上记 0。我们规定每打开一个就扣 2 分，所以两个开关的权重都是 −2。起始分叫偏置，最后一根柱子是总分。`,
           ),
           formula: `z = (−2 × ${a}) + (−2 × ${b}) + ${bias} = ${z}`,
+          work: [
+            op(t('After A', '开关 A 扣分后'), `${bias} − 2 × ${a}`, bias - 2 * a),
+            op(t('After B', '开关 B 扣分后'), `${bias - 2 * a} − 2 × ${b}`, z),
+          ],
           figure: {
             kind: 'bars',
             label: t('Signed contributions', '各项带符号的贡献'),
@@ -46,6 +51,11 @@ export const ch1: Unit[] = [
             '看高亮行。总分大于 0 就亮灯，写 1。等于或小于 0 就熄灯，写 0。这种按分数做决定的单元叫感知机。把偏置设成 3，只有两个开关都打开时才熄灯，这叫与非门。',
           ),
           formula: `a = 1[z > 0] = ${hard}`,
+          work: [
+            op(t('Count switches', '打开几个'), `${a} + ${b}`, a + b),
+            op(t('Points left', '还剩几分'), `${bias} − 2 × ${a + b}`, z),
+            op(t('Above zero?', '大于零吗'), `${z} ${hard ? '>' : '≤'} 0`, hard ? t('1 · on', '1 · 亮') : t('0 · off', '0 · 灭')),
+          ],
           figure: {
             kind: 'table',
             head: ['A', 'B', 'z', t('Output', '输出')],
@@ -70,6 +80,12 @@ export const ch1: Unit[] = [
             '看弯曲的线。总分是 0 时，σ 这条 S 形曲线让灯亮一半。在 0 附近调一点就能看出变化，在两端调同样多却几乎看不出来。曲线的斜率 σ′ 衡量这种灵敏程度。',
           ),
           formula: `σ(${z}) = 1/(1+exp(−z)) ≈ ${n(soft)}  ·  σ′ ≈ ${n(soft * (1 - soft))}`,
+          work: [
+            op(t('Reverse the score', '总分取相反数'), `−(${z})`,  -z),
+            op(t('Raise e ≈ 2.718', '算指数'), `exp(${-z})`, Math.exp(-z)),
+            op(t('Brightness', '亮度'), `1 ÷ (1 + ${fmt(Math.exp(-z))})`, soft),
+            op(t('Sensitivity', '灵敏度'), `${fmt(soft)} × (1 − ${fmt(soft)})`, soft * (1 - soft)),
+          ],
           figure: {
             kind: 'lines',
             xLabel: 'z',
@@ -92,6 +108,12 @@ export const ch1: Unit[] = [
             '这四个门都固定从 3 分开始。顺着表往下读，先把 A 和 B 送给 g，再把 g 的答案分别和 A、B 配对，最后合并两份结果。只有 A 和 B 不同时灯才亮，这叫异或。试试四种组合。',
           ),
           formula: `g=${g}  ·  L=${l}  ·  R=${r}  ·  XOR=${nand(l, r)}`,
+          work: [
+            op(t('Gate g', '第一道门 g'), `3 − 2 × (${a} + ${b}) = ${3 - 2 * (a + b)}`, g),
+            op(t('Left', '左边 L'), `3 − 2 × (${a} + ${g}) = ${3 - 2 * (a + g)}`, l),
+            op(t('Right', '右边 R'), `3 − 2 × (${b} + ${g}) = ${3 - 2 * (b + g)}`, r),
+            op(t('Combine', '最后合并'), `3 − 2 × (${l} + ${r}) = ${3 - 2 * (l + r)}`, nand(l, r)),
+          ],
           figure: {
             kind: 'table',
             head: [t('Gate', '门'), t('Inputs', '输入'), t('Output', '输出')],
@@ -153,6 +175,26 @@ export const ch1: Unit[] = [
     frames: ([k, epochs, flip], t) => {
       const { pixels, hidden, output, history } = trainDigits(epochs, k, flip),
         winner = output.indexOf(Math.max(...output))
+      const digit = trainDigitsModel(epochs)
+      const slot = flip || 1
+      const inspectLayer = (input: number[], weights: readonly (readonly number[])[], biases: readonly number[],
+        values: number[], last: boolean) => ({
+        label: last ? t('Which digit?', '查看哪一个数字的得分') : t('Which clue?', '查看哪一条线索'),
+        initial: last ? winner : 0,
+        choices: weights.map((row, i) => {
+          const terms = row.map((weight, j) => weight * input[j])
+          const score = terms.reduce((s,v) => s + v, biases[i])
+          return {
+            name: last ? classes[i] : t('Clue ', '线索 ') + (i + 1),
+            products: row.map((weight,j) => ({input:input[j],weight})),
+            rows: [
+              op(t('Add products','上表乘积求和'), sumTerms(terms.filter(v=>v !== 0)) || '0', score - biases[i]),
+              op(t('Add bias', '合计再加偏置'), sumTerms([score - biases[i], biases[i]]), score),
+              op(t('Switch', '过开关'), `1 ÷ (1 + exp(${fmt(-score)}))`, values[i]),
+            ],
+          }
+        }),
+      })
       return [
         {
           title: t('Read the dots like a book', '一行一行读亮点'),
@@ -161,6 +203,11 @@ export const ch1: Unit[] = [
             '从左上角开始，逐行抄下方格。深绿色写 1，浅色写 0。每行 3 格，5 行一共 15 个数。点一下方格或按空格翻转它，看看下方那一排里哪一个数跟着变。',
           ),
           formula: `x = [${pixels.join(' ')}]`,
+          work: [
+            op(t('Pixel slot', '亮点位置'), `(${Math.ceil(slot / 3)} − 1) × 3 + ${(slot - 1) % 3 + 1}`, slot),
+            op(t('Read this slot', '读取这一格'), `x[${slot}]`, pixels[slot - 1]),
+            op(t('Lit squares', '一共亮几格'), sumTerms(pixels), pixels.reduce((s,v) => s + v,0)),
+          ],
           figure: {
             kind: 'grid',
             label: t('Five rows · three columns', '五行、三列'),
@@ -177,6 +224,8 @@ export const ch1: Unit[] = [
             '六根柱子各有一套 15 个权重。遇到 1 就加上对应的权重，遇到 0 就跳过。再加上起始分，用 S 形曲线把总分变成柱子的高度。练习会改变每根柱子看重哪些点。',
           ),
           formula: 'h = σ(Wx + b)   ·   15 → 6',
+          probe: inspectLayer(pixels, digit.hiddenWeights, digit.hiddenBias, hidden, false),
+          work: [],
           figure: {
             kind: 'bars',
             label: t('Hidden activations', '隐藏层激活值'),
@@ -191,6 +240,10 @@ export const ch1: Unit[] = [
             `0、1、7 各自根据六条线索打分。最高的柱子属于 ${classes[winner]}，机器就猜它。三个分数各自算出，合起来可能超过 1。翻转一个点，对照原图，赢家会变吗？`,
           ),
           formula: `argmax σ(Vh+c) → ${classes[winner]}`,
+          probe: inspectLayer(hidden, digit.readout, digit.readoutBias, output, true),
+          work: [
+            op(t('Pick largest', '三者取大'), `max(${output.map(v => fmt(v)).join(', ')})`, classes[winner]),
+          ],
           figure: {
             kind: 'bars',
             label: t('Output activations', '各类别激活值'),
@@ -205,6 +258,12 @@ export const ch1: Unit[] = [
             '一轮就是把三张原图各练一次，每猜一张就回头调整两层权重。曲线记录三张图的平均扣分。翻转方格只改待识别的图。想知道能否认出别人的手写数字，还得换新图来考。',
           ),
           formula: `C₀ = ${n(history[0])}  →  C${epochs} = ${n(history.at(-1)!)}`,
+          work: [
+            op(t('Test image only', '只改测试图'), t('Flipped pixel ', '翻转格号 ') + flip, t('Training set unchanged','训练原图不变')),
+            op(t('Practice cards', '练习原图'), '0, 1, 7', t('3 cards', '3 张')),
+            op(t('Three penalties', '三次扣分'), sumTerms(digit.costs), digit.costs.reduce((s,v) => s + v, 0)),
+            op(t('Mean penalty', '每张平均扣分'), `${fmt(digit.costs.reduce((s,v) => s + v, 0))} ÷ 3`, history.at(-1)!),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Epoch', '轮次'),
@@ -279,6 +338,11 @@ export const ch1: Unit[] = [
             `四张卡都猜 ${w}。先把猜错的差值平方，免得一正一负互相抵消。为了下一步好算，每个平方先除以 2。再把四份扣分取平均，合起来就是除以 8。`,
           ),
           formula: `C(w) = Σ(w−y)² / 8 = ${n(loss(w))}`,
+          work: [
+            op(t('Guess minus card', '猜测减卡片'), `${w} − [${ys.join(', ')}]`, ys.map(v => fmt(w - v)).join(', ')),
+            op(t('Square the gaps', '把差值平方'), sumTerms(ys.map(v => (w - v) ** 2)), loss(w) * 8),
+            op(t('Half, then mean', '减半，再求平均'), `${fmt(loss(w) * 8)} ÷ 2 ÷ 4`, loss(w)),
+          ],
           figure: {
             kind: 'bars',
             label: t('Loss per example', '每个样本的损失'),
@@ -293,6 +357,11 @@ export const ch1: Unit[] = [
             `用猜测值减去卡片上的数。结果为负，说明对这张卡来说猜大一点会更好。这个带正负号的差就是扣分曲线的斜率。把选中的 ${batch.length} 个斜率取平均，得到合起来的建议 g。`,
           ),
           formula: `g = (${batch.map((y) => n(w - y)).join(' + ')}) / ${batch.length} = ${n(g)}`,
+          work: [
+            op(t('Chosen cards', '选中的卡片'), `${w} − [${batch.join(', ')}]`, batch.map(v => fmt(w - v)).join(', ')),
+            op(t('Total pull', '合计'), sumTerms(batch.map(v => w - v)), g * batch.length),
+            op(t('One vote each', '各占相同份额'), `${fmt(g * batch.length)} ÷ ${batch.length}`, g),
+          ],
           figure: {
             kind: 'table',
             head: ['y', '∂Cᵢ/∂w'],
@@ -306,6 +375,10 @@ export const ch1: Unit[] = [
             `中间的柱子表示改多少。把平均斜率乘上步长 ${rate}，再反转正负号，指向下坡方向。把 ${n(-rate * g)} 加到原来的猜测上。试试把步长设为 0，猜测还会变吗？`,
           ),
           formula: `w′ = ${w} − ${rate} × (${n(g)}) = ${n(next)}`,
+          work: [
+            op(t('Scale the slope', '斜率乘步长'), `${rate} × (${fmt(g)})`, rate * g),
+            op(t('Move downhill', '反向移动'), `${w} − (${fmt(rate * g)})`, next),
+          ],
           figure: {
             kind: 'bars',
             label: t('Parameter before and after', '更新前后的参数'),
@@ -320,6 +393,11 @@ export const ch1: Unit[] = [
             '哪怕只练了两张卡，也用全部四张卡比较前后的平均扣分。试着猜 2，前两张想往小调，后两张想往大调。四张一起算，建议刚好抵消。再试试步长太大会发生什么。',
           ),
           formula: `C(${w}) = ${n(loss(w))} → C(${n(next)}) = ${n(loss(next))}`,
+          work: [
+            op(t('Check all four', '重算四个平方'), sumTerms(ys.map(v => (next - v) ** 2)), loss(next) * 8),
+            op(t('Mean loss', '平均扣分'), `${fmt(loss(next) * 8)} ÷ 8`, loss(next)),
+            op(t('Change', '扣分变化'), `${fmt(loss(next))} − ${fmt(loss(w))}`, loss(next) - loss(w)),
+          ],
           figure: {
             kind: 'lines',
             xLabel: 'w',
