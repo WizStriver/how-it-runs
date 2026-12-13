@@ -711,3 +711,21 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+
+.tf-test-path { display: flex; gap: 6px; margin: 8px 0; }
+.tf-test-path button {
+  flex: 1;
+  min-height: 36px;
+  border: 1px solid #668576;
+  border-radius: 5px;
+  color: inherit;
+  font: 600 .88rem var(--mono);
+  background: #284940;
+}
+.tf-test-path button[aria-pressed=true] { background: #526d44; border-color: var(--mint); }
+.tf-check-access { color: var(--mint); font-size: .88rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tf-hand { transition: transform .38s ease-out; }
+}

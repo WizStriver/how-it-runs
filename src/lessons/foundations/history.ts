@@ -154,6 +154,9 @@ const TARGET_INPUT_VEC: Record<string, Vec2> = {
 }
 
 export interface DecodeStepResult {
+  logits: number[]
+  previousWord: Vec2
+  scoreTerms: [number, number][][]
   nextState: Vec2
   probs: number[]
   predicted: SeqTargetWord
@@ -167,13 +170,19 @@ export function decodeStep(sPrev: Vec2, prevWord: string, context: Vec2): Decode
   const pw = TARGET_INPUT_VEC[prevWord] ?? [0, 0]
   const s0 = Math.tanh(0.45 * sPrev[0] + 0.75 * pw[0] + 0.65 * context[0])
   const s1 = Math.tanh(0.45 * sPrev[1] + 0.75 * pw[1] + 0.65 * context[1])
-  const lBig = -2.2 * context[0] - 0.7 * s0 - 1.4 * pw[0] - 1.6 * pw[1] - 0.45
-  const lRed = 0.7 * context[0] - 2.1 * pw[0] - 0.7 * pw[1] + 0.35
-  const lCat = 0.5 * context[1] + 1.8 * pw[0] - 1.3 * pw[1] - 0.15
-  const lEnd = -0.3 * context[1] - 0.2 * pw[0] + 2.0 * pw[1] - 0.95
-  const probs = softmax([lBig, lRed, lCat, lEnd])
+  // Each pair is [fixed multiplier, input]. The final pair contributes the bias.
+  // The drawing and probability calculation read exactly the same terms.
+  const scoreTerms: [number, number][][] = [
+    [[-2.2, context[0]], [-0.7, s0], [-1.4, pw[0]], [-1.6, pw[1]], [-0.45, 1]],
+    [[0.7, context[0]], [-2.1, pw[0]], [-0.7, pw[1]], [0.35, 1]],
+    [[0.5, context[1]], [1.8, pw[0]], [-1.3, pw[1]], [-0.15, 1]],
+    [[-0.3, context[1]], [-0.2, pw[0]], [2, pw[1]], [-0.95, 1]],
+  ]
+  const logits = scoreTerms.map(terms => terms.reduce((sum, [w, x]) => sum + w * x, 0))
+  const probs = softmax(logits)
   const bestIdx = probs.indexOf(Math.max(...probs))
   return {
+    logits, previousWord: pw, scoreTerms,
     nextState: [s0, s1],
     probs,
     predicted: SEQ2SEQ_TARGET_CANDIDATES[bestIdx],
@@ -197,7 +206,7 @@ export interface TranslationTrace {
   fixedContext: Vec2
   firstWordCarrySensitivity: number
   steps: TranslationStepOutcome[]
-  retentionByLength: { length: number; firstWordRetention: number }[]
+  retentionByLength: { length: number; firstWordRetention: number; base: number; nudged: number }[]
 }
 
 export function runTranslation(
@@ -231,7 +240,7 @@ export function runTranslation(
     const e0 = encode(seq, 0)
     const ep = encode(seq, 1e-4)
     const sens = Math.hypot(ep.context[0] - e0.context[0], ep.context[1] - e0.context[1]) / 1e-4
-    return { length: seq.length, firstWordRetention: n(sens, 4) }
+    return { length: seq.length, firstWordRetention: n(sens, 4), base: e0.context[0], nudged: ep.context[0] }
   })
 
   // Reference targets for a fixed 3-step decoding window (used only to feed teacher forcing and label display).
@@ -313,10 +322,10 @@ export const ALIGNMENT_UA: readonly [Vec2, Vec2, Vec2] = [
 
 export const ALIGNMENT_BA: readonly [number, number, number] = [-3.5, -3.5, -4.0]
 
-export function alignmentScore(sPrev: Vec2, h: Vec2, sharpness: number): number {
+export function alignmentTerms(sPrev: Vec2, h: Vec2) {
   // Fixed Bahdanau additive scorer: e_{t,i} = v_a^T tanh(W_a s_{t-1} + U_a h_i + b_a)
   // where v_a = [sharpness, sharpness, sharpness] is shared across every step t and position i.
-  let total = 0
+  const terms: number[] = []
   for (let k = 0; k < 3; k += 1) {
     const pre =
       ALIGNMENT_WA[k][0] * sPrev[0] +
@@ -324,9 +333,13 @@ export function alignmentScore(sPrev: Vec2, h: Vec2, sharpness: number): number 
       ALIGNMENT_UA[k][0] * h[0] +
       ALIGNMENT_UA[k][1] * h[1] +
       ALIGNMENT_BA[k]
-    total += sharpness * Math.tanh(pre)
+    terms.push(pre)
   }
-  return total
+  return terms
+}
+
+export function alignmentScore(sPrev: Vec2, h: Vec2, sharpness: number): number {
+  return alignmentTerms(sPrev, h).reduce((total, pre) => total + sharpness * Math.tanh(pre), 0)
 }
 
 export interface AlignmentStepTrace {

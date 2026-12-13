@@ -1,3 +1,4 @@
+import { Derivation } from './Derivation'
 import { FirstGuess } from '../../ui/FirstGuess'
 import { lessonLooks } from '../../content/language/firstLook'
 import { useMemo } from 'react'
@@ -191,7 +192,9 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
               <strong>{frame.title}</strong>
             </div>
             <div className="nn-plot" key={player.index}>
-              <Scene frame={frame} position={position} setPosition={setPosition} />
+              <Derivation slug={slug} params={params} step={player.index} position={position}
+                pause={() => player.seek(player.index)} />
+              <Scene frame={frame} position={position} setPosition={value => { player.seek(player.index); setPosition(value) }} />
             </div>
             <Playback player={player} />
           </section>

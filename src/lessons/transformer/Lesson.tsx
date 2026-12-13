@@ -1,3 +1,4 @@
+import { Derivation } from './Derivation'
 import { FirstGuess } from '../../ui/FirstGuess'
 import { lessonLooks } from '../../content/language/firstLook'
 import { useMemo } from 'react'
@@ -171,7 +172,9 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
                 </span>
                 <h2>{current.title[locale]}</h2>
               </div>
-              <div className="tf-scene" key={step}>
+              <div className="tf-scene" key={step} onClickCapture={() => player.playing && player.seek(step)}>
+                <Derivation {...props} {...{ topic, positions, draw, temperature, sampling, target, rate }}
+                  setRow={setRow} pause={() => player.seek(step)} />
                 {scenes[topic]}
               </div>
             </div>
@@ -201,7 +204,7 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
               {t('What just happened?', '这一步发生了什么？')}
             </h2>
             <p className="tf-explanation" data-step-cue>{current.body[locale]}</p>
-            <fieldset>
+            <fieldset onChangeCapture={() => player.playing && player.seek(step)}>
               <legend>
                 <Icon name="sliders" size={16} />
                 {t('Run the experiment', '动手试一试')}

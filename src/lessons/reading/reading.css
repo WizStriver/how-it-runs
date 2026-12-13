@@ -307,3 +307,24 @@
     font-size: 10px;
   }
 }
+
+
+.reading-votes { display:flex; flex-wrap:wrap; gap:6px; }
+.reading-votes button {
+  position:relative;
+  padding:6px 10px 8px;
+  font: 600 .86rem/1.4 var(--mono);
+  color:inherit;
+  border:1px solid #739688;
+  border-radius:5px;
+  background:#213c32;
+  flex:1 1 auto;
+}
+.reading-votes button[aria-pressed=true] { border-color:#c5f281; background:#345340; }
+.reading-votes button span { display:block; font-size:.82rem; }
+.reading-votes button i { position:absolute; bottom:0; left:0; height:4px; background:#c5f281; }
+.reading-state { margin-top:8px; color:#c5f281; font-weight:600; font-variant-numeric:tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  .reading-votes button i { transition:width .32s ease-out; }
+  .reading-state { animation:reading-reveal .25s ease-out; }
+}

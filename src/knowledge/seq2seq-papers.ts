@@ -77,6 +77,7 @@ export function traceSeq2seq(choice: number) {
 const chain: PaperNode = {
   sources: readingSources('seq'),
   id: 'seq2seq-chain',
+  view: { figure: () => import('../lessons/reading/PaperEvidence').then(m => m.Branch) },
   section: 'Seq2Seq · Eq. 1',
   title: p(
     'What is the probability of a whole translation, including its ending?',
@@ -228,6 +229,7 @@ export function traceLstm(choice: number) {
 const lstm: PaperNode = {
   sources: readingSources('lstm', 'seq'),
   id: 'lstm-memory',
+  view: { figure: () => import('../lessons/reading/PaperEvidence').then(m => m.Memory) },
   section: 'LSTM · Gates',
   title: p(
     'What can an LSTM remember without showing it?',

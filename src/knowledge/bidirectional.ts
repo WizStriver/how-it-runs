@@ -2,7 +2,7 @@ import { readingSources } from '../lessons/reading/sources'
 import type { Pair, PaperNode } from './types'
 const p = (en: string, zh: string): Pair => [en, zh]
 const f = (v: number) => String(Number(v.toFixed(3)))
-const inputs: Record<string, number> = { cats: 1, dogs: -1, sleep: 0.2, here: 0.8, there: -0.8 }
+export const inputs: Record<string, number> = { cats: 1, dogs: -1, sleep: 0.2, here: 0.8, there: -0.8 }
 const sentences = [
   ['cats', 'sleep', 'here'],
   ['cats', 'sleep', 'there'],
@@ -23,6 +23,7 @@ const coordinates = (row: number[]) => '[' + row.map(f).join(', ') + ']'
 export const bidirectionalNode: PaperNode = {
   sources: readingSources('bahdanau'),
   id: 'bidir-annotations',
+  view: { figure: () => import('../lessons/reading/PaperEvidence').then(m => m.TwoReaders) },
   section: 'Bahdanau · §3.2',
   title: p(
     'How can a source word carry information from both sides?',

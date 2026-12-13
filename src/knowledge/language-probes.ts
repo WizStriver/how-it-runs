@@ -1,3 +1,4 @@
+import { cards, gateOffsets, carryInputs, guesses, chances, draws, sentence, squashStarts } from './language-data'
 import { outcomeAt } from './language-sampling'
 import type { Frame } from './model'
 import type { Pair, PaperNode } from './types'
@@ -14,6 +15,7 @@ const frame = (title: Pair, detail: Pair, ...rows: Frame['rows']): Frame => ({
 
 const conditional: PaperNode = {
   id: 'lang-count',
+  view: { figure: () => import('../lessons/foundations/ProbeFigure').then(m => m.Deck) },
   section: 'P(y | x)',
   title: p('Which examples belong in the denominator?', '分母里应该算哪些样本？'),
   intro: p(
@@ -45,8 +47,9 @@ const conditional: PaperNode = {
     },
   ],
   run(i) {
-    const stars = [2, 1, 0][i],
-      circles = [1, 0, 0][i],
+    const subset = cards.filter(card => card.color === i)
+    const stars = subset.filter(card => card.symbol === '★').length,
+      circles = subset.length - stars,
       total = stars + circles
     const rate = total ? stars + '/' + total : '0/0'
     const smoothed = stars + 1 + '/' + (total + 2)
@@ -105,6 +108,7 @@ const conditional: PaperNode = {
 
 const gate: PaperNode = {
   id: 'lang-gate',
+  view: { figure: () => import('../lessons/foundations/ProbeFigure').then(m => m.Gate) },
   section: 'ReLU',
   title: p('When does a score pass a gate?', '一个分数什么时候能通过门？'),
   intro: p(
@@ -118,7 +122,7 @@ const gate: PaperNode = {
       id: 'affine',
       ask: p('Where did the number entering the gate come from?', '进入门的数是怎样算出来的？'),
       apply(i) {
-        const b = [-2, 0, 1][i]
+        const b = gateOffsets[i]
         return p(
           'Two weighted inputs give 2 × 1 − 1 = 1. Add the bias ' +
             b +
@@ -131,7 +135,7 @@ const gate: PaperNode = {
     },
   ],
   run(i) {
-    const b = [-2, 0, 1][i],
+    const b = gateOffsets[i],
       z = 1 + b,
       h = Math.max(0, z),
       changed = Math.max(0, z + 0.1)
@@ -176,6 +180,7 @@ const gate: PaperNode = {
 
 const carry: PaperNode = {
   id: 'lang-carry',
+  view: { figure: () => import('../lessons/foundations/ProbeFigure').then(m => m.Carry) },
   section: 'hₜ',
   title: p(
     'Why does reading the same two words backward change a memory?',
@@ -210,7 +215,7 @@ const carry: PaperNode = {
     },
   ],
   run(i) {
-    const [a, b] = i ? [4, 2] : [2, 4],
+    const [a, b] = carryInputs[i],
       h = b + a / 2
     return {
       frames: [
@@ -252,6 +257,7 @@ const carry: PaperNode = {
 
 const feedback: PaperNode = {
   id: 'lang-feedback',
+  view: { figure: () => import('../lessons/foundations/ProbeFigure').then(m => m.Feedback) },
   section: 'yₜ₋₁',
   title: p('After a wrong word, who supplies the next input?', '猜错一个词后，下一步读谁给的词？'),
   intro: p(
@@ -265,7 +271,7 @@ const feedback: PaperNode = {
   ],
   needs: [],
   run(i) {
-    const given = i ? 'big' : 'red'
+    const given = guesses[i]
     return {
       frames: [
         frame(
@@ -312,6 +318,7 @@ const feedback: PaperNode = {
 
 const sample: PaperNode = {
   id: 'lang-sample',
+  view: { figure: () => import('../lessons/foundations/ProbeFigure').then(m => m.Sample) },
   section: 'P(next)',
   title: p('How does one random draw choose a word?', '一个随机数怎样选出一个词？'),
   intro: p(
@@ -327,18 +334,18 @@ const sample: PaperNode = {
       apply(i) {
         return p(
           'A model converts word scores into probabilities with softmax. Here the three probabilities are 0.2, 0.5, 0.3. Compare the draw ' +
-            [0.15, 0.2, 0.85][i] +
+            draws[i] +
             ' with their cumulative ends.',
           '模型用 softmax 把词的分数换成概率。这里的三个概率是 0.2、0.5、0.3。把抽样点 ' +
-            [0.15, 0.2, 0.85][i] +
+            draws[i] +
             ' 与三个累积右端点比较。',
         )
       },
     },
   ],
   run(i) {
-    const draw = [0.15, 0.2, 0.85][i],
-      probs = [0.2, 0.5, 0.3],
+    const draw = draws[i],
+      probs = chances,
       labels = ['A', 'B', 'C'],
       selected = outcomeAt(probs, draw)
     return {
@@ -376,6 +383,7 @@ const sample: PaperNode = {
 
 const loss: PaperNode = {
   id: 'lang-log-loss',
+  view: { figure: () => import('../lessons/foundations/ProbeFigure').then(m => m.Loss) },
   section: '−ln(p)',
   title: p(
     'Why does assigning the answer a low probability cost more?',
@@ -407,6 +415,7 @@ const loss: PaperNode = {
             'We want the same penalty for each halving. The rule −ln(p) does this because −ln(p/2) = −ln(p) + ln(2). One step costs about 0.693 in units called nats.',
             '约定每减半一次都多扣同样的分数。用负对数 −ln(p) 就办得到，因为 −ln(p/2) = −ln(p) + ln(2)。每步多扣 ln(2)，约 0.693，单位叫 nat。',
           ),
+          row(p('Any p above zero, e.g. 0.3', '正概率都适用，例如 0.3'), '−ln(0.3) ≈ ' + digits(-Math.log(.3))),
           row(p('Halvings', '减半次数'), String(i)),
           row(p('Loss in nats', '损失（nat）'), i + ' × ln(2) ≈ ' + digits(nats)),
         ),
@@ -443,6 +452,7 @@ const loss: PaperNode = {
 
 const shift: PaperNode = {
   id: 'lang-shift',
+  view: { figure: () => import('../lessons/foundations/ProbeFigure').then(m => m.Window) },
   section: 'xₜ → yₜ',
   title: p(
     'Which word labels each prediction in a training sentence?',
@@ -456,7 +466,7 @@ const shift: PaperNode = {
   options: [literal('〈start〉'), literal('the'), literal('cat')],
   needs: [],
   run(i) {
-    const words = ['the', 'cat', 'naps'],
+    const words = sentence,
       prefix = ['〈start〉', ...words.slice(0, i)].join(' ')
     return {
       frames: [
@@ -490,6 +500,7 @@ const shift: PaperNode = {
 
 const squash: PaperNode = {
   id: 'lang-squash',
+  view: { figure: () => import('../lessons/foundations/ProbeFigure').then(m => m.Squash) },
   section: 'tanh(z)',
   title: p('Why can a memory near its limit barely move?', '记忆接近边界时，为什么很难再推动它？'),
   intro: p(
@@ -507,7 +518,7 @@ const squash: PaperNode = {
       ),
       choiceFor: (i) => i,
       apply(i) {
-        const z = [-2, 0, 2][i],
+        const z = squashStarts[i],
           gate = 1 / (1 + Math.exp(-2 * z))
         return p(
           'At 2z = ' +
@@ -533,7 +544,7 @@ const squash: PaperNode = {
     },
   ],
   run(i) {
-    const z = [-2, 0, 2][i],
+    const z = squashStarts[i],
       value = Math.tanh(z),
       after = Math.tanh(z + 0.1)
     return {
@@ -553,9 +564,10 @@ const squash: PaperNode = {
             `Turn the dial from ${z} to ${digits(z + 0.1)}. Subtract the old reading from the new one. To estimate the change for a tiny turn, multiply the turn by the local slope, 1 minus the old reading squared.`,
             `把旋钮从 ${z} 拧到 ${digits(z + 0.1)}。用新读数减去旧读数，就知道指针动了多少。转得很小时，还可以用转动量乘以当地的斜率来估算，斜率等于 1 减旧读数的平方。`,
           ),
-          row(p('New memory', '新记忆'), digits(after)),
+          row(p('Before the turn', '拧动前'), 'tanh(' + z + ') ≈ ' + digits(value)),
+          row(p('New memory', '新记忆'), 'tanh(' + digits(z + .1) + ') ≈ ' + digits(after)),
           row(p('Actual change', '实际变化'), digits(after - value)),
-          row(p('Local slope', '局部斜率'), digits(1 - value ** 2), 1 - value ** 2),
+          row(p('Local slope', '局部斜率'), '1 − (' + digits(value) + ')² ≈ ' + digits(1 - value ** 2), 1 - value ** 2),
         ),
       ],
       question: p(

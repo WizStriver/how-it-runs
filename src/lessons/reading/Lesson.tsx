@@ -1,3 +1,4 @@
+import { SourceNotes } from './SourceNotes'
 import { FirstGuess } from '../../ui/FirstGuess'
 import { lessonLooks } from '../../content/reading/firstLook'
 import { useLanguage } from '../../i18n/Language'
@@ -55,7 +56,8 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
   const [sample, setSample] = useLessonState('translation', 0)
   const player = usePlayback(samples[sample].target.length + 1)
   const active = stops[stop]
-  const { source, target, next, decoderInputs, step } = readingFrame(sample, player.index)
+  const frame = readingFrame(sample, player.index)
+  const { target, next, decoderInputs, step } = frame
   const questions = readingQuestions(stop, sample, player.index)
   function selectStop(i: number) {
     player.seek(player.index)
@@ -132,56 +134,7 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
                 {t('Target step', '译文步骤')} {step} / {reference.length}
               </span>
             </figcaption>
-            <div className="reading-track">
-              <div className="reading-operation">
-                {stop === 0 ? t('Encoder reads', '编码器读取') : t('Source positions', '原文位置')}
-              </div>
-              <Tokens values={stop === 0 ? [...source].reverse().concat('EOS') : source} />
-              <small>
-                {stop === 0
-                  ? t(
-                      'Read the original backwards, as in the 2014 experiment. EOS is a sign saying “end of sentence”.',
-                      '和 2014 年的实验一样，从最后一个词倒着读。EOS 是“这句话结束了”的标记。',
-                    )
-                  : stop === 1
-                    ? t(
-                        'Read once from each end. At every word, staple the two notes together so it can keep clues from both sides.',
-                        '从两头各读一遍。每个词都把两趟的笔记订在一起，这样就能保留左右两边的线索。',
-                      )
-                    : t(
-                        'Every source word can look directly at every other source word. That exchange is encoder self-attention.',
-                        '每个原词都能直接参考原句里的其他词。这种互相看就是编码器里的自注意力。',
-                      )}
-              </small>
-            </div>
-            <div className="reading-track">
-              <div className="reading-operation">
-                {t('Source information at the decoder', '解码器能读取的原文信息')}
-              </div>
-              <Tokens
-                values={
-                  stop === 0
-                    ? ['v']
-                    : source.map((_, i) => (stop === 1 ? 'h' : 'H') + '[' + (i + 1) + ']')
-                }
-              />
-              <small>
-                {stop === 0
-                  ? t(
-                      `The reader packs all ${source.length} words into one note, v. The writer (decoder) gets this note at the start. It stays the same size even for a longer sentence.`,
-                      `读原文的人把 ${source.length} 个词压进一份笔记 v，交给负责写译文的解码器作为起点。换更长的句子，笔记容量也一样。`,
-                    )
-                  : stop === 1
-                    ? t(
-                        `The last writing step left a memory. Use it to score all ${source.length} notes. Give more of the blend to notes with higher scores. The shares can change at every step.`,
-                        `拿上一步写译文时留下的记忆给这 ${source.length} 份笔记打分。混合时，得分高的多取一些。每写一个词都可以重新分配份额。`,
-                      )
-                    : t(
-                        'The writer asks a question (query). Each source note offers a label to match (key) and information to pass on (value). Reading across the two languages is cross-attention.',
-                        '写译文时提出问题（查询），原文每份笔记提供可匹配的标签（键）和可取用的内容（值）。这样从译文回看原文叫交叉注意力。',
-                      )}
-              </small>
-            </div>
+            <SourceNotes key={stop + '/' + sample} frame={frame} stop={stop} pause={() => player.seek(player.index)} />
             <div className="reading-track reading-step" key={stop + '/' + sample + '/' + step}>
               <div className="reading-operation">
                 {t('Visible target prefix', '能看到的译文前缀')}
