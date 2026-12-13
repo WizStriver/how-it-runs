@@ -129,8 +129,8 @@ export const encoderNode: PaperNode = {
     '向量索引里存的文档向量是怎么来的？',
   ),
   intro: p(
-    'Follow a coffee-tag query from labeled examples to stored numbers. One trainable table encodes both queries and documents. You can inspect each of its six parameters.',
-    '从一条带标注的咖啡标签查询出发，一直追到数据库实际存入的数。同一张可训练的表既负责查询也负责文档，一共只有六个参数。',
+    "A customer asks for a rich coffee. The café should suggest cocoa before berry. Can we teach it that one preference, then use it to find a new blend? Try leaving yesterday’s labels on the shelves after the shop changes its scoring rule.",
+    "客人说想喝浓郁的咖啡（rich）。店员知道他更想要可可（cocoa），其次才是莓果（berry）。能不能让电脑记住这次选择，再给一款新拼配打分？试试改了打分规则，货架却还贴着昨天的标签，会发生什么。",
   ),
   control: p('Encoder and index versions', '编码器与索引的版本'),
   options: [
@@ -244,8 +244,8 @@ export const encoderNode: PaperNode = {
         {
           title: p('Why does “rich” give [1, 0, 0]?', '为什么 rich 写成 [1, 0, 0]？'),
           detail: p(
-            'For this example we chose three coffee tags and gave each one a slot. In the original order we count rich first, cocoa second and berry third. In the text “rich” those counts are one, zero and zero.',
-            '这个例子只选了三个咖啡标签，每个词占一格。原来的顺序是先数 rich，再数 cocoa，最后数 berry。输入只有 rich：它出现 1 次，另外两个词各出现 0 次。',
+            "Each word gets a card with two numbers. We picked the numbers by hand so you can check the math. Count rich, cocoa and berry in that order. One rich and none of the others gives [1, 0, 0]. That tells us to read the rich card.",
+            "给三个词各做一张卡，卡上的两个数先由人填，方便心算。按 rich、cocoa、berry 的顺序数词。只说一次 rich，就记成 [1, 0, 0]，意思是拿第一张卡。",
           ),
           rows: [{
             label: p('Training example used in the next frame', '下一帧使用的训练样本'),
@@ -254,31 +254,35 @@ export const encoderNode: PaperNode = {
           }],
         },
         {
-          title: p('Score the triple before learning', '先算训练前的三个文本'),
+          title: p('How far is cocoa from the lead?', '可可离目标还差几分？'),
           detail: p(
-            'Similarity here is the dot product. We want the positive score to exceed the negative score by at least 0.5. A hinge loss measures the shortfall, and becomes zero as soon as the requested margin is met.',
-            '这里用点积衡量相似性。训练目标是让正例得分至少比负例高 0.5。铰链损失量出距离这个要求还差多少，满足间隔后损失就变为零。',
+            "Multiply the matching numbers on two cards, then add. That score is a dot product. Cocoa trails by 0.5. We chose a rule that it should lead by 0.5. Catching up costs 0.5 and taking the lead costs another 0.5. The shortfall is 1. Once we reach the goal, the shortfall stays at zero.",
+            "两张卡上对应的数相乘，再相加，就是这里的得分（点积）。可可现在落后 0.5 分。我们约好让它领先 0.5 分。追平要补 0.5 分，再领先还要补 0.5 分，总共差 1 分。这个缺口叫损失。达到要求后，缺口就按 0 算。",
           ),
           rows: [
             row(
-              p('Query · positive', '查询 · 正例'),
+              p('Cocoa · preferred', '可可 · 想要的（正例）'),
               list(t.q.vector) + ' · ' + list(t.p.vector) + ' = ' + f(t.positive),
             ),
             row(
-              p('Query · negative', '查询 · 负例'),
+              p('Berry · less preferred', '莓果 · 排在后面（负例）'),
               list(t.q.vector) + ' · ' + list(t.n.vector) + ' = ' + f(t.negative),
             ),
             row(
-              p('Loss before training', '训练前损失'),
+              p('Cocoa needs to reach', '可可至少要得几分'),
+              f(t.negative) + ' + ' + f(margin) + ' = ' + f(t.negative + margin),
+            ),
+            row(
+              p('Shortfall · hinge loss', '训练前的缺口 · 铰链损失'),
               'max(0, 0.5 − ' + f(t.positive) + ' + ' + f(t.negative) + ') = ' + f(t.loss),
             ),
           ],
         },
         {
-          title: p('Update the six entries of one shared table', '更新同一张表里的六个参数'),
+          title: p('Teach the three cards one preference', '把这次选择记到三张卡上'),
           detail: p(
-            'While the margin is unmet, the query gradient is n − p, the positive gradient is −q, and the negative gradient is q. All three are computed from v0, then each row subtracts 0.5 times its gradient. Compare the candidate v1 with the version selected above.',
-            '间隔还没满足时，查询行的梯度是 n − p，正例行是 −q，负例行是 q。先用旧表 v0 同时算出三个梯度，再让每行减去 0.5 倍的本行梯度。对照算出的新表 v1 与上方实际选用的版本。',
+            "To help cocoa win, nudge its card toward the query and berry’s card the other way. The query shifts toward cocoa and away from berry too. Each row below subtracts half of its uphill direction (the gradient). Work from the old cards, v0. Choose a trained version above to see v1 on the map.",
+            "让可可的得分升上去，莓果的降下来，查询卡也一起调整。每行都用旧卡 v0 算出让损失上升的方向，叫梯度。往反方向走半步，就得到新卡 v1。上方选训练后的版本，看看图里的点怎么动。",
           ),
           rows: [
             ...encoderVocabulary.map((word, j) =>
@@ -304,10 +308,10 @@ export const encoderNode: PaperNode = {
           ],
         },
         {
-          title: p('Freeze the encoder and store document vectors', '冻结编码器，把文档向量入库'),
+          title: p('Give each blend a shelf label', '把各杯的数字贴上货架'),
           detail: p(
-            'Store each document ID with its vector from the index version. The held-out text “cocoa berry” appeared in no training triple. Its counts [0, 1, 1] give shares [0, 0.5, 0.5]. No additional training is needed to encode it.',
-            '给每个文档编号，把该版本编码器算出的向量与编号一起存下。未参与这组三元训练的文本 cocoa berry 计数为 [0, 1, 1]，份额为 [0, 0.5, 0.5]。编码这篇新文档时无需再训练。',
+            "The shop now has a blend tagged “cocoa berry”. We never trained on that pair. Read both cards, average their numbers and save the result under the blend’s ID. These saved pairs form our tiny search index.",
+            "新拼配写着 cocoa berry，训练时从没见过这个组合。各取一张卡，把两对数求平均，和这杯的编号一起存下。这样存好的一排数字，就是这里用来检索的索引。",
           ),
           rows: [
             ...r.stored.map((doc) =>
@@ -331,14 +335,14 @@ export const encoderNode: PaperNode = {
         },
         {
           title: p(
-            'Search the stored rows and inspect the ranking',
-            '对已存向量做检索，检查实际排名',
+            'Who gets recommended first?',
+            '最后会先推荐哪一杯？',
           ),
           detail:
             i === 1
               ? p(
-                  'These rows still come from v0, while the query comes from v1. The training loss of the new encoder is zero, yet the stale index still returns the negative document first. Re-encode stored texts with v1 and rerun.',
-                  '这些文档仍来自 v0，查询却来自 v1。新编码器的训练损失已经为零，旧索引依然把负例排第一。切换到重建索引，用 v1 重新编码已存文本再比较。',
+                  'The query uses new cards but the shelves still have old labels. Berry wins even though training reached its goal. Choose the rebuilt index above to replace the labels.',
+                  '查询用新卡，货架却贴着旧标签。训练达标了，找出来的第一杯还是莓果。上方选择“重建索引”，把货架上的标签一起换掉试试。',
                 )
               : i === 2
                 ? p(

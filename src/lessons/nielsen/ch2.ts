@@ -409,10 +409,10 @@ export const ch2: Unit[] = [
 
       return [
         {
-          title: t('Vectorized layer activations', '用矩阵一次算出整层激活'),
+          title: t('Work out one judge’s score', '先算一位评委的分数'),
           body: t(
-            `One matrix-vector multiply computes both hidden sums at once: z² = w²a¹ + b² = [${n(s1.z2[0])}, ${n(s1.z2[1])}], giving hidden activations [${n(s1.a2[0])}, ${n(s1.a2[1])}] and output a³ = ${n(s1.a3)}.`,
-            `一次矩阵乘向量就能同时得到两个隐藏元加权输入 z² = w²a¹ + b² = [${n(s1.z2[0])}, ${n(s1.z2[1])}]，再经 σ 得出隐藏激活 [${n(s1.a2[0])}, ${n(s1.a2[1])}] 与输出 a³ = ${n(s1.a3)}。`,
+            `The first judge gives input 1 a weight of 0.8 and input 2 a weight of −0.5, with 0.1 to start. That gives 0.8 × ${x1} − 0.5 × 0.4 + 0.1 = ${n(s1.z2[0])}. The next judge uses a different row of weights. Stack those rows into a matrix to calculate both scores together.`,
+            `给第一位评委设好两项权重 0.8、−0.5，起始分 0.1。算下来是 0.8 × ${x1} − 0.5 × 0.4 + 0.1 = ${n(s1.z2[0])}。另一位有自己的一行权重。把两行排成一张表，叫矩阵，就能一次算出两人的分数。`,
           ),
           formula: `zˡ = wˡaˡ⁻¹ + bˡ,   aˡ = σ(zˡ) = [${n(s1.a2[0])}, ${n(s1.a2[1])}] → ${n(s1.a3)}`,
           figure: {
@@ -434,13 +434,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t(
-            'Two structural assumptions on the cost',
-            '代价函数必须满足的两条假设',
-          ),
+          title: t('How far off were the guesses?', '两次各猜偏了多少？'),
           body: t(
-            `Backprop computes ∂C_x/∂w per sample and averages (C₁ + C₂)/2 = ${n(meanCost, 4)}, relying on additivity over samples and each C_x depending only on final activations a³ rather than hidden units.`,
-            `反向传播之所以能按样本拆分梯度再求均值 (C₁ + C₂)/2 = ${n(meanCost, 4)}，依赖两条假设：总代价可写成单样本代价均值，且单样本代价 C_x 只通过最终输出 a³ 起作用。`,
+            `Here each penalty depends only on the final guess and the answer. In row one, square the gap between ${n(s1.a3)} and ${y1}, then halve it to get about ${n(s1.cost, 4)}. Repeat for the second row. Averaging gives each question equal say.`,
+            `这里只根据最后的预测和答案扣分。第一行用预测 ${n(s1.a3)} 减去答案 ${y1}，将差平方再减半，约扣 ${n(s1.cost, 4)} 分。第二行照算。两份扣分取平均，每道题就一样重要。`,
           ),
           formula: `C = (C₁ + C₂) / 2 = (${n(s1.cost, 4)} + ${n(s2.cost, 4)}) / 2 = ${n(meanCost, 4)}`,
           figure: {
@@ -475,10 +472,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t('Output error factor vs slope', '输出层误差因子与激活斜率'),
+          title: t('Follow a tiny change to the result', '分数动一点，扣分会变多少？'),
           body: t(
-            `At the output neuron, the cost derivative with respect to a³ is a³ − y = ${n(s1.dCda3, 4)} while the sigmoid slope σ'(z³) = ${n(s1.sp3, 4)}. Neither alone gives the sensitivity to z³.`,
-            `在输出神经元处，代价对激活值的偏导是 a³ − y = ${n(s1.dCda3, 4)}，Sigmoid 局部斜率是 σ'(z³) = ${n(s1.sp3, 4)}；只有将对应分量相乘，才得到对加权输入 z³ 的敏感度。`,
+            `A change to the final score passes through two rules. The S-curve first scales it by a × (1 − a), about ${n(s1.sp3, 4)}. The penalty then scales that change by the gap ${n(s1.dCda3, 4)}. Multiply the two rates to get δ³, the sensitivity of the penalty to the score.`,
+            `最后的分数动一点，先经过 S 形曲线，变化量乘上 a × (1 − a)，约为 ${n(s1.sp3, 4)} 倍。接着扣分又随预测差 ${n(s1.dCda3, 4)} 变化。两次倍率相乘得到 δ³，表示扣分对这个分数有多敏感。`,
           ),
           formula: `∇_a C = ${n(s1.dCda3, 4)},   σ'(z³) = ${n(s1.sp3, 4)},   δ³ = ${n(s1.delta3, 4)}`,
           figure: {
@@ -489,13 +486,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t(
-            'Hadamard product (⊙) at the hidden layer',
-            '隐藏层的 Hadamard 逐元素乘积 (⊙)',
-          ),
+          title: t('Match each judge with their own rate', '两位评委分开算'),
           body: t(
-            `Pulling δ³ back across w³ gives s = (w³)ᵀδ³ = [${n(pullHidden[0], 4)}, ${n(pullHidden[1], 4)}]. Multiplying slot-by-slot with t = σ'(z²) = [${n(s1.sp2[0], 4)}, ${n(s1.sp2[1], 4)}] yields δ² = s ⊙ t.`,
-            `把输出误差 δ³ 沿 w³ 传回，得到向量 s = (w³)ᵀδ³ = [${n(pullHidden[0], 4)}, ${n(pullHidden[1], 4)}]；与同维斜率向量 t = σ'(z²) = [${n(s1.sp2[0], 4)}, ${n(s1.sp2[1], 4)}] 按位置对齐相乘，即得 δ² = s ⊙ t。`,
+            `Trace the answer back through each judge’s weight to get the top row. The middle row gives each curve’s slope. Multiply down the first column, ${n(pullHidden[0], 4)} × ${n(s1.sp2[0], 4)}, then repeat for the second. The symbol ⊙ means pair up matching entries this way.`,
+            `把 δ³ 分别乘两位评委的权重，写在第一行。第二行是各自曲线的斜率。先算第一列 ${n(pullHidden[0], 4)} × ${n(s1.sp2[0], 4)}，再算第二列。符号 ⊙ 就表示按位置一对一相乘。`,
           ),
           formula: `δ² = [s₁·t₁, s₂·t₂] = [${n(s1.delta2[0], 4)}, ${n(s1.delta2[1], 4)}]`,
           figure: {
@@ -519,12 +513,12 @@ export const ch2: Unit[] = [
       ]
     },
     challenge: [
-      'Set Target y near a³ or push |w³₁₁| large. Which of the two factors in s ⊙ t drops toward zero first?',
-      '把目标 y 调近输出 a³，或把 |w³₁₁| 拉大。此时 s ⊙ t 中的哪一项会先趋近于零？',
+      'A tiny correction reaches the last layer. Does that prove the guess is close?',
+      '最后一层收到的纠错信号很小，就能说明答案猜得很准吗？',
     ],
     answer: [
-      'Matching y shrinks a³ − y (pulling s toward 0), whereas pushing z³ far from 0 flattens σ′(z³) so δ³ vanishes even when error remains.',
-      '目标接近输出会让 a³ − y 变小（令 s 归零）；而把 z³ 推向两端则会压扁 σ′(z³)，即使仍有误差，δ³ 也会变小。',
+      'Check both factors. A small gap between the guess and the target makes their product small. A nearly flat switch also makes it small, even with a large gap. Move only the target first to tell the two cases apart.',
+      '看乘在一起的两个数。猜测和目标相差小，乘积会小。开关附近的曲线很平，即使猜错很多，乘积也会小。先只改目标，看看哪个数跟着变。',
     ],
   },
   {
@@ -611,10 +605,10 @@ export const ch2: Unit[] = [
 
       return [
         {
-          title: t('BP1: Output layer error δ³', 'BP1：输出层误差 δ³'),
+          title: t('Start at the answer · BP1', '从最后的答案开始 · BP1'),
           body: t(
-            `Changing b³₁ by 3 or -3 pushes z³ = ${n(bp.z3)} into flat sigmoid tails where σ'(z³) = ${n(bp.sp3, 4)} throttles δ³ = ${n(bp.delta3, 4)} even if a³ − y = ${n(bp.dCda3, 4)} is large.`,
-            `若把 b³₁ 推向 ±3，z³ = ${n(bp.z3)} 会落入 Sigmoid 平坦区，σ'(z³) = ${n(bp.sp3, 4)} 即使在 a³ − y = ${n(bp.dCda3, 4)} 很大时也会把 δ³ = ${n(bp.delta3, 4)} 压得很小。`,
+            `The guess ${n(bp.a3, 4)} misses the target ${y} by ${n(bp.dCda3, 4)}. Only part of a small score change gets through the S-curve. Its slope is a × (1 − a) ≈ ${n(bp.sp3, 4)}. Multiply by the gap to see how strongly changing the score would affect the penalty.`,
+            `预测 ${n(bp.a3, 4)} 减去答案 ${y}，相差 ${n(bp.dCda3, 4)}。分数稍微一变，S 形曲线只传递其中一部分，比例是 a × (1 − a) ≈ ${n(bp.sp3, 4)}。把这个比例乘上刚才的差，就知道扣分对分数变化有多敏感。`,
           ),
           formula: `BP1: δ³ = (a³ − y) ⊙ σ'(z³) = ${n(bp.dCda3, 4)} × ${n(bp.sp3, 4)} = ${n(bp.delta3, 4)}`,
           figure: {
@@ -628,13 +622,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t(
-            'BP2: Propagating error backward',
-            'BP2：将误差沿权重转置传回前层',
-          ),
+          title: t('Trace two paths backward · BP2', '沿两条线往回找 · BP2'),
           body: t(
-            `Error flows opposite the weights: δ²₁ = w³₁₁ δ³₁ σ'(z²₁) = ${n(bp.delta2[0], 4)}, δ²₂ = w³₁₂ δ³₁ σ'(z²₂) = ${n(bp.delta2[1], 4)}. If w³₁₁ = 0, hidden neuron 1 receives zero error.`,
-            `误差按权重转置逆向流动：δ²₁ = w³₁₁ δ³₁ σ'(z²₁) = ${n(bp.delta2[0], 4)}，δ²₂ = w³₁₂ δ³₁ σ'(z²₂) = ${n(bp.delta2[1], 4)}。若 w³₁₁ = 0，第 1 个隐藏元收到的误差为 0。`,
+            `For the first hidden unit, multiply the output signal ${n(bp.delta3, 4)} by its link weight ${w311}, then by the unit’s own slope ${n(bp.sp2[0], 4)}. Try a link weight of 0. That path goes silent. The second path still uses its own weight of ${w3[1]}.`,
+            `沿第一条线往回走。把刚才的信号 ${n(bp.delta3, 4)} 乘上线的权重 ${w311}，再乘第一个神经元自己的斜率 ${n(bp.sp2[0], 4)}。把权重设成 0，这一路就收不到信号了。第二条线仍用自己的权重 ${w3[1]}。`,
           ),
           formula: `BP2: δ² = ((w³)ᵀ δ³) ⊙ σ'(z²) = [${n(bp.delta2[0], 4)}, ${n(bp.delta2[1], 4)}]`,
           figure: {
@@ -653,13 +644,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t(
-            'BP3 & BP4 vs finite differences',
-            'BP3/BP4 梯度与数值中心差分对照',
-          ),
+          title: t('Which dial matters more? · BP3 and BP4', '哪只旋钮影响更大？· BP3 和 BP4'),
           body: t(
-            'Bias gradients equal δ directly (BP3), while weight gradients scale δ by the incoming activation a_in (BP4). Every analytic formula matches central differences to six decimal places.',
-            '偏置梯度直接等于该神经元误差 δ（BP3），权重梯度等于输入激活乘输出误差 a_in·δ（BP4）。下表可见解析式与微小扰动数值差分完全吻合。',
+            `Adding 1 to a bias adds 1 to its score. Adding 1 to a weight adds only what comes along its wire, here ${n(bp.a2[0], 4)}. Multiply the signal by that input for the weight’s slope. The last column checks by trying tiny moves on both sides.`,
+            `偏置加 1，总分就加 1。权重加 1，总分只会增加线上传来的输入量，这里是 ${n(bp.a2[0], 4)}。所以权重的斜率要用信号乘输入。最后一列把旋钮往两边各拨一点，独立核对算出的斜率。`,
           ),
           formula: `∂C/∂w³₁₁ = a²₁ δ³ = ${n(bp.a2[0], 4)} × ${n(bp.delta3, 4)} = ${n(bp.gradW3[0], 5)}`,
           figure: {
@@ -680,10 +668,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t('Chain-rule proof summary', '链式法则推导链条总览'),
+          title: t('Multiply along a path, add across paths', '一路连乘，分路相加'),
           body: t(
-            'Define δ as the cost derivative with respect to a neuron’s weighted input z. Locally, ∂z/∂b = 1 gives BP3. For a weight on an incoming edge, ∂z/∂w is the activation on that edge, giving BP4. Adding contributions from all downstream paths gives BP2.',
-            '把 δ^l_j 定义为 ∂C/∂z^l_j 后，四条公式均由多变量链式法则直接得出：对偏置求导得 1（BP3），对权重求导得上游激活（BP4），对下一层全部分支求和得 BP2。',
+            'A dial can affect the answer along several paths. Multiply the rates along each path, then add the results where paths meet. This chain rule lets a whole network reuse one backward pass. The sign tells you which way a small move will change the penalty.',
+            '同一只旋钮可能沿几条路影响答案。每条路上把变化倍率连乘，几条路相遇时把各自的贡献相加。这就是链式法则。沿网络往回算一次，就能看出各个旋钮往上调一点时，扣分会升还是降。',
           ),
           formula: t(
             '∂C/∂θ = Σ (∂C/∂z_downstream) · (∂z_downstream/∂θ)',
@@ -724,12 +712,12 @@ export const ch2: Unit[] = [
       ]
     },
     challenge: [
-      'Why does BP4 imply a weight attached to an inactive neuron (a_in ≈ 0) learns almost nothing on that example?',
-      '为什么按 BP4，若连接起点的输入神经元激活接近 0（a_in ≈ 0），这条权重在当前样本上几乎不会更新？',
+      'A wire carries zero. Can changing its weight from 2 to 3 change this example’s score?',
+      '一条线送来 0。把它的权重从 2 改到 3，这道题的分数会变吗？',
     ],
     answer: [
-      'Because ∂C/∂w = a_in δ_out contains a_in as a direct factor; with zero incoming activation, nudging w leaves z = w·a_in + b unchanged.',
-      '因为 ∂C/∂w = a_in·δ_out 直接乘了上游激活 a_in；当输入为 0 时，微调这条权重不会改变 z = w·a_in + b，从而对代价没有一阶影响。',
+      'Both 2 × 0 and 3 × 0 give zero. The contribution stays put, so this example gives the wire no push. That is why the weight gradient in BP4 includes the incoming value as a factor.',
+      '2 × 0 和 3 × 0 都是 0。这条线的贡献没变，这道题也就不会推动这个权重。反向传播第四条式子里，算权重的梯度时要乘上输入值，原因就在这里。',
     ],
   },
   {
@@ -776,13 +764,10 @@ export const ch2: Unit[] = [
 
       return [
         {
-          title: t(
-            '1. Forward and backward per sample',
-            '1. 逐样本正传与反传求局部梯度',
-          ),
+          title: t('Collect suggestions before turning the dial', '先收齐建议，再动旋钮'),
           body: t(
-            `Running backprop on each of the ${m} sample(s) collects individual ∂C_k/∂w before any weight changes. Each sample pulls in a slightly different direction.`,
-            `在对参数做任何更新前，先对这 ${m} 个样本各自完整跑一次正传与 BP1–BP4，收集各自对权重 w²₁₁、w³₁₁ 与偏置的梯度。`,
+            `Start with the highlighted row. The prediction is ${n(step0.perSample[0].a3, 4)} and the answer is ${samples[0].y}. Trace the gap backward to get one slope per weight. Use the same weights for every row so all ${m} examples judge the same starting point.`,
+            `先看高亮行。预测是 ${n(step0.perSample[0].a3, 4)}，答案是 ${samples[0].y}。把差距往回传，得到每条连线的斜率。所有行都用同一套权重，让这 ${m} 个样本评价同一个起点。`,
           ),
           formula: `m = ${m},   ${t('C_before', '更新前代价 C')} = ${n(step0.beforeCost, 5)}`,
           figure: {
@@ -805,13 +790,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t(
-            '2. Average gradients and apply −η∇C',
-            '2. 平均梯度并执行 −η∇C 更新',
-          ),
+          title: t('Take one shared step', '合起来只改一次'),
           body: t(
-            `Averaging across ${m} sample(s) yields ∇w²₁₁ = ${n(step0.avgGradW2[0][0], 5)} and ∇w³₁₁ = ${n(step0.avgGradW3[0], 5)}. Scaling by −η = −${n(eta, 2)} shifts w²₁₁ by ${n(deltaW211, 5)}.`,
-            `把 ${m} 个样本的梯度求平均，得平均梯度 ∇w²₁₁ = ${n(step0.avgGradW2[0][0], 5)}、∇w³₁₁ = ${n(step0.avgGradW3[0], 5)}；乘以 −η = −${n(eta, 2)}，权重 w²₁₁ 迈出 Δw = ${n(deltaW211, 5)}。`,
+            `Add the slopes for the first hidden weight and divide by ${m}. The mean is ${n(step0.avgGradW2[0][0], 5)}. Multiply by −${n(eta, 2)} to move downhill. The weight moves by ${n(deltaW211, 5)}, from ${w211} to ${n(step0.w2Next[0][0], 5)}.`,
+            `把第一个隐藏权重收到的斜率相加，除以 ${m}，得到平均斜率 ${n(step0.avgGradW2[0][0], 5)}。乘上 −${n(eta, 2)} 就是这次往下坡走的量 ${n(deltaW211, 5)}。权重从 ${w211} 调到 ${n(step0.w2Next[0][0], 5)}。`,
           ),
           formula: `${t('w_new', '新权重')} = w − (η/m) Σ ∂C_k/∂w   (C: ${n(step0.beforeCost, 5)} → ${n(step0.afterCost, 5)})`,
           figure: {
@@ -835,13 +817,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t(
-            '3. Sample loop vs vectorized mini-batch',
-            '3. 逐样本循环与矩阵批量算法对照',
-          ),
+          title: t('Put the questions side by side', '把题目并排摆好'),
           body: t(
-            'Stacking all m columns into A¹ ∈ ℝ^{2×m} computes Zˡ = WˡAˡ⁻¹ + bˡ1ᵀ and updates in one BLAS call instead of summing m separate outer products in Python.',
-            '教学伪代码按样本累加再除 m；工程实现则把 m 个样本并排拼成矩阵 A¹ ∈ ℝ^{2×m}，用一次 Zˡ = WˡAˡ⁻¹ + bˡ1ᵀ 与反传矩阵乘法并行处理整个小批量。',
+            `Each question has two inputs. Give it one column, so the input table has two rows and ${m} columns. The same weights act on each column. A matrix calculation handles all columns together and gives the same average as working through the rows one at a time.`,
+            `每道题有两个输入，一道题放一列，就得到 2 行 ${m} 列的输入表。每列都用同一套权重。用矩阵把各列一起算，跟逐题算完再平均，得到的更新相同。`,
           ),
           formula: `Z²(2×${m}) = W²(2×2) · A¹(2×${m}) + b²1ᵀ,   ∇W³ = δ³ · (A²)ᵀ / ${m}`,
           figure: {
@@ -877,13 +856,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t(
-            '4. Five-step mini-batch SGD trajectory',
-            '4. 五步小批量梯度下降代价轨迹',
-          ),
+          title: t('Repeat the check five times', '连做五次看变化'),
           body: t(
-            `Running 5 updates moves the batch cost from ${stepHistory[0]} to ${stepHistory[5]}. Notice how too small η crawls slowly, while oversized η oscillates or slows convergence.`,
-            `连续执行 5 步小批量更新后，小批量总代价从 ${stepHistory[0]} 变化到 ${stepHistory[5]}。调整 η 可直观看到步长太小推进缓慢、步长过大可能产生震荡。`,
+            `The first dot is the penalty before any practice. Each later dot comes after one shared step on this same group. Compare ${stepHistory[0]} with ${stepHistory[5]}. Try a different step size and watch how far the line moves in five turns.`,
+            `第一点是练习前的平均扣分。之后每一点都用同一组题再练一步。比较起点 ${stepHistory[0]} 和终点 ${stepHistory[5]}。换个步长，看看同样五次，曲线走了多远。`,
           ),
           formula: t(
             `Steps 0 → 5 cost: ${stepHistory[0]} → ${stepHistory[1]} → … → ${stepHistory[5]}`,
@@ -909,12 +885,12 @@ export const ch2: Unit[] = [
       ]
     },
     challenge: [
-      'Why does matrix mini-batching give the exact same average gradient as looping over samples one by one?',
-      '为什么把样本拼成矩阵一次性计算，与逐个样本循环求和再除以 m 得到的平均梯度完全相同？',
+      'If two examples give slopes 2 and −4, will stacking them side by side change their average?',
+      '两道题给出的斜率是 2 和 −4，把它们并排写在表里，平均值会变吗？',
     ],
     answer: [
-      'Because matrix multiplication Δ · A_prevᵀ sums δ_k · a_kᵀ over the column index k = 1…m—identical algebra executed inside one contiguous GEMM kernel.',
-      '因为矩阵乘法 Δ · A_prevᵀ 按列索引 k = 1…m 求和展开正是 Σ δ_k·a_kᵀ，数学上完全等价，只是把多次零散循环合并成单次连续矩阵乘法。',
+      'Either way we add one contribution per example and divide by two. The result is (2 − 4) ÷ 2 = −1. Matrix multiplication collects those same contributions in one calculation, using the same starting weights.',
+      '两种算法都把每道题的贡献加起来再除以 2，得到 (2 − 4) ÷ 2 = −1。矩阵乘法把相同的加法放在一次计算里做，前提是两道题都用同一套起始权重。',
     ],
   },
   {
@@ -981,13 +957,10 @@ export const ch2: Unit[] = [
 
       return [
         {
-          title: t(
-            'Finite differences vs backprop passes',
-            '有限差分与反向传播的遍历次数',
-          ),
+          title: t('Count trips through the network', '要把整张网算几遍？'),
           body: t(
-            `The one-sided difference (C(w+εe_j) − C(w))/ε needs ${fdPasses} forward evaluations for ${paramCount} parameters. Backprop computes the same gradients with one forward and one backward pass. This count compares network traversals; timings depend on the cost of each pass.`,
-            `若用 (C(w+εe_j) − C(w))/ε 对 P = ${paramCount} 个参数逐个试探，每步需要 ${fdPasses} 次正传；而反向传播用一次正向加一次反向就能算出所有梯度。这里计数的是遍历次数，实际耗时还取决于各次遍历的成本。`,
+            `Count one trip for the original answer and one more per dial you try. With ${paramCount} dials that takes ${fdPasses} forward trips. Backpropagation saves the first trip’s work and uses one backward trip to check every dial. Trips can take different amounts of time.`,
+            `先算一次原答案，每单独试一个旋钮还得再算一次。${paramCount} 个旋钮一共要往前算 ${fdPasses} 遍。反向传播把第一遍的结果留着，往回一遍就能算出所有斜率。每遍花的时间可能不同。`,
           ),
           formula: t(
             `FD passes = P + 1 = ${fdPasses},   Backprop = 2 passes (count ratio ${n(fdPasses / bpPasses, 1)} : 1)`,
@@ -1012,13 +985,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t(
-            'Scaling across width and depth',
-            '参数数量与遍历次数怎样随宽度、深度变化',
-          ),
+          title: t('Count the dials in one extra layer', '多一层就多几个旋钮？'),
           body: t(
-            `At width ${width}, another hidden layer adds ${width * width} weights and ${width} biases: H² + H new parameters. Each new parameter adds one forward evaluation to a one-sided difference check.`,
-            `固定宽度 ${width}，多加一个隐藏层会增加 ${width * width} 个权重和 ${width} 个偏置，共 H² + H 个参数。单侧差分每多检查一个参数都要再做一次前向计算。`,
+            `Each new hidden unit reads ${width} wires and has one starting score. Give the next layer ${width} units and you add ${width} × (${width} + 1) = ${width * (width + 1)} dials. Each would need its own extra trial if you tested them separately.`,
+            `每个新神经元接 ${width} 条线，还有一个起始分。多加一层 ${width} 个神经元，旋钮就多了 ${width} × (${width} + 1) = ${width * (width + 1)} 个。逐个试探时，每个都得额外跑一遍。`,
           ),
           formula: t(
             `P(4, H=${width}, L=${depth}, 2) = ${paramCount} weights & biases`,
@@ -1056,13 +1026,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t(
-            'Tracing one perturbation through the graph',
-            '沿计算图追踪一次微扰的因果路径',
-          ),
+          title: t('Follow one change through five links', '沿五个环节追一次改动'),
           body: t(
-            `Nudging w²₁₁ passes through five local hops: Δw → (${n(ps.dxToZ2)})Δz²₁ → (${n(ps.dz2ToA2, 4)})Δa²₁ → (${n(ps.da2ToZ3)})Δz³₁ → (${n(ps.dz3ToA3, 4)})Δa³₁ → (${n(ps.da3ToC, 4)})ΔC. Multiplying the path gives ∂C/∂w²₁₁ = ${n(ps.totalGrad, 5)}.`,
-            `微调 w²₁₁ 会沿路径连环传递：Δw → (×${n(ps.dxToZ2)})Δz²₁ → (×${n(ps.dz2ToA2, 4)})Δa²₁ → (×${n(ps.da2ToZ3)})Δz³₁ → (×${n(ps.dz3ToA3, 4)})Δa³₁ → (×${n(ps.da3ToC, 4)})ΔC，五跳局部导数连乘恰好等于 ∂C/∂w²₁₁ = ${n(ps.totalGrad, 5)}。`,
+            `Zoom in on a fixed two-input example. The first input is ${x1}. Follow it through the first curve, a wire of weight ${n(ps.da2ToZ3)}, the last curve and the penalty. Multiply the five rates to predict how much a tiny turn of the first weight matters.`,
+            `现在放大一个固定的双输入例子。第一个输入是 ${x1}，接着依次经过第一条曲线、权重为 ${n(ps.da2ToZ3)} 的连线、最后一条曲线和扣分规则。把这五个倍率相乘，就能估计第一条线的权重轻轻一动会有多大影响。`,
           ),
           formula: `∂C/∂w²₁₁ = x₁ · σ'(z²₁) · w³₁₁ · σ'(z³₁) · (a³₁ − y) = ${n(ps.totalGrad, 5)}`,
           figure: {
@@ -1087,13 +1054,10 @@ export const ch2: Unit[] = [
           },
         },
         {
-          title: t(
-            'First-order path prediction vs true ΔC',
-            '一阶路径预测与真实代价变化 ΔC 对比',
-          ),
+          title: t('Check the prediction by actually turning it', '实际拨动一次，对照估计'),
           body: t(
-            `At Δw²₁₁ = ${n(dw, 2)}, linear path sensitivity predicts ΔC ≈ (∂C/∂w)Δw = ${n(linearDeltaC, 5)}, while actual nonlinear forward propagation gives ΔC = ${n(actualDeltaC, 5)}.`,
-            `当微扰 Δw²₁₁ = ${n(dw, 2)} 时，路径一阶线性近似给出 ΔC ≈ (∂C/∂w)Δw = ${n(linearDeltaC, 5)}，真实非线性重算得到的代价差值为 ΔC = ${n(actualDeltaC, 5)}。`,
+            `Move the weight by ${n(dw, 2)}. The slope predicts a penalty change of ${n(linearDeltaC, 5)}. Repeating the whole calculation gives ${n(actualDeltaC, 5)}. A slope describes the curve nearby. Try smaller moves and compare the gap.`,
+            `把权重调动 ${n(dw, 2)}。按斜率估计，扣分会改变 ${n(linearDeltaC, 5)}。从头重算，实际改变 ${n(actualDeltaC, 5)}。斜率描述的是眼前这一小段曲线。把改动调小，看看两种结果差多少。`,
           ),
           formula: t(
             `ΔC_linear = ${n(linearDeltaC, 5)}   vs   ΔC_exact = ${n(actualDeltaC, 5)}`,
@@ -1120,12 +1084,12 @@ export const ch2: Unit[] = [
       ]
     },
     challenge: [
-      'Why does the gap between Linear ΔC and Exact ΔC widen when you push |Δw²₁₁| toward 0.5?',
-      '为什么当你把 |Δw²₁₁| 推向 0.5 时，Linear ΔC 与 Exact ΔC 的差距会明显变大？',
+      'Which will the current slope predict more closely, a tiny weight change or one of 0.5?',
+      '只看当前位置的斜率，预测很小的一步和 0.5 那么大的一步，通常哪次更准？',
     ],
     answer: [
-      'Because backpropagation captures the exact first-order tangent slope at Δw → 0, while large steps bend along σ and the quadratic cost curvature.',
-      '因为反向传播给出的只是 Δw → 0 处的精确一阶切线斜率；当步幅变大时，Sigmoid 与平方代价的非线性弯曲效应会显现出来。',
+      'A tiny step stays close to the point where we measured the slope. After a larger step the curve can bend away from the straight-line estimate. Compare the prediction with the new score computed from scratch.',
+      '小步仍在刚量过斜率的位置附近。走远了，曲线会拐弯，沿直线估算就容易偏。对比估算结果和从头重算出来的扣分变化就能验证。',
     ],
   },
 ]

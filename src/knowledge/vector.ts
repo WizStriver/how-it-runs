@@ -348,17 +348,18 @@ export function computeVecAnnRecall(choice: number) {
 
 const vecVocabNode: ConceptNode = {
   id: 'vec-vocab',
+  view: { figure: () => import('./VectorFigures').then(m => m.Words) },
   title: p('Which words actually contribute to the query vector?', '哪些词真正参与了查询向量的计算？'),
   section: 'Vector · §1',
   intro: p(
-    'This lab scores text by matching flavor keywords from a 12-word coffee vocabulary and averaging their pairs. Switch queries to see what repeated words add and what unseen words (including negation!) drop.',
-    '本课用一张 12 词咖啡风味表把输入切成词并求坐标均值。切换三条真实查询，观察重复词会如何拉动结果、未入表字词（甚至否定词）为何会被静默跳过。',
+    "Tell a café “no smoky coffee”. What if its list has “smoky” but no word for “no”? Try each order below. Only the words on this tiny list get a vote.",
+    "告诉店员“不要烟熏”，可他的记事本上只有“烟熏”，没有“不要”。他会给你什么？换三张点单纸试试，只有表里的 12 个词能投票。",
   ),
   control: p('Query text', '测试查询句'),
   options: [
     p('citrus, berry, floral (3 distinct)', '柑橘、莓果、花香（3 个不同词）'),
     p('citrus, citrus, floral (repeated citrus)', '柑橘、柑橘、花香（重复“柑橘”）'),
-    p('iced sweet citrus, no smoky (OOV + "no")', '冰镇清甜柑橘，不要烟熏（含未收录词与“不要”）'),
+    p('iced sweet citrus, no smoky (watch “no”)', '冰镇清甜柑橘，不要烟熏（含未收录词与“不要”）'),
   ],
   run(choice): ReturnType<ConceptNode['run']> {
     const r = computeVecVocab(choice)
@@ -368,7 +369,7 @@ const vecVocabNode: ConceptNode = {
     return {
       frames: [
         {
-          title: p('1 · Match against the 12-word coffee table', '1 · 按 12 词咖啡风味表匹配词元'),
+          title: p('1 · Which words does the café hear?', '1 · 店员听到了哪些词？'),
           detail:
             r.skippedCount > 0
               ? p(
@@ -376,16 +377,16 @@ const vecVocabNode: ConceptNode = {
                   `不在词表里的词（"冰镇"、"清甜"、"不要"）全被忽略，系统只剩下 ["${r.zhWords.join('", "')}"]！`,
                 )
               : p(
-                  `All ${r.matchedCount} tokens match the fixed flavor table; repeated entries appear multiple times in the bag.`,
-                  `命中的 ${r.matchedCount} 个风味词全部来自固定词表；重复出现的词会按次数计入后续均值。`,
+                  `The café knows all ${r.matchedCount} words. Each mention counts, so a word said twice gets two votes.`,
+                  `这 ${r.matchedCount} 个词都在表里。每说一次就投一票，同一个词说两次就有两票。`,
                 ),
           rows: [
             { label: p('Matched / skipped', '命中词数 / 跳过词数'), value: `${r.matchedCount} / ${r.skippedCount}`, magnitude: clamp01(r.matchedCount / 3) },
-            { label: p('Tokens kept', '参与计算的词'), value: r.enWords.join(' · '), magnitude: 1 },
+            { label: p('Tokens kept', '参与计算的词'), value: r.enWords.join(' · '), valueZh: r.zhWords.join(' · '), magnitude: 1 },
           ],
         },
         {
-          title: p('2 · Averaged query coordinate & top bean', '2 · 均值坐标与最近咖啡豆'),
+          title: p('2 · Mark the average and find its closest cup', '2 · 标出平均位置，找离它最近的一杯'),
           detail: p(
             `Averaging matched vectors yields ${fmtPoint(r.point)}, pulling top rank to ${recordName(r.topBeanId, 'en')} (dist ${fmt(r.topBeanDist)}).`,
             `将命中坐标求均值得到 ${fmtPoint(r.point)}，此时精确扫描第一名落在「${recordName(r.topBeanId, 'zh')}」（距离 ${fmt(r.topBeanDist)}）。`,
@@ -448,17 +449,18 @@ const vecVocabNode: ConceptNode = {
 
 const vecDistanceNode: ConceptNode = {
   id: 'vec-distance',
+  view: { figure: () => import('./VectorFigures').then(m => m.Ruler) },
   title: p('Why can three similarity measures rank the same items differently?', '同一批文档，为什么换种度量就换了排名？'),
   section: 'Vector · §2',
   intro: p(
-    'Hold query vector [4.5, 0.75] and the same three real coffee beans fixed—only change the similarity rule. Notice how unnormalized vector length can flip dot-product winners.',
-    '固定查询 [4.5, 0.75] 与三条真实咖啡豆，只切换“怎么算谁更近”。观察不看模长的余弦相似度与只管距离的欧氏距离怎样与点积产生分歧。',
+    "Lay three arrows on a map. Which tip is closest to yours? Which points the same way? Which reaches farthest along your direction? Keep all the arrows still and switch the rule.",
+    "在地图上画三支箭。哪支的尖离你的箭尖最近？哪支跟你同方向？哪支沿你的方向伸得最远？让箭留在原地，只换判断规则。",
   ),
   control: p('Similarity metric', '度量方式'),
   options: [
     p('Euclidean distance (shortest gap wins)', '欧氏距离（直线距离越短越靠前）'),
-    p('Cosine similarity (angle only, scale-invariant)', '余弦相似度（只看夹角方向，忽略模长）'),
-    p('Dot product (angle × vector length)', '点积（方向与向量模长同时决定得分）'),
+    p('Cosine similarity (same direction wins)', '余弦相似度（只看夹角方向，忽略模长）'),
+    p('Dot product (reach along your arrow)', '点积（方向与向量模长同时决定得分）'),
   ],
   run(choice): ReturnType<ConceptNode['run']> {
     const r = computeVecDistance(choice)
@@ -469,14 +471,14 @@ const vecDistanceNode: ConceptNode = {
     return {
       frames: [
         {
-          title: p('1 · Inspect candidate coordinates and lengths', '1 · 先看候选咖啡的坐标与模长'),
+          title: p('1 · Trace the arrows from the same corner', '1 · 从同一个角落出发画箭头'),
           detail: p(
             `Query is [4.5, 0.75]. Floral Light (G) = [6, 1] (norm ${fmt(gBean.length)}) sits along the exact same ray as Query; Citrus Drip (B) = [8, 1.5] is longer (norm ${fmt(bBean.length)}).`,
             `查询点 [4.5, 0.75] 与花香浅烘 G=[6, 1]（模长 ${fmt(gBean.length)}）几乎同方向且最近；柑橘手冲 B=[8, 1.5] 更远但模长更大（${fmt(bBean.length)}）。`,
           ),
           rows: r.candidates.map((c) => ({
             label: p(`${c.en} ${fmtPoint(c.point)}`, `${c.zh} ${fmtPoint(c.point)}`),
-            value: `norm ${fmt(c.length)}`,
+            value: `length ${fmt(c.length)}`, valueZh: `箭长 ${fmt(c.length)}`,
             magnitude: clamp01(c.length / 10),
           })),
         },
@@ -485,8 +487,8 @@ const vecDistanceNode: ConceptNode = {
           detail:
             r.idx === 2
               ? p(
-                  `Because dot product multiplies lengths without dividing by norm, longer Citrus Drip (B) scores ${fmt(bBean.dotVal)} > Floral Light (G) ${fmt(gBean.dotVal)}!`,
-                  `点积不会除以模长，结果模长更大的「柑橘手冲 (B)」拿到 ${fmt(bBean.dotVal)} 分，反超「花香浅烘 (G)」的 ${fmt(gBean.dotVal)} 分！`,
+                  `Citrus Drip reaches farther in your direction. Multiply matching scores and add them. It earns 4.5 × 8 + 0.75 × 1.5 ≈ ${fmt(bBean.dotVal)} against ${fmt(gBean.dotVal)} for Floral Light.`,
+                  `柑橘手冲沿你的方向伸得更远。对应的分数相乘再相加，得到 4.5 × 8 + 0.75 × 1.5 ≈ ${fmt(bBean.dotVal)}，超过花香浅烘的 ${fmt(gBean.dotVal)} 分。`,
                 )
               : p(
                   `Using ${label}, ${r.winner.en} ranks #1 cleanly because both angle and distance agree on G.`,
@@ -566,11 +568,12 @@ const vecDistanceNode: ConceptNode = {
 
 const vecEmbedLearnNode: ConceptNode = {
   id: 'vec-embed-learn',
+  view: { figure: () => import('./VectorFigures').then(m => m.TastePin) },
   title: p('How can a positive and a negative example move a vector?', '一正一负两个样本怎样改变向量的坐标？'),
   section: 'Vector · §1b',
   intro: p(
-    'Starting values here are hand-set initial numbers. One common training objective for semantic retrieval encoders uses positive and negative pairs to pull matches closer and push mismatches away: updates change the encoder parameters (or toy table entry), whereas a vector DB stores only inference vectors—indexing records is not training.',
-    '这里的起始数值由人工给定。一种可用于语义检索的常见训练目标是正负对比对，把相关样本拉近、无关样本推远：训练改动的是模型参数或玩具表项，而向量数据库里保存的是模型推理出的向量，把文档写入数据库本身不是训练。',
+    "Mark your taste with a pin. You picked one cup, so slide the pin a quarter of the way toward it. Try letting the disliked cup push the pin away too. Here only the pin moves. The database keeps the cups still.",
+    "用图钉标出你的口味。你选中一杯，就让图钉往它那边挪四分之一。还可以让没选的那杯把图钉轻轻推开。这里模拟一次学习，只有图钉在动，库里的咖啡都不动。",
   ),
   control: p('Training pair signal (step η = 0.25)', '训练对目标（步长 η = 0.25）'),
   options: [
@@ -586,7 +589,7 @@ const vecEmbedLearnNode: ConceptNode = {
     return {
       frames: [
         {
-          title: p('1 · Starting distances from anchor [6.0, 4.0]', '1 · 起始锚点 [6.0, 4.0] 到两款咖啡的距离'),
+          title: p('1 · Put the pin at [6, 4]', '1 · 先把图钉放在 [6, 4]'),
           detail: p(
             `Anchor q starts at ${fmtPoint(r.start)}: distance ${fmt(r.distB0)} to Citrus Drip (B) and ${fmt(r.distC0)} to Dark Espresso (C).`,
             `起始向量位于 ${fmtPoint(r.start)}，离柑橘手冲 B=${fmt(r.distB0)}，离深焙浓缩 C=${fmt(r.distC0)}。`,
@@ -597,10 +600,10 @@ const vecEmbedLearnNode: ConceptNode = {
           ],
         },
         {
-          title: p('2 · Update vector by one gradient step −η·∇L', '2 · 沿梯度反方向迈一步（q − η·∇L）'),
+          title: p('2 · Slide the pin and measure again', '2 · 挪动图钉，再量一次'),
           detail: p(
-            `Applying −0.25 × gradient ${fmtPoint(r.grad)} moves anchor to ${fmtPoint(r.updated)}, changing distances to B=${fmt(r.distB1)} and C=${fmt(r.distC1)}.`,
-            `按步长 −0.25 减去梯度 ${fmtPoint(r.grad)} 后，新坐标移至 ${fmtPoint(r.updated)}，与 B 距离变成 ${fmt(r.distB1)}、与 C 变成 ${fmt(r.distC1)}。`,
+            `Move a quarter of the way toward ${r.pulledId}.${r.idx === 0 ? ' Add a push away from C equal to 5% of the old gap.' : ''} The same move written as a training rule is old pin − 0.25 × gradient ${fmtPoint(r.grad)} ≈ ${fmtPoint(r.updated)}.`,
+            `朝 ${r.pulledId} 走原来距离的四分之一。${r.idx === 0 ? '再背着 C 走它与原位置距离的 5%。' : ''}写成训练公式就是原坐标 − 0.25 × 梯度 ${fmtPoint(r.grad)} ≈ ${fmtPoint(r.updated)}。`,
           ),
           rows: [
             { label: p('New anchor q_new', '更新后坐标 q_new'), value: fmtPoint(r.updated), magnitude: clamp01(r.updated[0] / 10) },
@@ -655,13 +658,14 @@ const vecEmbedLearnNode: ConceptNode = {
 
 const vecSameEncoderNode: ConceptNode = {
   id: 'vec-same-encoder',
+  view: { figure: () => import('./VectorFigures').then(m => m.TwoMaps) },
   title: p('When are query and document vectors comparable?', '查询和文档的坐标在什么条件下可以比较？'),
   section: 'Vector · §1c',
   intro: p(
-    'Query and database vectors must enter a compatible space with a matching metric—dual-tower encoders may use two different encoders if jointly trained and aligned (sharing one hand-set lookup table is simply this lesson’s toy example). Test what breaks when alignment fails.',
-    '查询与入库文档只需进入同一兼容空间并使用匹配的相似度度量：双塔检索允许查询与文档各自使用不同模型，只要联合训练对齐到兼容空间即可；本课用同一张手工词表只是具体示例。下面测试空间错位时会如何崩坏。',
+    "The café reads the first number as fruit and the second as roast. What if you write them in reverse? Try switching the order or halving your scores. The cups stay put. Even two different models can work together if they learn compatible maps. This is how dual-tower search works.",
+    "店员按“果香、烘焙”读两个数。如果你按“烘焙、果香”写，会喝到什么？把你的两个数交换，或都减半试试。店里的咖啡一直在原地。即使两边各用一个模型，只要训练出互相兼容的地图，也能一起找咖啡。这就是双塔检索的思路。",
   ),
-  control: p('Query-to-database space alignment', '查询与库空间对齐设置'),
+  control: p('How you write the scores', '你怎样写下分数'),
   options: [
     p('Aligned compatible space ([8.67, 2])', '已对齐兼容空间（[8.67, 2]）'),
     p('Unaligned dual encoder: axes swapped ([2, 8.67])', '未对齐：两维轴序对调（[2, 8.67]）'),
@@ -675,7 +679,7 @@ const vecSameEncoderNode: ConceptNode = {
     return {
       frames: [
         {
-          title: p('1 · Compare query coordinates with DB space', '1 · 对比查询向量与入库向量的坐标口径'),
+          title: p('1 · Did we use the same map?', '1 · 我们用的是同一张地图吗？'),
           detail:
             r.idx === 0
               ? p(
@@ -692,7 +696,7 @@ const vecSameEncoderNode: ConceptNode = {
           ],
         },
         {
-          title: p('2 · Resulting Top-3 & overlap with true neighbors', '2 · 返回前三名与真实近邻重合数'),
+          title: p('2 · Which cups are still on the list?', '2 · 原来三杯里还剩哪几杯？'),
           detail: p(
             `Top-1 becomes ${r.top1.en} (dist ${fmt(r.top1.distance)}); overlap with true Top-3 is ${r.overlap} / 3.`,
             `此时排第 1 的是「${r.top1.zh}」（距 ${fmt(r.top1.distance)}），与正确前三名重合 ${r.overlap} / 3。`,
@@ -753,8 +757,8 @@ const vecDocPoolingNode: ConceptNode = {
   title: p('How do several token vectors become one document vector?', '多个词元向量怎样汇成一个文档向量？'),
   section: 'Vector · §1d',
   intro: p(
-    'Knowing single-word vectors is NOT knowing real document vectors: real encoders handle [PAD] masks, choose a pooling rule (mean pooling is just one design choice), reshape tokens by context/objective, and do not "understand" meaning.',
-    '知道单个词的向量 ≠ 知道真实文档向量：实际系统必须屏蔽 [PAD] 填充、选定一种池化规则（均值池化只是其中一种选择）、让上下文与训练目标改写各词向量，数据库本身并不“理解”语义。',
+    "Two words arrive in a tray with four spaces. Do you divide by two or four? Count the empty spaces by mistake and both scores shrink. A mask is a little “skip this space” sign.",
+    "一张纸能填四个词，你只写了两个。求平均该除以二还是四？把空格也算上，两项分数都会变小。给空格贴个“跳过”的标记，就是这里的掩码。",
   ),
   control: p('4-slot token sequence & mask rule', '4 槽位词元序列与掩码设置'),
   options: [
@@ -775,11 +779,11 @@ const vecDocPoolingNode: ConceptNode = {
     return {
       frames: [
         {
-          title: p('1 · Contextual token rows & [PAD] mask weights', '1 · 上下文词元向量与 [PAD] 掩码权重'),
+          title: p('1 · Cross out the empty spaces', '1 · 给空位打个叉'),
           detail: r.idx === 2
             ? p(
-                'Unlike flat lookup, a contextual encoder trained on contrastive pairs updates "not citrus" toward low-fruit/roasted coordinates [[2.5, 6.5], [3.5, 5.5]], while masking out [PAD] as null.',
-                '不同于死查词表，结合对比目标训练出的编码器会把 "不要 柑橘" 在语境中改写为低果香区域 [[2.5, 6.5], [3.5, 5.5]]，同时用掩码把 [PAD] 置为屏蔽。',
+                '“Not” changes the request. We made up two new pairs to show what reading the words together could do. A real model learns how context changes the numbers.',
+                '“不要”改变了整句话的意思。这里手填两对新数字，演示连起来读可能产生的变化。真实模型会从训练中学习上下文怎样影响数字。',
               )
             : r.applyMask
               ? p(
@@ -794,11 +798,12 @@ const vecDocPoolingNode: ConceptNode = {
           rows: r.slots.map((s, i) => ({
             label: s.tok,
             value: `${fmtPoint(s.vec)} · w = ${r.poolWeights[i] === null ? 'masked' : fmt(r.poolWeights[i]!, 2)}`,
+            valueZh: `${fmtPoint(s.vec)} · ${r.poolWeights[i] === null ? '跳过' : '占比 ' + fmt(r.poolWeights[i]!, 2)}`,
             magnitude: r.poolWeights[i] ?? 0,
           })),
         },
         {
-          title: p('2 · Mean pooling (one chosen rule) & DB lookup', '2 · 均值池化（一种选定规则）与同空间检索'),
+          title: p('2 · Share the total and search for a cup', '2 · 算出平均分，再去找咖啡'),
           detail: p(
             `Dividing active sum ${fmtPoint(r.sumVec)} by ${r.divisor} gives doc vector ${fmtPoint(r.docVec)}, matching ${r.nearest.en} (dist ${fmt(r.nearest.distance)}) in Encoder A.`,
             `把有效词和 ${fmtPoint(r.sumVec)} 除以 ${r.divisor} 得到固定二维向量 ${fmtPoint(r.docVec)}，按同空间距离最接近「${r.nearest.zh}」（距离 ${fmt(r.nearest.distance)}）。`,
@@ -806,7 +811,7 @@ const vecDocPoolingNode: ConceptNode = {
           rows: [
             { label: p('Fixed doc vector', '定长文档向量'), value: fmtPoint(r.docVec), magnitude: clamp01(r.docVec[0] / 10) },
             { label: p('Active slot divisor', '有效词除数'), value: `÷ ${r.divisor}`, magnitude: clamp01(r.divisor / 4) },
-            { label: p('Nearest DB coffee', '库中最匹配咖啡'), value: `${r.nearest.en} (${fmt(r.nearest.distance)})`, magnitude: clamp01(1 - r.nearest.distance / 10) },
+            { label: p('Nearest DB coffee', '库中最匹配咖啡'), value: `${r.nearest.en} (${fmt(r.nearest.distance)})`, valueZh: `${r.nearest.zh}（${fmt(r.nearest.distance)}）`, magnitude: clamp01(1 - r.nearest.distance / 10) },
           ],
         },
       ],
@@ -872,11 +877,12 @@ const vecDocPoolingNode: ConceptNode = {
 
 const vecExactVsGraphNode: ConceptNode = {
   id: 'vec-exact-vs-graph',
+  view: { figure: () => import('./VectorFigures').then(m => m.Scan) },
   title: p('Which distances can an index skip?', '沿图搜索能省去哪几次距离计算？'),
   section: 'Vector · §3–4',
   intro: p(
-    'Compare scanning all 12 coffee records vs spending a budget of 8 comparisons starting from fixed graph entry E (Honey Cold Brew). Each newly scored document spends one comparison. Change the query to see which of its three nearest neighbors the graph finds.',
-    '用同一份 12 条咖啡索引图与固定入口 E（蜂蜜冷萃），在相同预算 8 次距离计算下对比 3 条预设查询的真实命中与跳过的近邻。',
+    "You can check all twelve cups or follow links from Honey Cold Brew and stop after eight. Will the shortcut find the same three? Change your order and see when the shortcut works.",
+    "你可以把十二杯都量一遍，也可以从蜂蜜冷萃出发，顺着连线只量八杯。这样还能找齐最近的三杯吗？换个口味试试。",
   ),
   control: p('Preset coffee query (budget = 8)', '预设咖啡查询（预算 = 8）'),
   options: [
@@ -892,7 +898,7 @@ const vecExactVsGraphNode: ConceptNode = {
     return {
       frames: [
         {
-          title: p('1 · Exact brute-force Top-3 (12 distance checks)', '1 · 精确扫描前 3 名（算满 12 次）'),
+          title: p('1 · Measure all twelve to find the closest three', '1 · 量完十二杯，记下最近的三杯'),
           detail: p(
             `Scanning every stored vector guarantees true Top-3: ${r.exactTop3.map((e) => recordName(e.id, 'en')).join(', ')}.`,
             `逐条算遍全部 12 条咖啡距离，得到真实前三名：${r.exactTop3.map((e) => recordName(e.id, 'zh')).join('、')}。`,
@@ -967,11 +973,12 @@ const vecExactVsGraphNode: ConceptNode = {
 
 const vecAnnRecallNode: ConceptNode = {
   id: 'vec-ann-recall',
+  view: { figure: () => import('./VectorFigures').then(m => m.Recall) },
   title: p('Which neighbor does the search budget leave out?', '预算用完时，漏掉了哪个近邻？'),
   section: 'Vector · §5',
   intro: p(
-    'Fix query to "Coffee with citrus, berry, and floral notes" (true Top-3: Citrus Drip B, Berry Natural D, Berry Honey K) and sweep the graph search budget to watch Recall@3 climb.',
-    '固定查询“柑橘、莓果和花香”（真实前三：柑橘手冲 B、莓果日晒 D、果蜜特调 K），选择不同的搜索预算，观察 Recall@3 与省下计算次数的权衡。',
+    "Make a list of the three closest cups by checking all twelve. Hide the list and try the shortcut. How many of the same cups can you find in five checks? What if you get eight?",
+    "量完十二杯，先记下最近的三杯。把清单扣起来，试试抄近路。只量五杯，能找回清单上的几杯？改成八杯呢？",
   ),
   control: p('Graph search budget', '图搜索预算'),
   options: [
@@ -1003,7 +1010,7 @@ const vecAnnRecallNode: ConceptNode = {
           ],
         },
         {
-          title: p('2 · Recall@3 vs distance savings', '2 · Recall@3 召回率与省算次数对照'),
+          title: p('2 · How many matches for how many checks?', '2 · 省了几次，又找回几杯？'),
           detail: p(
             `Recall@3 = ${r.matches} ÷ 3 = ${fmt(r.recall * 100, 1)}% while saving ${r.saved} / ${r.totalDocs} distance checks.`,
             `本次 Recall@3 = ${r.matches} ÷ 3 = ${fmt(r.recall * 100, 1)}%，同时比精确全扫少算了 ${r.saved} 次距离。`,

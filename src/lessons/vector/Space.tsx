@@ -10,7 +10,7 @@ function touches(a: Box, b: Box) {
   )
 }
 
-export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
+export function Space({ run, frame, sample }: { run: Experiment; frame: Scene; sample?: Experiment['docs'][number] }) {
   const { t } = useLanguage()
   const container = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(620)
@@ -111,7 +111,7 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
   }
   const nextSource = docs.get(frame.nextEdge?.[0] ?? '')
   if (nextSource) label(xy(nextSource.point), nextSource.name, 'source')
-  const activeDoc = docs.get(frame.active ?? '')
+  const activeDoc = sample ?? docs.get(frame.active ?? '')
   if (activeDoc) label(xy(activeDoc.point), activeDoc.name, 'active')
   if (frame.phase === 'encode')
     for (const term of terms)
@@ -126,7 +126,7 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
   for (const d of labelDocs) {
     if (labels.length >= (width < 430 ? 4 : 6)) break
     if (
-      d.id !== frame.active &&
+      d.id !== activeDoc?.id &&
       d.id !== nextSource?.id &&
       !missedIds.includes(d.id)
     )
@@ -286,7 +286,7 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
             strokeDasharray="4 4"
           />
         )}
-        {a && (frame.phase !== 'graph' || frame.from) && (
+        {a && !sample && (frame.phase !== 'graph' || frame.from) && (
           <line
             key={frame.title + frame.active + frame.from}
             className="trace"
@@ -299,9 +299,14 @@ export function Space({ run, frame }: { run: Experiment; frame: Scene }) {
             strokeWidth="2.2"
           />
         )}
+        {sample && a && (
+          <path key={sample.id} className="trace cup-guide" pathLength="1"
+            d={`M${x0} ${y0} H${a[0]} V${a[1]}`}
+            fill="none" stroke="#c4f584" strokeWidth="2.4" />
+        )}
         {run.docs.map((d) => {
           const [x, y] = xy(d.point)
-          const active = d.id === frame.active,
+          const active = d.id === activeDoc?.id,
             top = hit.has(d.id),
             miss = frame.missed?.includes(d.id),
             seen = frame.visited.includes(d.id)

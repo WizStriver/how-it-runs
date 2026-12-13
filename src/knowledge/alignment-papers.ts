@@ -86,6 +86,9 @@ export function computeBahdanauCredit(choice: number) {
   }
 
   const before = evaluate(va0)
+  // Recheck the analytic gradient with a tiny turn that the learner can reproduce.
+  const nudge = 0.001
+  const lossAtNudge = evaluate(va0 + nudge).loss
   // Chain rule without word-alignment supervision:
   // dL/dc_t = (probs - oneHot(target)) * W_y
   const dLdc: [number, number] = [0, 0]
@@ -114,6 +117,8 @@ export function computeBahdanauCredit(choice: number) {
     va1,
     lr,
     gradVa,
+    nudge,
+    lossAtNudge,
     dLdc,
     sourceCredit,
     dLde,
@@ -225,8 +230,8 @@ const bahdanauCreditNode: PaperNode = {
   ),
   section: 'Bahdanau et al. 2015 · §3.1 · Eq. (5–6) · App. A.1.2',
   intro: p(
-    'Bahdanau, Cho & Bengio (ICLR 2015) score each source annotation before updating the decoder state. In this experiment, the three output coefficients share one trainable gain g. The reference word supplies the loss. Follow its gradient back to g.',
-    'Bahdanau 等（ICLR 2015）在更新解码状态前给原文笔记打分。本实验把打分器的三个输出系数绑成同一个可学参数 g。训练数据给出参考译词，跟着这个词的损失往回走，看它怎样改变 g。',
+    'French “le chat noir” means “the black cat”. Can a translator learn where to look if the teacher gives only the next English word? In this small version of Bahdanau et al. (ICLR 2015), try changing that answer while keeping the same previous step.',
+    '法语 le chat noir 的意思是“那只黑猫”。老师只告诉翻译器下一个英语词，它能自己学会该看哪里吗？试试这个简化的 Bahdanau 实验（ICLR 2015），保持上一步不变，只换正确答案。',
   ),
   control: p('Observed target word & prior state', '训练观测到的目标词与前步状态'),
   options: [
@@ -246,40 +251,56 @@ const bahdanauCreditNode: PaperNode = {
       ALIGNMENT_SOURCE_TOKENS.map(tokPair),
       [r.before.weights, r.after.weights],
     )
+    const gainTerms = r.dLde.map((change, i) => change * r.features[i])
     const dirEn = r.gradVa < 0 ? 'positive' : 'negative'
     const dirZh = r.gradVa < 0 ? '正方向' : '负方向'
 
     return {
       frames: [
         {
-          title: p('1 · Prior state sₜ₋₁ meets untrained g = 0', '1 · 前步状态 sₜ₋₁ 遇上未训练的 g = 0'),
+          title: p('1 · Why is it a three-way tie?', '1 · 为什么起初三张平分？'),
           detail: p(
-            `Project the prior state ${fmtVec(r.sPrev, 1)} and each source note separately. Add the projections and bias, apply tanh, then sum the three features: uᵢ = Σ tanh(Ws + Uhᵢ + b). Each score is g × uᵢ. At g = 0, all scores are zero, so each note gets one third and c = [0.1, 0.1].`,
-            `前步状态 ${fmtVec(r.sPrev, 1)} 与各原文笔记分别做线性变换，相加并加上偏置，取 tanh 后把三个特征求和：uᵢ = Σ tanh(Ws + Uhᵢ + b)。各位置打分为 g × uᵢ。g 为零时各位置同分，权重各占三分之一，上下文为 [0.1, 0.1]。`,
+            'Start with one note per word. The previous step helps score each note. Our single adjustable dial g multiplies every score by zero at first. Three equal scores give each note a third of the vote.',
+            '每个原词有一张笔记。用上一步的记忆给每张笔记打分。这个小实验只调一个旋钮 g，起初它让每个分数都乘以 0。三张票数相同，就各占三分之一。',
           ),
           rows: [
             { label: p('Prior state sₜ₋₁', '前步解码状态 sₜ₋₁'), value: fmtVec(r.sPrev, 1) },
-            { label: p('Additive feature sum uᵢ', '各源位置的加性特征和 uᵢ'), value: fmtVec(r.features, 2) },
-            { label: p(`P("${labelWord}") & loss`, `目标 "${labelWord}" 概率与损失`), value: `${fmt(r.before.targetProb * 100, 1)}% → L = ${fmt(r.before.loss, 3)}`, magnitude: clamp01(r.before.loss / 2) },
+            { label: p('Notes for le, chat, noir', '三张笔记 le、chat、noir'), value: ALIGNMENT_ANNOTATIONS.map(h => fmtVec(h)).join(' · ') },
+            { label: p('Scores at g = 0', 'g 为 0 时的得分'), value: '0 × ' + fmtVec(r.features) + ' = ' + fmtVec(r.before.scores) },
+            { label: p('Average each column', '每个坐标各自取平均'), value: '(1.2 + 0 − 0.9) ÷ 3 = 0.1 → ' + fmtVec(r.before.context) },
           ],
         },
         {
-          title: p('2 · Word loss credits each source note without labels', '2 · 无对齐标注：译词损失反推各原词贡献'),
+          title: p('2 · What did the teacher check?', '2 · 老师检查的是什么？'),
           detail: p(
-            `Target label "${labelWord}" only checks the final word distribution. Pulling context along −∂L/∂cₜ = ${fmtVec([-r.dLdc[0], -r.dLdc[1]], 2)} credits source notes [${r.sourceCredit.map((g) => fmt(g, 2)).join(', ')}] (negative lowers loss!).`,
-            `训练集只给了目标词 "${labelWord}"。输出误差反传到上下文向量 cₜ 后，无需任何词对齐标注，自动算得各原词的损失敏感度 [${r.sourceCredit.map((g) => fmt(g, 2)).join(', ')}]（越负越能帮目标降损失）。`,
+            `Call the two numbers x and y. We set simple scores for the three English words. Softmax turns those scores into shares. Check only the share of “${labelWord}”. A smaller share gives a larger penalty, called loss.`,
+            `把刚算出的两个数叫 x 和 y。按下面约定给三个英语词打分，再用 softmax 把分数变成份额。老师只查 ${labelWord} 这一份。份额越小，扣分越多，这个扣分叫损失。`,
           ),
           rows: [
-            { label: p('dL/dcₜ (word error pull)', '词损失对上下文 cₜ 梯度'), value: fmtVec(r.dLdc, 3) },
-            { label: p('dL/dg (score param slope)', '打分参数 g 的梯度'), value: fmt(r.gradVa, 3), magnitude: clamp01(Math.abs(r.gradVa)) },
+            { label: p('Scores for the, cat, black', '三个词 the、cat、black 的得分'), value: '[x − y, y − x, −1.2(x + y)] = ' + fmtVec(r.before.logits) },
+            { label: p('Shares in the same order', '按同样顺序分到的份额'), value: fmtVec(r.before.probs) },
+            { label: p(`Penalty for “${labelWord}”`, `答案是 ${labelWord} 时的扣分`), value: `−ln(${fmt(r.before.targetProb)}) ≈ ${fmt(r.before.loss)}` },
+          ],
+        },
+        {
+          title: p('3 · Which way should the dial turn?', '3 · 旋钮该往哪边拧？'),
+          detail: p(
+            'Turn g up by 0.001. The penalty change divided by 0.001 estimates the slope. Below we check it by tracing the penalty back through all three scores. A negative slope means turn up, a positive one means turn down. We chose a step size of 2.5.',
+            '把 g 拧大 0.001。扣分变化除以 0.001 就能估算斜率。再从扣分往回追到三个得分，核对一下。斜率为负就调大，为正就调小。这次把步长定为 2.5。',
+          ),
+          rows: [
+            { label: p('Estimate from two penalties', '用两次扣分试算'), value: `(${fmt(r.lossAtNudge, 6)} − ${fmt(r.before.loss, 6)}) ÷ ${r.nudge} ≈ ${fmt((r.lossAtNudge - r.before.loss) / r.nudge)}` },
+            { label: p('Penalty change per score', '各得分对扣分的影响'), value: 'dL/de = ' + fmtVec(r.dLde) },
+            { label: p('Score change per turn of g', '每拧动一单位 g，各得分的变化'), value: 'u = Σ tanh(Ws + Uh + b) → ' + fmtVec(r.features) },
+            { label: p('Multiply in pairs, then add', '对应相乘再相加，得到斜率'), value: `dL/dg ≈ ${gainTerms.map(v => '(' + fmt(v) + ')').join(' + ')} ≈ ${fmt(r.gradVa)}` },
             { label: p('Update g ← g − 2.5·dL/dg', '更新 g ← g − 2.5·dL/dg'), value: `0 → ${fmt(r.va1, 3)} (${dirEn})`, valueZh: `0 → ${fmt(r.va1, 3)}（${dirZh}）`, magnitude: clamp01(Math.abs(r.va1) / 3) },
           ],
         },
         {
-          title: p('3 · One update concentrates weights and drops loss', '3 · 一步更新后权重自动集中、译词损失下降'),
+          title: p('4 · Did the correct word get more likely?', '4 · 猜中正确译词的机会变大了吗？'),
           detail: p(
-            `Because sₜ₋₁ and target "${labelWord}" combine through dL/dcₜ, shifting g to ${fmt(r.va1, 2)} lifts "${topWord}" share from 33.3% to ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}% and drops loss ${fmt(r.before.loss, 3)} → ${fmt(r.after.loss, 3)}.`,
-            `目标词的损失决定这次参数更新：g 移至 ${fmt(r.va1, 2)}（${dirZh}）后，"${topWord}" 权重从 33.3% 升到 ${fmt(r.after.weights[r.topAfterIdx] * 100, 1)}%，目标损失由 ${fmt(r.before.loss, 3)} 降至 ${fmt(r.after.loss, 3)}。`,
+            `The teacher only said “${labelWord}”. See which column gains the most after one turn. “${topWord}” now leads. Switch between the two examples with state s₂. A different answer can reverse the turn.`,
+            `老师只给了 ${labelWord}。看旋钮调一次后，哪一列涨得最多。现在排在前面的是 ${topWord}。试着切换同用 s₂ 的两个例子，正确答案一换，旋钮就可能反着拧。`,
           ),
           heatmap: creditHeatmap,
           rows: [
@@ -363,8 +384,8 @@ const luongGlobalNode: PaperNode = {
   title: p('What changes if the same words get a different scoring rule?', '给同一组词换一种打分公式，读到的内容怎样变？'),
   section: 'Luong, Pham & Manning 2015 · §3.1, Fig. 2 · global scoring',
   intro: p(
-    'Unlike Bahdanau (prior state sₜ₋₁ before the RNN step), Luong et al. (EMNLP 2015) first compute the CURRENT decoder hidden state hₜ, attend across all source states h̄ₛ to replace a fixed last-state bottleneck, and test dot vs general (Wₐ) vs concat on the exact same inputs—the direct bridge to Transformer’s decoupled Q, K, and V.',
-    '区别于 Bahdanau（先用前步状态 sₜ₋₁ 注意力再更新状态），Luong 等（EMNLP 2015）先更新得到当前译文隐状态 hₜ，再拿 hₜ 读遍全部源隐状态 h̄ₛ 取代固定句尾笔记。用同一组输入对比 dot、general（Wₐ）与 concat，便看清后来 Transformer 如何把它们拆解为 Q、K、V。',
+    'Put three French words on cards. Which card will the translator use most? Keep the same numbers on the cards and try three ways of comparing them. Luong et al. (EMNLP 2015) call this global attention because every card gets a chance.',
+    '把三个法语词写在卡片上，翻译器最看重哪张？卡上的数不变，试试三种比较办法。每次都让全部卡片参与，这就是 Luong 等人（EMNLP 2015）说的全局注意力。',
   ),
   control: p('Luong score function (fixed hₜ & h̄ₛ)', 'Luong 全局打分公式（同组输入 hₜ 与 h̄ₛ）'),
   options: [
@@ -382,55 +403,73 @@ const luongGlobalNode: PaperNode = {
       ALIGNMENT_SOURCE_TOKENS.map(tokPair),
       [dotRun.weights, genRun.weights, catRun.weights],
     )
-    const formulaLineEn =
-      r.idx === 0
-        ? `Plain dot hₜᵀ h̄ₛ compares hₜ = ${fmtVec(r.ht, 1)} with source axes directly; "le" gets the highest score for these coordinates.`
-        : r.idx === 1
-          ? `The teaching matrix Wₐ maps hₜ into query hₜᵀ Wₐ = ${fmtVec(r.qGeneral, 2)}, giving source "noir" the highest weight in this example.`
-          : `Concat feeds [hₜ; h̄ₛ] through tanh(Wₐ·) before dotting vₐ, scoring all three positions nonlinearly.`
-    const formulaLineZh =
-      r.idx === 0
-        ? `直接点积 hₜᵀ h̄ₛ 使用当前状态 hₜ = ${fmtVec(r.ht, 1)}，这组坐标让首词 "le" 得分最高。`
-        : r.idx === 1
-          ? `本例的矩阵 Wₐ 先把 hₜ 映射为 ${fmtVec(r.qGeneral, 2)} 再和源隐状态点积，此时 "noir" 的权重最高。`
-          : `Concat 把 [hₜ; h̄ₛ] 拼接后经 Wₐ 与 tanh 非线性，再乘 vₐ 算出各原词匹配分。`
+    const [u, v] = LUONG_CONCAT_W.map(row => Math.tanh(dot(row, [...r.ht, ...LUONG_HS[0]])))
+    const formulaLineEn = [
+      'For “le”, multiply matching numbers, then add.',
+      'First change the question using a fixed table of weights, then use the same multiply-and-add rule.',
+      'Join the two pairs of numbers, form two weighted sums and squeeze each with tanh. Combine those two results for the score.',
+    ][r.idx]
+    const formulaLineZh = [
+      '以 le 为例，位置相同的数相乘，再相加。',
+      '先按演示给的一张权重表改写问题，再把对应的数相乘相加。',
+      '先把两对数拼在一起，按两组权重分别加总，各自用 tanh 压缩，最后再把两个结果合成一个分数。',
+    ][r.idx]
+    const example = [
+      '0.9 × 1 + 0.2 × 0.1',
+      `${fmtVec(r.qGeneral)} · ${fmtVec(LUONG_HS[0])}`,
+      `1.4 × (${fmt(u)}) + 0.7 × (${fmt(v)})`,
+    ][r.idx]
+    const mixed = (axis: 0 | 1) =>
+      LUONG_HS.map((h, i) => `${fmt(r.weights[i])} × (${fmt(h[axis])})`).join(' + ') + ' ≈ ' + fmt(r.context[axis])
 
     return {
       frames: [
         {
-          title: p('1 · Timing shift: current hₜ vs Bahdanau sₜ₋₁', '1 · 时机变化：先算当前 hₜ（对比 Bahdanau 的 sₜ₋₁）'),
+          title: p('1 · Try the rule on the first card', '1 · 先拿第一张卡试试'),
           detail: p(
-            `Bahdanau queries with prior sₜ₋₁ before advancing; Luong advances the stacked decoder first to current hₜ = ${fmtVec(r.ht, 1)}, then scores all source states h̄ₛ in parallel via ${r.mode}.`,
-            `Bahdanau 先用上一步 sₜ₋₁ 拉取上下文再更新隐状态；Luong 先走完当前解码步得到 hₜ = ${fmtVec(r.ht, 1)}，再用 ${r.mode} 对全句源隐状态 h̄ₛ = [le, chat, noir] 一次打分。`,
+            `Luong updates the writer’s note first. Today it reads ${fmtVec(r.ht, 1)}. Compare it with every French card. ${formulaLineEn}`,
+            `Luong 先更新译文笔记，这一步是 ${fmtVec(r.ht, 1)}。拿它和每张法语卡片比较。${formulaLineZh}`,
           ),
           rows: ALIGNMENT_SOURCE_TOKENS.map((tok, i) => ({
-            label: p(`score(${r.mode}, "${tok}")`, `${r.mode} 得分 ("${tok}")`),
-            value: fmt(r.scores[i], 3),
+            label: p(`Card “${tok}” ${fmtVec(LUONG_HS[i])}`, `卡片 ${tok} ${fmtVec(LUONG_HS[i])}`),
+            value: (i === 0 ? example + ' ≈ ' : '') + fmt(r.scores[i], 3),
             magnitude: clamp01((r.scores[i] + 1.5) / 4),
           })),
         },
         {
-          title: p('2 · Dynamic global cₜ vs fixed last-state bottleneck', '2 · 动态全局加权 cₜ 对比固定句尾 h̄₃ 瓶颈'),
+          title: p('2 · Divide one vote among three cards', '2 · 把一票分给三张卡'),
           detail: p(
-            formulaLineEn + ` The fixed-context encoder hands off a summary of the full source once. Luong computes a fresh mix cₜ = ${fmtVec(r.context, 3)} for this target state. Each heatmap row uses a different scoring rule on the same inputs.`,
-            formulaLineZh + ` 定长编码器一次交接整句的摘要。Luong 用当前译文状态重新混合源状态，得到 cₜ = ${fmtVec(r.context, 3)}。热图三行是同一输入、三种打分的结果。`,
+            'Give each card a positive vote by raising e to its score. Divide each vote by the total. This is softmax. Each row of the chart spends 100% across the same three cards. Which card leads when you change the rule?',
+            '把 e 的指数设为卡片得分，得到正的票数。再除以总票数，就得到了各自的份额，这叫 softmax。图里每一行都把 100% 分给同样的三张卡。换个规则，第一名换了吗？',
           ),
           heatmap: globalWeights,
           rows: [
             { label: p(`Top alignment ("${r.topSource}")`, `当前对齐峰值 ("${r.topSource}")`), value: `${fmt(r.weights[r.topSourceIdx] * 100, 1)}%`, magnitude: r.weights[r.topSourceIdx] },
+            { label: p('Shares for le, chat, noir', '三张卡各得多少'), value: fmtVec(r.weights) },
+          ],
+        },
+        {
+          title: p('3 · What does the writer take away?', '3 · 写译文的人取走了什么？'),
+          detail: p(
+            'Take the same share of both numbers on a card. Add the first numbers together and then the second. That pair is the context. The writer combines it with its current note to help predict the next word.',
+            '每张卡的两个数都乘以这张卡的份额。把第一列相加，再把第二列相加，这一对数叫上下文。写译文时，把它和当前笔记合起来，帮助猜下一个词。',
+          ),
+          rows: [
+            { label: p('First number', '第一个数'), value: mixed(0) },
+            { label: p('Second number', '第二个数'), value: mixed(1) },
             { label: p('Dynamic cₜ (Luong)', '动态上下文 cₜ'), value: fmtVec(r.context, 3), magnitude: clamp01((r.context[0] + 1.2) / 2.4) },
             { label: p('Attentional h̃ₜ = tanh(W_c[cₜ;hₜ])', '注意力融合向量 h̃ₜ'), value: fmtVec(r.attentional, 3), magnitude: clamp01((r.attentional[1] + 1) / 2) },
           ],
         },
         {
-          title: p('3 · From Luong Wₐ & raw h̄ₛ to Transformer Q, K, V', '3 · 从 Luong 走向 Transformer 的 Q、K、V 来源'),
+          title: p('4 · What if labels and contents can differ?', '4 · 标签和内容分开写会怎样？'),
           detail: p(
-            'Luong uses one RNN state h̄ₛ for both matching scores AND weighted readout, still running RNN steps sequentially. Vaswani et al. (2017) drop the recurrence and split projections: target rows provide Q = X W^Q, and the source rows provide K = Y W^K for matching and V = Y W^V for readout. Per head, scores are scaled by 1/√dₖ.',
-            'Luong 中同一份源隐状态 h̄ₛ 同时承担“匹配打分”和“混合读取内容”，且仍依赖序列循环产生 hₜ。Transformer 交叉注意力从译文行算 Q = X W^Q，从原文行分别算匹配键 K = Y W^K 和内容值 V = Y W^V。每个头将 Q 与 K 的点积除以 √dₖ 后再做 softmax。',
+            'In Luong’s model the same card helps decide its share and supplies the information to mix. A Transformer can write a label and contents separately. The question Q matches the label K, then the answer uses the contents V.',
+            '在 Luong 的模型里，用卡上的数决定份额，再按份额取卡上的数。Transformer 可以把卡片的标签和内容分开写。拿问题 Q 匹配标签 K，最后按份额取内容 V。',
           ),
           rows: [
             { label: p('Query origin', 'Q 的由来'), value: `hₜ = ${fmtVec(r.ht, 2)} → Q = X W^Q` },
-            { label: p('Key vs Value split', 'K 与 V 解耦来源'), value: `h̄ₛ → K = Y W^K, V = Y W^V` },
+            { label: p('Key and value', '标签 K 和内容 V'), value: `h̄ₛ → K = Y W^K, V = Y W^V` },
             { label: p(`Peak under ${r.mode}`, `${r.mode} 峰值占比`), value: `${r.topSource} (${fmt(r.weights[r.topSourceIdx] * 100, 1)}%)`, magnitude: r.weights[r.topSourceIdx] },
           ],
         },

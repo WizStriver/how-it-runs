@@ -243,6 +243,7 @@ export function obstaclesSimulation(
   layerDerivs: number[]
   layerSignalStd: number[]
   goodLossCurve: number[]
+  poorScale: number
   poorBaselineCurve: number[]
   finalLossGood: number
   finalLossPoor: number
@@ -297,14 +298,14 @@ export function obstaclesSimulation(
       if (step % 5 === 0) {
         checkpoints.push(n(Math.min(2, f.loss), 4))
       }
+      if (step === 30) break
       let delta = f.err * f.ds[3]
       for (let l = 3; l >= 0; l -= 1) {
         const grad = delta * f.acts[l]
         v[l] = momentum * v[l] - lr * grad
+        // Pass the signal back through the same weight used on the forward pass.
+        if (l > 0) delta *= w[l] * f.ds[l - 1]
         w[l] += v[l]
-        if (l > 0) {
-          delta = delta * w[l] * f.ds[l - 1]
-        }
       }
     }
     return checkpoints
@@ -318,6 +319,7 @@ export function obstaclesSimulation(
     layerDerivs,
     layerSignalStd,
     goodLossCurve,
+    poorScale,
     poorBaselineCurve,
     finalLossGood: goodLossCurve[goodLossCurve.length - 1],
     finalLossPoor: poorBaselineCurve[poorBaselineCurve.length - 1],
@@ -442,27 +444,22 @@ export const ch5: Unit[] = [
         }
       })
 
-      const isExploding = res.ratioLayer1ToLast > 1.05
+      const first = res.layers[0]
       const ratioStr =
         res.ratioLayer1ToLast >= 1e-3
           ? String(n(res.ratioLayer1ToLast, 4))
           : res.ratioLayer1ToLast.toExponential(2)
-      const regimeHintEn = isExploding
-        ? 'When |∂C/∂b₁| exceeds the output layer by orders of magnitude, shallow layers blow up or oscillate wildly.'
-        : 'Missing orders of magnitude mean early weights crawl or freeze while deeper layers still move.'
-      const regimeHintZh = isExploding
-        ? '浅层梯度远超末层几个数量级时，靠前的层极易剧烈震荡甚至溢出。'
-        : '浅层落后末层几个数量级时，靠前隐藏层几乎学不动，而末层仍在更新。'
+      const change =
+        res.ratioLayer1ToLast > 1.05 ? t('larger', '放大')
+        : res.ratioLayer1ToLast < 0.95 ? t('smaller', '缩小')
+        : t('similar size', '大小相近')
 
       return [
         {
-          title: t(
-            'Forward cascade: z_l and derivative σ′(z_l)',
-            '正向逐层传递与激活导数 σ′(z_l)',
-          ),
+          title: t('How sensitive is the first switch?', '第一道开关有多灵敏？'),
           body: t(
-            `At w = ${n(w, 1)}, b = ${n(b, 1)}, Layer 1 gets z₁ = ${n(res.layers[0].z, 2)} (σ′ = ${n(res.layers[0].sp, 4)}) while output Layer ${depth} sees z_${depth} = ${n(res.layers[depth - 1].z, 2)} (σ′ = ${n(res.layers[depth - 1].sp, 4)}). Notice how b ≈ 0 with large w saturates σ′ toward 0.`,
-            `在 w = ${n(w, 1)}、b = ${n(b, 1)} 时，第 1 层 z₁ = ${n(res.layers[0].z, 2)}（σ′ = ${n(res.layers[0].sp, 4)}），第 ${depth} 层 z_${depth} = ${n(res.layers[depth - 1].z, 2)}（σ′ = ${n(res.layers[depth - 1].sp, 4)}）。若 w 很大而 b ≈ 0，层层正数累加会把 σ′ 推向 0。`,
+            `Send 0.5 into a row of switches. The first sees 0.5 × ${n(w)} + (${n(b)}) = ${n(first.z)} and passes on ${n(first.a)}. Its slope ${n(first.sp, 4)} tells you how much a tiny change gets through. Try w = 6 with b = −3, then b = 0.`,
+            `把 0.5 送进一排开关。第一道先算 0.5 × ${n(w)} + (${n(b)}) = ${n(first.z)}，再把它变成 ${n(first.a)}。输入轻轻动一下，输出大约动这个幅度的 ${n(first.sp, 4)} 倍，这就是斜率。固定 w = 6，试试把 b 从 −3 调到 0。`,
           ),
           formula: t(
             "z(l) = w·a(l−1) + b,   max σ'(z) = 0.25 at z = 0",
@@ -487,15 +484,12 @@ export const ch5: Unit[] = [
           },
         },
         {
-          title: t(
-            'Chain product: ∂C/∂b_1 = δ^L · ∏ w σ′(z_l)',
-            '反向链式连乘：每多一层再乘一次 w σ′(z_l)',
-          ),
+          title: t('What reaches the first switch on the way back?', '最后发现偏差，传回第一道还剩多少？'),
           body: t(
-            `Each step backward multiplies by w·σ'(z_l). With w = 1, σ' ≤ 0.25 guarantees decay by at least 4× per layer; with w = 6 and b = -3 keeping z near 0, w·σ' > 1 amplifies error backward.`,
-            `从输出层往回每退一步，梯度都要再乘一次 w·σ'(z_l)。当 w = 1 时每层至少缩水 4 倍；而 w = 6、b = -3 把 z 拉回 0 附近时，w·σ' > 1 反而令梯度向浅层指数放大。`,
+            `We want the last output to be 0. Pass its correction signal back ${depth - 1} times. On the last hop multiply by the weight and the first slope, ${n(w)} × ${n(first.sp, 4)} ≈ ${n(first.stepFactor, 4)}. Multiply all the factors in the table to compare the ends.`,
+            `希望末尾输出 0。把末尾的纠错信号往回传 ${depth - 1} 次。传到第一层时，要乘权重再乘这一层的斜率，${n(w)} × ${n(first.sp, 4)} ≈ ${n(first.stepFactor, 4)}。把表中每一步的倍数连乘，就知道传到开头时放大或缩小了多少。`,
           ),
-          formula: `|∂C/∂b₁| / |∂C/∂b(${depth})| = ${ratioStr} (${isExploding ? t('exploding', '爆炸放大') : t('vanishing', '逐层衰减')})`,
+          formula: `|∂C/∂b₁| / |∂C/∂b(${depth})| = ${ratioStr} (${change})`,
           figure: {
             kind: 'table',
             head: [
@@ -514,13 +508,10 @@ export const ch5: Unit[] = [
           },
         },
         {
-          title: t(
-            'Log-scale gradient profile across depth',
-            '各层梯度对数尺度分布 log₁₀|∂C/∂b_l|',
-          ),
+          title: t('How do we see very small signals?', '小数太小看不清，图上怎么读？'),
           body: t(
-            `Early Layer 1 logs ${n(res.layers[0].logMag, 2)} vs output Layer ${depth} log ${n(res.layers[depth - 1].logMag, 2)}. ${regimeHintEn}`,
-            `第 1 层梯度量级 log₁₀|∂C/∂b₁| = ${n(res.layers[0].logMag, 2)}，末层为 ${n(res.layers[depth - 1].logMag, 2)}。${regimeHintZh}`,
+            'Here a signal of size 1 sits at 0, a tenth at −1, a hundredth at −2. Each step up this log scale means ten times the size. Check the first and last bars. Minus signs here mean small signals, regardless of which way to adjust.',
+            '把信号的大小 1 画在 0，0.1 画在 −1，0.01 画在 −2。这样的刻度叫对数刻度，每高 1 格就大 10 倍。比较首尾两根柱子。图上的负号说明数值小于 1，调整方向要另看。',
           ),
           formula: t(
             `log₁₀|∂C/∂b₁| = ${n(res.layers[0].logMag, 2)}   vs   log₁₀|∂C/∂b(${depth})| = ${n(res.layers[depth - 1].logMag, 2)}`,
@@ -534,13 +525,10 @@ export const ch5: Unit[] = [
           },
         },
         {
-          title: t(
-            "Razor's edge between vanishing and explosion",
-            '消失与爆炸之间的狭窄平衡点',
-          ),
+          title: t('Does a bigger weight always help?', '把权重调大，就一定能传得更远吗？'),
           body: t(
-            'Sweeping w from 0.5 to 8 at fixed b shows why hand-balancing fails: keeping every factor w·σ′(z_l) ≈ 1 across many layers is fragile, especially once bias or input shifts push z into saturation.',
-            '固定偏置 b 扫描权重 w：绝大多数区域要么掉进 < 0（梯度消失），要么冲向 > 0（梯度爆炸），靠手调刚好令多层连乘等于 1 极为脆弱。',
+            'Hold b fixed and compare the weights. At height 0 both ends have equal strength. Below it the signal fades, above it the signal grows. A larger weight can also push a switch into a flat part of its curve, undoing the gain.',
+            '固定 b，比一比不同权重。图上 0 表示两端一样强，低于 0 表示往回传时变弱，高于 0 表示变强。调大权重还可能把开关推到曲线平坦处，斜率变小，反而抵消了放大效果。',
           ),
           formula: t(
             `log₁₀(|δ¹/δ^L|) across w ∈ [0.5..8] at b = ${n(b, 1)}`,
@@ -566,12 +554,12 @@ export const ch5: Unit[] = [
       ]
     },
     challenge: [
-      'Why does increasing w from 1 to 6 at bias b = 0 fail to cause exploding gradients in sigmoid layers?',
-      '当偏置 b = 0 时，为什么把权重从 w = 1 加大到 w = 6 依然不会产生梯度爆炸，反而还是梯度消失？',
+      'Keep the weight at 6. Why does the signal grow with bias −3 but fade with bias 0?',
+      '固定权重为 6。偏置是 −3 时信号会越传越强，改成 0 为什么反而会减弱？',
     ],
     answer: [
-      'Because positive w·a at b = 0 saturates z_l toward large positive values where σ′(z_l) shrinks faster than w grows, keeping w·σ′(z_l) < 1.',
-      '因为 b = 0 时较大的正权重把 z_l 推到远大于 0 的位置，σ′(z_l) 指数坍缩的速度超过 w 的增长，导致乘积 w·σ′(z_l) 仍然小于 1。',
+      'With bias −3 every switch sees 6 × 0.5 − 3 = 0 and has slope 0.25. Each return step multiplies by 6 × 0.25 = 1.5. With bias 0 the first switch sees 3. Its slope is only about 0.045, so the multiplier is about 0.27. Later switches are even flatter.',
+      '偏置为 −3 时，每层都收到 6 × 0.5 − 3 = 0，斜率是 0.25。每退一层乘 6 × 0.25 = 1.5。偏置为 0 时，第一层就收到 3，斜率只有约 0.045，乘数变成约 0.27。往后的开关更平。',
     ],
   },
   {
@@ -593,13 +581,10 @@ export const ch5: Unit[] = [
 
       return [
         {
-          title: t(
-            'Wide deep network activations',
-            '每层 2 神经元的深层网络正向传播',
-          ),
+          title: t('Follow two readings side by side', '并排传两个数，哪一路变化更快？'),
           body: t(
-            `Each layer multiplies by an anisotropic 2×2 matrix of scale s = ${n(scale, 1)} rotated by ${angleDeg}° per layer, giving output activations [${n(res.activations[depth][0], 3)}, ${n(res.activations[depth][1], 3)}].`,
-            `每一层采用尺度为 s = ${n(scale, 1)}、逐层旋转 ${angleDeg}° 的各向异性 2×2 权重矩阵（主轴强度 s 与次轴 0.35s），前传至第 ${depth} 层得激活 [${n(res.activations[depth][0], 3)}, ${n(res.activations[depth][1], 3)}]。`,
+            `Start with 0.4 and −0.3. The first channel computes 0.4 × ${n(scale)} − 0.2, then σ gives ${n(res.activations[1][0])}. The second uses only 35% of that weight and adds 0.2. Each later layer rotates the pair a further ${angleDeg}° before adding its offsets.`,
+            `输入 0.4 和 −0.3。第一路先算 0.4 × ${n(scale)} − 0.2，再经 σ 得到 ${n(res.activations[1][0])}。第二路的权重只有第一路的 35%，再加上 0.2。往后每层在加偏置前，旋转角度都会比上一层多 ${angleDeg}°。`,
           ),
           formula: t(
             `a^l = σ(W^l a^{l-1} + b^l),   θ_step = ${angleDeg}°`,
@@ -616,13 +601,10 @@ export const ch5: Unit[] = [
           },
         },
         {
-          title: t(
-            'Backward Jacobian matrix product J₁',
-            '反向雅可比矩阵连乘 J₁ = Σ′₁ (W²)ᵀ … Σ′_L',
-          ),
+          title: t('Send a signal down just one channel', '只从一个出口往回传，会走到哪里？'),
           body: t(
-            `Backpropagation multiplies alternating diagonal Σ'(z^l) and transposed weight matrices (W^{l+1})ᵀ. The resulting 2×2 matrix J₁ maps any output gradient directly into Layer 1 error δ¹.`,
-            `反向传播变成对角阵 Σ'(z^l) 与权重转置 (W^{l+1})ᵀ 交替连乘。下方的 2×2 累计雅可比矩阵 J₁ 把输出梯度直接映射到第 1 层误差 δ¹。`,
+            `Send [1, 0] back. Multiply the first column by 1 and the second by 0. The two signals arriving at layer 1 are about [${diag0}, ${off10}]. Sending [0, 1] picks the second column. This table of sensitivities is a Jacobian.`,
+            `先从出口传回 [1, 0]。第一列乘 1，第二列乘 0，第一层收到的两个数约为 [${diag0}, ${off10}]。换成 [0, 1] 就只剩第二列。这张记录每一路有多灵敏的表叫雅可比矩阵。`,
           ),
           formula: `δ¹ = J₁ · ∇_a C,   J₁ = [[${diag0}, ${off01}], [${off10}, ${diag1}]]`,
           figure: {
@@ -642,13 +624,10 @@ export const ch5: Unit[] = [
           },
         },
         {
-          title: t(
-            'Orthogonal directions amplify or shrink differently',
-            '不同正交输出误差方向上的衰减/放大分化',
-          ),
+          title: t('Which signal travels farther?', '出发时一样强，传回来还一样吗？'),
           body: t(
-            `Propagating unit error along e₁ = [1, 0] gives ||δ¹|| = ${Number(res.normsDir1[0].toExponential(2))}, whereas orthogonal e₂ = [0, 1] gives ${Number(res.normsDir2[0].toExponential(2))} (${n(res.anisotropyRatio, 2)}× spread at Layer 1).`,
-            `沿输出误差 e₁ = [1, 0] 反传到第 1 层的模长为 ${Number(res.normsDir1[0].toExponential(2))}，正交方向 e₂ = [0, 1] 则为 ${Number(res.normsDir2[0].toExponential(2))}，首层分离比达 ${n(res.anisotropyRatio, 2)}×。`,
+            `Treat the two arriving numbers as the legs of a right triangle. Square both, add, then take the square root for the length. The two starting directions give lengths ${Number(res.normsDir1[0].toExponential(2))} and ${Number(res.normsDir2[0].toExponential(2))} at layer 1. Compare the first to the second.`,
+            `把收到的两个数取绝对值，作为直角三角形两条直角边的长度，分别平方、相加、再开方，就得到信号的长度。从两个出口分别出发，传回第一层的长度是 ${Number(res.normsDir1[0].toExponential(2))} 和 ${Number(res.normsDir2[0].toExponential(2))}。用前者除以后者看看。`,
           ),
           formula: t(
             `||δ¹(e₁)|| / ||δ¹(e₂)|| = ${n(res.anisotropyRatio, 2)}×   (log₁₀ span: ${res.logNormsDir1[0]} vs ${res.logNormsDir2[0]})`,
@@ -667,17 +646,10 @@ export const ch5: Unit[] = [
           },
         },
         {
-          title: t(
-            'How rotation θ mixes modes & causes generic instability',
-            '层间旋转角 θ 如何混合模式并造成普遍不稳定',
-          ),
+          title: t('Let the two channels mix', '让两路互相影响，结果会变吗？'),
           body: t(
-            angleDeg === 0
-              ? `At θ = 0°, e₁ and e₂ stay uncoupled across every layer, so each axis scales independently along s vs 0.35s. Rotating θ away from 0° couples the weaker 0.35s mode into the strong axis.`
-              : `At θ = 0° e₁ and e₂ stay uncoupled; with current θ = ${angleDeg}°, successive rotations mix the weaker 0.35s axis with the primary s axis across depth, yet sigmoid Σ' saturation still shrinks norms unless balanced.`,
-            angleDeg === 0
-              ? `当 θ = 0° 时，e₁ 与 e₂ 在各层互不串扰，两个方向各自按主轴 s 与次轴 0.35s 独立缩放；将 θ 调离 0° 才会使两者相互耦合。`
-              : `θ = 0° 时两轴互不串扰；当前 θ = ${angleDeg}° 会逐层把次轴 0.35s 与主轴 s 混合传递，但在 Sigmoid Σ' 压制下深层梯度仍普遍趋于衰减。`,
+            'Set the turn to 0°. Each channel stays on its own track, so the two entries off the diagonal are zero. Try 30° and check the table again. Each step can now combine a strong path with a weak one. One number cannot describe both routes.',
+            '先把角度调到 0°。两路各走各的，表格右上角和左下角都是 0。再试 30°，回看这两格。每一步都可能把强弱两路混合到一起，只看一条路线就会漏掉另一条的变化。',
           ),
           formula: t(
             `Scale s = ${n(scale, 1)}, θ = ${angleDeg}°, Depth L = ${depth} → ||δ¹(e₁)|| = ${Number(res.normsDir1[0].toExponential(2))}`,
@@ -717,12 +689,12 @@ export const ch5: Unit[] = [
       ]
     },
     challenge: [
-      'Why is stabilizing wide networks harder than picking one scalar weight w ≈ 4?',
-      '为什么在每层有很多神经元的宽网络里，单靠挑一个标量权重值 w ≈ 4 依然难以稳定各层梯度？',
+      'Set the turn to 0° and the scale to 4. Are both channels equally good at returning a signal?',
+      '角度调到 0°，尺度调到 4。两路往回传信号一样有力吗？',
     ],
     answer: [
-      'Because backprop multiplies matrices Σ′(z^l)(W^{l+1})ᵀ across every direction simultaneously; different directions have different singular values and still vanish unless all active modes stay balanced.',
-      '因为反向传播同时沿着矩阵的多个方向连乘 Σ′(z^l)(W^{l+1})ᵀ；不同方向的奇异值各不相同，旋转与缩放叠加后很难所有方向同时保持为 1。',
+      'Even at 0° the first channel uses 4 and the second uses 0.35 × 4 = 1.4. Each then has its own switch slope. With the angle raised, each route can pick up part of the other too. Check both columns of the table.',
+      '即使角度为 0°，第一路用 4，第二路也只用 0.35 × 4 = 1.4。两路还要各乘自己的开关斜率。角度调大，两路还会互相影响。回到表里比较两列就能看出来。',
     ],
   },
   {
@@ -740,29 +712,19 @@ export const ch5: Unit[] = [
       const optXs = [0, 5, 10, 15, 20, 25, 30]
       const layers = [1, 2, 3, 4]
 
-      const beatBaseline = sim.finalLossGood <= sim.finalLossPoor + 1e-9
-      const actNuanceEn =
+      const slopeHint =
         kind === 'sigmoid'
-          ? `Sigmoid stays capped at ≤ 0.25 and its positive (0, 1) outputs bias deeper layers toward flat saturation (Glorot & Bengio 2010 found evidence of final-hidden-layer saturation early in training).`
+          ? t('Sigmoid is steepest at 0, with slope 0.25.', 'Sigmoid 在 0 处最灵敏，斜率也只有 0.25。')
           : kind === 'tanh'
-            ? `tanh is zero-centered near moderate scale, giving healthy slopes around 0—yet pushing init scale large (such as ≥ 2) still saturates its ±1 tails visibly.`
-            : `ReLU keeps slope 1 on positive pre-activations (z > 0), but negative pre-activations (z ≤ 0) output 0 with zero gradient (~0.5 mean slope on signed inputs), so dead negative units can stop updating.`
-      const actNuanceZh =
-        kind === 'sigmoid'
-          ? `Sigmoid 导数上限只有 0.25，且输出恒正会抬高深层加权和；Glorot & Bengio（2010，原书文献背景）发现它容易在最后几个隐藏层过早饱和而拖慢学习。`
-          : kind === 'tanh'
-            ? `tanh 在温和尺度下以 0 为中心、斜率较高，但若把初始化尺度拉大（例如 ≥ 2），同样会被推入 ±1 饱和区而使导数变小。`
-            : `ReLU 在正半轴 (z > 0) 保留斜率 1，但在非正区间 (z ≤ 0) 导数为 0（对称有符号输入下平均斜率约 0.5），落入负半轴的失活单元可能停止更新。`
+            ? t('Tanh is steep near 0 but flat near both ends.', 'Tanh 在 0 附近灵敏，靠近两端就变平。')
+            : t('ReLU passes positive inputs and blocks negative ones.', 'ReLU 放行正数，负数都变成 0。')
 
       return [
         {
-          title: t(
-            '4-layer scalar proxy: activation slopes across signed inputs',
-            '四层标量代理模型：有符号输入下的逐层平均导数',
-          ),
+          title: t('Try the same twelve inputs on three switches', '同样的 12 个数，换个开关会怎样？'),
           body: t(
-            `Across 12 signed inputs in [−1.1, 1.1] through this 4-layer scalar proxy (${t(actOptions[actIdx][0], actOptions[actIdx][1])}, scale ${n(initScale, 1)}), Layer 4 mean derivative is ${sim.layerDerivs[3]}. ${actNuanceEn}`,
-            `在该四层标量代理模型中取 [−1.1, 1.1] 内 12 个对称输入（${t(actOptions[actIdx][0], actOptions[actIdx][1])}，尺度 ${n(initScale, 1)}），第 4 层平均导数为 ${sim.layerDerivs[3]}。${actNuanceZh}`,
+            `Feed four layers the numbers −1.1, −0.9, …, 1.1. At each layer add the 12 slopes and divide by 12. The average in layer 4 is ${sim.layerDerivs[3]}. ${slopeHint}`,
+            `把 −1.1、−0.9，一直到 1.1 这 12 个数分别送进四层开关。每层把 12 个斜率相加再除以 12。最后一层平均是 ${sim.layerDerivs[3]}。${slopeHint}`,
           ),
           formula: t(
             `Proxy mean |f'(z_l)| [L1..L4] = [${sim.layerDerivs.join(', ')}]`,
@@ -779,13 +741,10 @@ export const ch5: Unit[] = [
           },
         },
         {
-          title: t(
-            'Activation spread std(a_l) across proxy layers',
-            '初始化尺度下代理模型的逐层激活标准差 std(a_l)',
-          ),
+          title: t('Can the last switch still tell inputs apart?', '到了最后，还能分清不同输入吗？'),
           body: t(
-            `Across the same 12 signed inputs in our scalar proxy, layerwise std(a_l) evolves as [${sim.layerSignalStd.join(' → ')}] (capped at 10 on plot). Scales too small shrink signals toward 0; scales too large drive nonlinear saturation or blowup.`,
-            `同一组有符号输入经四层标量代理前传后，各层激活标准差 std(a_l) 为 [${sim.layerSignalStd.join(' → ')}]（纵轴上限截断为 10）。尺度过小令信号衰减归零，过大则引向饱和或发散。`,
+            `If all 12 answers match, their spread is zero. To measure spread, square each distance from the mean, average the squares and take the square root. This standard deviation goes from ${sim.layerSignalStd[0]} to ${sim.layerSignalStd[3]}. Values above 10 display as 10.`,
+            `如果 12 个答案一样，它们的差异就是 0。把每个答案和平均值之差平方，求这些平方的平均，再开方，就能量出分散程度，叫标准差。图中从 ${sim.layerSignalStd[0]} 变到 ${sim.layerSignalStd[3]}，超过 10 都画成 10。`,
           ),
           formula: t(
             `Proxy layer std(a_l) [L1..L4] = [${sim.layerSignalStd.join(', ')}]`,
@@ -813,17 +772,14 @@ export const ch5: Unit[] = [
           },
         },
         {
-          title: t(
-            'Coupled 4-layer optimization: init scale × momentum μ',
-            '初始化尺度与动量 μ 的耦合优化对比（Sutskever 等 2013 线索）',
-          ),
+          title: t('Teach one input to produce 0.25', '只练一道题，30 步后谁更接近答案？'),
           body: t(
-            `In this 30-step 4-layer scalar proxy optimization, fixed poor-scale / zero-momentum baseline ends at loss ${sim.finalLossPoor}, while scale = ${n(initScale, 1)} and μ = ${n(mu, 1)} ends at ${sim.finalLossGood} (${beatBaseline ? 'matches or improves over baseline' : 'worse than baseline at this setting'}). Sutskever et al. (2013, historical note) studied how random init and momentum schedule work together.`,
-            `在该 30 步四层标量代理优化中，固定差尺度且无动量基线停在损失 ${sim.finalLossPoor}，当前尺度 ${n(initScale, 1)} 与动量 μ = ${n(mu, 1)} 达到 ${sim.finalLossGood}（${beatBaseline ? '不差于或优于基线' : '当前设置反而劣于基线'}）。原书引用的 Sutskever 等（2013）探讨了初始化尺度与动量调度如何协同影响深网训练。`,
+            `Now train on 0.9 alone. Score each miss by squaring the gap to 0.25 and halving it. One run starts at weight ${sim.poorScale} and forgets each move. Yours starts at ${n(initScale)} and keeps ${n(mu * 100)}% of each move for the next step. The chart caps loss at 2.`,
+            `现在只练输入 0.9 这一题。输出和 0.25 差多少，就把差值平方再除以 2 作为损失。对照组的起始权重是 ${sim.poorScale}，每步都忘掉上次的动作。你这组从 ${n(initScale)} 开始，每步保留上次动作的 ${n(mu * 100)}%。图中损失最多显示到 2。`,
           ),
           formula: t(
-            `Proxy 30-step loss: ${sim.finalLossGood} (scale=${n(initScale, 1)}, μ=${n(mu, 1)})   vs   ${sim.finalLossPoor} (baseline)`,
-            `30 步代理损失：${sim.finalLossGood}（尺度=${n(initScale, 1)}，μ=${n(mu, 1)}）   对比   ${sim.finalLossPoor}（基线）`,
+            `Loss at step 30 ${sim.finalLossGood} (scale=${n(initScale, 1)}, μ=${n(mu, 1)})   vs   ${sim.finalLossPoor} (baseline)`,
+            `第 30 步损失 ${sim.finalLossGood}（尺度=${n(initScale, 1)}，μ=${n(mu, 1)}）   对比   ${sim.finalLossPoor}（基线）`,
           ),
           figure: {
             kind: 'lines',
@@ -832,7 +788,7 @@ export const ch5: Unit[] = [
             x: optXs,
             series: [
               {
-                name: t('Poor init + μ=0 baseline', '差初始化 + 无动量基线'),
+                name: t(`Scale ${sim.poorScale}, μ = 0`, `尺度 ${sim.poorScale}，μ = 0`),
                 values: sim.poorBaselineCurve,
               },
               {
@@ -847,13 +803,10 @@ export const ch5: Unit[] = [
           },
         },
         {
-          title: t(
-            'Synthesis: unstable gradients are one piece of a coupled puzzle',
-            '小结：不稳定梯度只是深网训练多因素拼图中的关键一块',
-          ),
+          title: t('Change just one setting and check again', '到底是哪一项帮了忙？'),
           body: t(
-            'Chapter 5 concludes that unstable gradients interact with activation choices, random weight initialization, and optimization dynamics such as momentum—together shaping deep trainability.',
-            '第 5 章总结：训练深层网络并非单一问题，梯度传播、激活函数选择、随机初始化尺度与动量等优化机制彼此耦合，共同决定深层网络能否顺利训练。',
+            `Set the starting weight to ${sim.poorScale} and momentum to 0 so both runs match. Now change momentum alone. Did the gap to the target shrink? Repeat with another switch. These tiny trials test the idea behind the studies below.`,
+            `把起始权重调到 ${sim.poorScale}，动量设为 0，让两组条件相同。现在只调动量，看看离目标还有多远。换个开关再做一次。下表列出原书的研究线索，右边是这次小实验的结果。`,
           ),
           formula: t(
             'Unstable gradients + Activation + Weight init + Momentum → Deep trainability',
@@ -889,12 +842,12 @@ export const ch5: Unit[] = [
       ]
     },
     challenge: [
-      'Why does fixing only the gradient formula fail if a sigmoid hidden layer already starts saturated or momentum μ = 0 gets stuck on flat ravines?',
-      '如果隐藏层在开局就已经饱和，或者没有动量在平坦山谷中推进，为什么单靠“换个公式”仍然很难把深层网络练动？',
+      'If every new push is zero and the cart starts still, can a larger momentum setting make it move?',
+      '如果每次新推力都是 0，小车起初也没动，调大动量能让它走起来吗？',
     ],
     answer: [
-      'A small local derivative can suppress a valid error signal. Tanh also flattens at large magnitudes, and a negative ReLU input has zero slope. Inspect the visited pre-activations and the update sizes separately. Momentum can help accumulate consistent gradients, but a useful gradient must reach the parameter first.',
-      '局部导数很小就会压低原本有效的误差信号。tanh 在大幅输入时也会饱和，而 ReLU 在负输入处斜率为零。先检查各层实际到达的激活前数值，再看更新步幅。动量能累积方向一致的梯度，前提是参数收到了有用的梯度。',
+      'Keeping any fraction of zero still gives zero. A ReLU fed only negative numbers passes no correction. Check whether a signal reaches the weight before trying to keep more of its last move.',
+      '上次位移为 0，保留多少都还是 0。例如 ReLU 一直收到负数，就不会传回纠错信号。先查信号有没有传到权重，再决定要不要多保留一些上次的位移。',
     ],
   },
 ]

@@ -14,12 +14,12 @@ export const lessons: RegisteredLesson[] = [
       en: {
         category: 'Deep learning', topic: paperEntry.short.en,
         title: 'Attention Is All You Need',
-        summary: 'Follow one translated word through the 2017 Transformer. When a step is unfamiliar, take its question into a smaller experiment, then bring the result back.',
+        summary: 'In English the color comes first in “red ink”. In French it comes last in “encre rouge”. How can a translator keep track of a word until it needs it?',
       },
       'zh-CN': {
         category: '深度学习', topic: paperEntry.short['zh-CN'],
         title: '读懂《Attention Is All You Need》',
-        summary: '跟着一个译词走过 2017 年的 Transformer。遇到陌生的计算，就带着眼前的问题去做一个更小的实验，再拿结果回来解题。',
+        summary: '英语 red ink 先说“红”，法语 encre rouge 先说“墨水”。翻译器读到开头的颜色，怎么等写到最后才用上它？',
       },
     },
     View: lazy(() => import('../../lessons/attention-paper/Lesson')),

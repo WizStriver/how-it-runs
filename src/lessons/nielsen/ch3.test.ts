@@ -264,6 +264,10 @@ test('L2 shrinks norm and reduces overfitting while L1 introduces exact zeros', 
 test('dropout test-time scaling equals exact 2^4 mask expectation', () => {
   for (const p of [0.4, 0.6, 0.8, 1.0]) {
     const res = dropoutEnsembleAnalysis(p, 0.2)
+    const unit = ch3.find(u => u.slug === 'ch3-dropout-augmentation')!
+    const table = unit.frames([p, 1, 0.2], en)[2].figure
+    assert.equal(table.kind, 'table')
+    assertClose(Number(table.rows[0][2]) * p, res.scaledFullPass)
     assertClose(
       res.scaledFullPass,
       res.exactEnsembleMean,
@@ -285,6 +289,8 @@ test('1/sqrt(n_in) weight init bounds std(z) and avoids tail saturation', () => 
 
 test('momentum beats plain SGD on anisotropic ravine and sigmoid equals (1+tanh(z/2))/2', () => {
   const opt = ravineOptimizationCompare(0.75, 0.06)
+  assertClose(Math.log10(opt.sgdFinalCost), opt.sgdLogCosts[5], 0.0005)
+  assertClose(Math.log10(opt.momFinalCost), opt.momLogCosts[5], 0.0005)
   assert.ok(
     opt.momFinalCost < opt.sgdFinalCost * 0.2,
     'momentum should outperform plain SGD',

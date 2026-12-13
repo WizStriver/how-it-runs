@@ -4,10 +4,10 @@ import { fmt, p, row, scalar, step } from './book-primitives'
 const window: ConceptNode = {
   id: 'book-window',
   section: 'Nielsen · 6',
-  title: p('What changes when a filter slides one square?', '滤镜平移一格，究竟换了什么？'),
+  title: p('Which way does this row get brighter?', '沿着这一排灯往右走，哪里变亮了？'),
   intro: p(
-    'Treat a row of four pixels as four measurements of brightness. Slide the same two weights across it and watch which measurements they read.',
-    '把四个像素看成四个亮度读数。用同一对权重沿这一行平移，观察每次读到的两个数。',
+    'Four lights have brightness readings 1, 3, 2 and 6. Cover all but two neighbors. The first pair gets brighter by 3 − 1 = 2. Slide the opening one place. Does the next pair still get brighter?',
+    '四盏灯的亮度依次是 1、3、2、6。用纸挡住，只露出相邻两盏。第一对往右亮了 3 − 1 = 2。纸往右挪一格，下一对也会变亮吗？',
   ),
   control: p('Start of the two-pixel window', '两格窗口的起点'),
   options: [scalar(0), scalar(1), scalar(2)],
@@ -48,19 +48,19 @@ const window: ConceptNode = {
     return {
       frames: [
         step(
-          p('Place the window', '定位窗口'),
+          p('Find the two uncovered lights', '先看露出来的两盏'),
           p(
-            'The row has four entries. A two-entry window has three complete placements, starting at 0, 1 and 2.',
-            '一行有四格，两格宽的窗口能完整放下三次，起点分别为 0、1、2。',
+            `Slide one place at a time. Four lights give just three neighboring pairs, starting at 0, 1 or 2. At start ${i} the left reading is ${a} and the right is ${b}.`,
+            `每次往右挪一格。四盏灯能组成三对邻居，从 0、1 或 2 开始。现在从 ${i} 开始，左边读到 ${a}，右边读到 ${b}。`,
           ),
           row('Image row', '图像的一行', '[1, 3, 2, 6]'),
           row('Visible pair', '当前窗口', '[' + a + ', ' + b + ']'),
         ),
         step(
-          p('Apply the same weights', '使用同一对权重'),
+          p('Use right minus left every time', '每一对都用右边减左边'),
           p(
-            'The weight −1 subtracts the left brightness and +1 adds the right. A positive response signals increasing brightness across this pair.',
-            '左边亮度乘 −1，右边乘 +1。响应为正说明从左到右变亮。',
+            'Subtracting the left value means multiplying it by −1. Keep the right value by multiplying it by 1. Reuse the same pair of weights [−1, 1] in every window. A negative answer means it got darker.',
+            '要减去左边的值，就把它乘 −1。右边原样保留，乘 1。每个窗口都用同一对权重 [−1, 1]，这就是一个小滤波器。结果为负，说明往右变暗了。',
           ),
           row('Weighted pixels', '加权后的像素', fmt(-a) + ' + ' + b),
           row('Filter response', '滤镜响应', b - a),
@@ -95,10 +95,10 @@ const window: ConceptNode = {
 const pixel: ConceptNode = {
   id: 'book-pixel',
   section: 'Nielsen · 1, 6',
-  title: p('How can five rows of pixels enter one row of numbers?', '五行像素怎样变成一行输入数？'),
+  title: p('Where did the bright dot go?', '把画面排成一行，亮点去哪了？'),
   intro: p(
-    'Trace one lit pixel in a five-row, three-column display. Save the order so the same wire always represents the same location.',
-    '在五行三列的显示格里追踪一个亮点。固定读数顺序，让同一根输入线始终对应同一个位置。',
+    'Draw five rows of three squares. Light only the first square of row 3. When you read the whole picture like a book, is the bright dot in slot 3 or slot 7? Try moving it.',
+    '画五行格子，每行三格。只点亮第三行的第一格。像读书一样按行往下读，这个亮点在第 3 格还是第 7 格？再换个位置试试。',
   ),
   control: p('Lit pixel · row, column (count from 1)', '亮点的行、列（从 1 数起）'),
   options: [scalar('(1, 3)'), scalar('(3, 1)'), scalar('(5, 2)')],
@@ -128,19 +128,19 @@ const pixel: ConceptNode = {
     return {
       frames: [
         step(
-          p('Read complete rows from the top', '从上往下读完整行'),
+          p('Count the rows you passed', '先数前面跳过了几格'),
           p(
-            'Read from left to right, then move down. Every complete earlier row contributes three entries.',
-            '先从左往右读完一行，再移到下一行。前面每一整行占三格。',
+            `Count rows and columns from 1. The dot sits in row ${r}. Before it there are ${r - 1} whole rows of three squares. Those rows fill the first ${3 * (r - 1)} slots.`,
+            `行和列都从 1 数起。亮点在第 ${r} 行，前面有 ${r - 1} 个完整行。每行三格，这些行占去 ${3 * (r - 1)} 格。`,
           ),
           row('Complete earlier rows', '之前的完整行', r - 1),
           row('Slots already passed', '已经越过的格数', r - 1 + ' × 3 = ' + (r - 1) * 3),
         ),
         step(
-          p('Locate the bright entry', '找到亮点所在格'),
+          p('Count across the current row', '再从这行左边数到亮点'),
           p(
-            'Add the one-based column to the number of entries in earlier rows. All other input slots stay zero.',
-            '把列号（从 1 开始）加到之前的格数上。其余输入格仍为零。',
+            `Go ${c} places into this row. Put a 1 in slot ${slot} and 0 everywhere else. Keeping the order fixed lets the same input wire stand for the same point in every picture.`,
+            `这一行再数 ${c} 格。把第 ${slot} 格写成 1，其余都写 0。每次都按同样的顺序排，下一张图的同一根输入线才会接到同一个位置。`,
           ),
           row('One-based slot', '第几格', (r - 1) * 3 + ' + ' + c + ' = ' + slot),
           row(
@@ -163,10 +163,10 @@ const pixel: ConceptNode = {
 const interval: ConceptNode = {
   id: 'book-interval',
   section: 'Nielsen · 4',
-  title: p('How do two switches select only the middle?', '两道开关怎样只选中间一段？'),
+  title: p('How can a light mark only the middle of a path?', '怎样让灯只在走廊中段亮？'),
   intro: p(
-    'Imagine a light that should be on between positions 2 and 5. One switch turns on at the beginning; a second cancels it at the end.',
-    '要让灯只在位置 2 和 5 之间亮起，可以让第一道开关在起点打开，第二道开关在终点抵消第一道。',
+    'A floor light should come on at tile 2 and go out as soon as you reach tile 5. Try standing on tiles 1, 3 and 6. Can two switches that each stay on do this job?',
+    '走到第 2 格时地灯要亮，到第 5 格就要灭。站在第 1、3、6 格分别试试。手里只有两个一开就不再关的开关，能做到吗？',
   ),
   control: p('Probe position x', '探测位置 x'),
   options: [1, 3, 6].map(scalar),
@@ -195,19 +195,19 @@ const interval: ConceptNode = {
     return {
       frames: [
         step(
-          p('Turn on after the left edge', '越过左边界时打开'),
+          p('Read both switches', '先分别读两个开关'),
           p(
-            'The left switch stays on at every later position, even beyond the interval.',
-            '左开关在越过起点后一直打开，即使已经出了目标区间。',
+            `Mark a switch 1 once you reach its tile and 0 before you get there. The first changes at 2 and the second at 5. At tile ${x} the readings are ${a} and ${b}.`,
+            `还没走到开关所在的格子就记 0，一到就记 1。第一个开关设在 2，第二个设在 5。走到第 ${x} 格时，两个读数是 ${a} 和 ${b}。`,
           ),
           row('Left · x ≥ 2', '左 · x ≥ 2', a, a),
           row('Right · x ≥ 5', '右 · x ≥ 5', b, b),
         ),
         step(
-          p('Cancel the right tail', '抵消右侧的尾巴'),
+          p('Subtract the second switch', '用第一个读数减去第二个'),
           p(
-            'Subtract the right switch. Before both edges and after both edges, the two readings agree and cancel.',
-            '减去右开关。在两道边界之前和之后，两次读数相同，因而相互抵消。',
+            'Before tile 2 we get 0 − 0. From tile 5 onward we get 1 − 1. Only the middle gives 1 − 0 = 1. Multiply by 3 to set the lamp brightness when it is on.',
+            '第 2 格前是 0 − 0，从第 5 格起是 1 − 1。只有中间是 1 − 0 = 1。再乘 3，就能把灯亮时的亮度设成 3。',
           ),
           row('Left − right', '左 − 右', a + ' − ' + b + ' = ' + (a - b)),
           row('Contribution at height 3', '高度为 3 时的贡献', 3 * (a - b)),
@@ -242,10 +242,10 @@ const interval: ConceptNode = {
 const counted: ConceptNode = {
   id: 'book-sample',
   section: 'Nielsen · 3, 6, Appendix',
-  title: p('Which cases could change the conclusion?', '哪些样本能改变结论？'),
+  title: p('Can two perfect scores hide a difference?', '两个满分，水平就一定一样吗？'),
   intro: p(
-    'Two classifiers give identical answers on common requests. They disagree on a rare request. Track what happens when that request enters the measured sample.',
-    '两个分类器在常见请求上给出相同答案，只在罕见请求上有分歧。看看罕见请求有没有进入实际测量的样本。',
+    'Give two helpers ten requests. Both handle the easy ones. Only A can handle a rare request. Start with zero rare requests, then slip one into the same set of ten. Will they still tie?',
+    '给两位助手十个请求。常见请求两人都能处理，少见的只有 A 会。先给十个常见请求，再把其中一个换成少见的。还能打平吗？',
   ),
   control: p('Rare cases in ten measured requests', '十个实测请求中的罕见请求数'),
   options: [0, 1, 4].map(scalar),
@@ -256,19 +256,19 @@ const counted: ConceptNode = {
     return {
       frames: [
         step(
-          p('Separate the cases before counting', '先分清哪类样本'),
+          p('Count which requests made it in', '看看这十个请求里有什么'),
           p(
-            'Both models are correct on common cases. Only A is correct on rare ones.',
-            '常见样本上两者都答对。罕见样本上只有 A 答对。',
+            `We kept the total at ten. With ${rare} rare requests, there are 10 − ${rare} = ${common} common ones. Both helpers start with those ${common} correct answers.`,
+            `总数一直是十个。其中 ${rare} 个少见，常见的就有 10 − ${rare} = ${common} 个。两人都先答对这 ${common} 个。`,
           ),
           row('Common', '常见', common, common / 10),
           row('Rare', '罕见', rare, rare / 10),
         ),
         step(
-          p('Evaluate the same ten requests', '在同样十个请求上计分'),
+          p('Give each answer one point', '每答对一个，正确率增加多少？'),
           p(
-            'Count successes before dividing by the total. If no rare case is observed, these data cannot distinguish the two models.',
-            '先数成功次数，再除以总数。没观测到罕见样本时，这批数据无法区分两个模型。',
+            `Each of ten requests is worth 10 percentage points. B misses ${rare}, so A leads by ${rare * 10} points. A tie on common requests alone tells us nothing about the rare ones.`,
+            `十个请求里每答对一个，正确率就多 10 个百分点。B 错了 ${rare} 个，A 就领先 ${rare * 10} 个百分点。只拿常见请求考出了平手，仍然无法判断两人处理少见请求的本领。`,
           ),
           row('A · accuracy', 'A · 正确率', '10 / 10 = 100%'),
           row('B · accuracy', 'B · 正确率', common + ' / 10 = ' + common * 10 + '%', common / 10),

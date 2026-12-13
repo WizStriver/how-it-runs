@@ -70,6 +70,22 @@ export function EmbeddingScene({ run, tokens, step, row }: SceneProps) {
         label={t('Embedding · ID ', '词嵌入 · ID ') + run.ids[row]}
         values={e}
       />
+      {step === 0 && (
+        <Caption>
+          {t(
+            `We filled this table before reading the sentence. “${tokens[row]}” has ID ${run.ids[row]}, so read row ${run.ids[row]}, counting from 0.`,
+            `读句子前，这张表就填好了。「${tokens[row]}」的编号是 ${run.ids[row]}，所以从 0 开始数，取第 ${run.ids[row]} 号行。`,
+          )}
+        </Caption>
+      )}
+      {step === 1 && (
+        <Caption>
+          {t(
+            'Both hands start pointing up. One turns 90° per place and the other 45°. Each hand is half a unit long. Read across, then up, for each hand.',
+            '两根指针起初都朝上。每向后移一格，一根顺时针转 90°，另一根转 45°，长度都是半格。每根指针都先读横坐标，再读纵坐标。',
+          )}
+        </Caption>
+      )}
       {step > 0 && (
         <Vector
           label={t('Position signal · ', '位置信号 · ') + row}

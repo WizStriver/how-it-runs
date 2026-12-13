@@ -201,6 +201,7 @@ export function dropoutEnsembleAnalysis(
   keepProb: number,
   noiseLevel: number,
 ): {
+  fullLogit: number
   unscaledSubsetOutputs: number[]
   exactEnsembleMean: number
   scaledFullPass: number
@@ -236,6 +237,7 @@ export function dropoutEnsembleAnalysis(
   const noisyScaled = Math.abs(keepProb * noiseLevel * outWeights[0])
 
   return {
+    fullLogit,
     unscaledSubsetOutputs,
     exactEnsembleMean,
     scaledFullPass,
@@ -363,6 +365,7 @@ export function ravineOptimizationCompare(
       momLogCosts.push(n(Math.log10(Math.max(1e-12, cost(uM, vM))), 3))
       hessianLogCosts.push(step === 0 ? n(Math.log10(cost(3, 1)), 3) : -12)
     }
+    if (step === 25) break
     const gUs = uS
     const gVs = 16 * vS
     uS -= eta * gUs
@@ -598,13 +601,10 @@ export const ch3: Unit[] = [
 
       return [
         {
-          title: t(
-            'Quadratic stalls when z₀ is large; cross-entropy sprints',
-            'z₀ 较大时平方代价停滞，交叉熵迅速下降',
-          ),
+          title: t('Watch two guesses move toward zero', '看两个猜测怎样靠近 0'),
           body: t(
-            `Starting from a = σ(${n(z0, 1)}) = ${n(cmp.quadOutputs[0], 3)} toward target y = 0, quadratic gradient multiplies by σ' = ${n(cmp.sp0, 4)} and stalls at ${cmp.quadOutputs[6]} after 60 steps; cross-entropy drops to ${cmp.ceOutputs[6]}.`,
-            `从错误输出 a = σ(${n(z0, 1)}) = ${n(cmp.quadOutputs[0], 3)} 逼近目标 y = 0 时，平方代价被 σ' = ${n(cmp.sp0, 4)} 拖累，60 步后仍停在 ${cmp.quadOutputs[6]}；交叉熵则降到 ${cmp.ceOutputs[6]}。`,
+            `Both guesses begin at ${cmp.quadOutputs[0]}. A squared penalty multiplies the correction by the slope of the S-curve, just ${n(cmp.sp0, 4)} here. With cross-entropy, the slope cancels. Follow both lines to step 60. Lower means closer to the correct answer, 0.`,
+            `两次都从 ${cmp.quadOutputs[0]} 开始猜。按差的平方扣分，修正量还要乘上 S 形曲线的斜率，这里是 ${n(cmp.sp0, 4)}。换成交叉熵扣分，这个倍率会抵消。看第 60 步，哪条线更接近正确答案 0？`,
           ),
           formula: t(
             `∂C_quad/∂w = (a−y)σ'(z) = ${n(cmp.quadGrad0, 4)}   vs   ∂C_CE/∂w = a−y = ${n(cmp.ceGrad0, 4)}`,
@@ -629,13 +629,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Information surprise & historical MNIST speedup',
-            '信息惊讶度与历史 MNIST 加速记录',
-          ),
+          title: t('How surprising was the right answer?', '正确答案有多出乎意料？'),
           body: t(
-            `Cross-entropy −[y ln a + (1−y) ln(1−a)] measures coding surprise in nats while cancelling σ'(z). Historical note: in Nielsen's original 2015 MNIST 30-hidden-unit benchmark, cross-entropy cut early plateau epochs cleanly compared to quadratic cost.`,
-            `交叉熵 −[y ln a + (1−y) ln(1−a)] 衡量用预测分布编码真实标签的额外惊讶度，且梯度刚好消去 σ'(z)。历史对照说明：原书 2015 年 30 隐藏元 MNIST 实验记录了该机制显著消除前期停滞（非当前实时训练跑分）。`,
+            `The machine gave 1 a chance of ${n(sigmoid(z0), 4)}, so it allowed ${n(1 - sigmoid(z0), 4)} for the correct answer 0. The less likely that answer seemed, the larger its penalty. Taking the negative logarithm gives this scale. The book’s digit results are a separate comparison.`,
+            `机器给 1 的概率是 ${n(sigmoid(z0), 4)}，留给正确答案 0 的就有 ${n(1 - sigmoid(z0), 4)}。正确答案越出乎意料，扣分越多。取概率的负对数就能这样计分。表里原书的数字识别成绩来自另一组实验。`,
           ),
           formula: t(
             `C_CE(y=0, a=${n(cmp.ceOutputs[0], 3)}) = −ln(1 − a) = ${n(-Math.log(Math.max(1e-9, 1 - sigmoid(z0))), 3)} nats`,
@@ -680,13 +677,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Softmax turns raw logits into competing probabilities',
-            'Softmax 把原始得分竞争性地归一化为概率',
-          ),
+          title: t('Divide one vote three ways', '三类平分一票吗？'),
           body: t(
-            `With logits [${n(logits[0], 2)}, ${n(logits[1], 2)}, ${n(logits[2], 2)}], raising class 1 pushes its share up to ${n(probs[1], 3)} and automatically drains class 0 down to ${n(probs[0], 3)} because probabilities sum to 1.`,
-            `三类原始得分为 [${n(logits[0], 2)}, ${n(logits[1], 2)}, ${n(logits[2], 2)}]。提高错误类 1 的得分会推高其概率至 ${n(probs[1], 3)}，并因总和恒为 1 而压低目标类 0 至 ${n(probs[0], 3)}。`,
+            `Start with three scores. Turn each into a positive number using exp, then divide by their sum. This is softmax. Class 1 now gets ${n(probs[1] * 100, 1)}%. Increase its score. Since the three shares add up to 100%, the others must give up some of theirs.`,
+            `先用指数函数把三个分数各变成正数，再分别除以它们的总和，这叫 Softmax。第 1 类现在分到 ${n(probs[1] * 100, 1)}%。试着抬高它的分数。三类的份额合起来始终是 100%，其他两类就得让出一部分。`,
           ),
           formula: `a_j = exp(z_j) / Σ exp(z_k),   Σ a_j = ${n(probs[0] + probs[1] + probs[2], 3)}`,
           figure: {
@@ -704,13 +698,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Log-likelihood loss & saturation-free Softmax gradient',
-            '对数似然代价与无饱和梯度 a_j − y_j',
-          ),
+          title: t('Find which score needs a boost', '哪一类需要加分？'),
           body: t(
-            `Log-likelihood C = −ln a_0 = ${n(ceLoss, 3)} pushes class 0 up with gradient a_0 − 1 = ${n(grads[0], 3)} and pulls competing classes down with +a_1 = ${n(grads[1], 3)} and +a_2 = ${n(grads[2], 3)}.`,
-            `交叉熵/负对数似然 C = −ln a_0 = ${n(ceLoss, 3)} 对目标类给出负梯度 a_0 − 1 = ${n(grads[0], 3)}（抬升得分），对错类给出正梯度 +a_j（压低得分），同样没有 σ′ 饱和衰减。`,
+            `The correct class is 0, so the target shares are [1, 0, 0]. Subtract these from the predicted shares to get the three slopes. The first is ${n(probs[0], 3)} − 1. Subtracting this negative slope lifts the correct score. The other two scores move down.`,
+            `答案是第 0 类，所以三类的目标份额是 [1, 0, 0]。用预测份额逐个减去目标，得到三个斜率。第一个是 ${n(probs[0], 3)} − 1。更新时减掉这个负数，第 0 类就会加分，另两类则减分。`,
           ),
           formula: `C = −ln(a_0) = ${n(ceLoss, 3)},   ∂C/∂z_j = a_j − 1_{j=0} = [${n(grads[0], 3)}, ${n(grads[1], 3)}, ${n(grads[2], 3)}]`,
           figure: {
@@ -726,12 +717,12 @@ export const ch3: Unit[] = [
       ]
     },
     challenge: [
-      'Why does cross-entropy learn smoothly at large positive z₀ = 4 when target is 0, whereas quadratic cost stalls?',
-      '当 z₀ = 4 且目标为 0 时，为什么交叉熵能顺利纠错而平方代价几乎停滞不前？',
+      'Set the starting score to 4 when the right answer is 0. Why does one rule barely correct such a bad guess?',
+      '正确答案是 0，把起始分设成 4。明明错得很远，为什么有一种办法几乎不改？',
     ],
     answer: [
-      'Because ∂C_CE/∂z = a − y cancels the tiny σ′(z) factor exactly, whereas quadratic ∂C_quad/∂z = (a − y)σ′(z) shrinks toward 0 whenever a is near 1.',
-      '因为交叉熵对 z 的导数恰好是 a − y，抵消了极小的 σ′(z)；而平方代价残留了 σ′(z) 因子，把错得离谱处的学习信号乘成了接近零。',
+      'The guess is about 0.982. For squared loss the signal is about 0.982 × 0.982 × (1 − 0.982) ≈ 0.017. Cross-entropy cancels the last switch’s slope, leaving a much stronger signal of about 0.982.',
+      '这时猜的是 0.982 左右。平方代价的纠错信号约为 0.982 × 0.982 × (1 − 0.982) ≈ 0.017。交叉熵抵消了最后一道开关的斜率，留下约 0.982，力道大得多。',
     ],
   },
   {
@@ -755,13 +746,10 @@ export const ch3: Unit[] = [
 
       return [
         {
-          title: t(
-            'Training error drops while validation error can climb',
-            '训练误差持续下降，验证误差却可能反弹',
-          ),
+          title: t('Try the curve on new points', '换一批新点考一考'),
           body: t(
-            `Under "${t(regOptions[regIdx][0], regOptions[regIdx][1])}" (λ = ${n(lambda, 2)}), final train MSE is ${curRes.trainHistory[5]} vs validation MSE ${curRes.valHistory[5]} (unregularized val MSE: ${noneRes.valHistory[5]}).`,
-            `在「${t(regOptions[regIdx][0], regOptions[regIdx][1])}」（λ = ${n(lambda, 2)}）下，终点训练 MSE 为 ${curRes.trainHistory[5]}、验证 MSE 为 ${curRes.valHistory[5]}（无正则验证 MSE 为 ${noneRes.valHistory[5]}）。`,
+            'The seven practice points include small errors. The 20 check points come from the clean curve. To score each set, square every miss and average the squares. A falling practice score alongside a rising check score warns that the curve may be memorizing noise.',
+            '七个练习点带着人为加入的偏差，另取 20 个干净的点来检验。每组都把猜错的差逐个平方，再取平均，叫均方误差。若练习误差下降、验证误差上升，曲线就可能把手抖也学进去了。',
           ),
           formula: t(
             `Val MSE: ${curRes.valHistory[5]}   vs   Train MSE: ${curRes.trainHistory[5]}   (gap = ${n(curRes.valHistory[5] - curRes.trainHistory[5], 4)})`,
@@ -783,13 +771,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Smaller weights resist wild high-degree wiggles',
-            '较小的权重抑制高频抖动',
-          ),
+          title: t('Which bends are worth keeping?', '哪些弯值得保留？'),
           body: t(
-            'Large degree-4/5 coefficients chase idiosyncratic training noise. Penalizing weights forces the fitted curve closer to the smooth underlying sine signal.',
-            '过大的高次权重会把训练噪声当作规律去穿点；限制权重幅度后，拟合曲线更贴近背后的平滑正弦信号。',
+            'Compare the fitted line with the original wave. A large weight can make a small wiggle matter a lot. Switch the penalty off, then try L2. Does charging for large weights help the line follow the clean wave at the same noise level?',
+            '把拟合线和原来的波浪线对照。权重大，一点小起伏也可能被放大。保持噪声不变，先关掉惩罚，再选 L2 给大权重多扣分。哪条线更像原来的波浪？',
           ),
           formula: t(
             `||w||₂: ${n(noneRes.l2Norm, 3)} (unreg) → ${n(curRes.l2Norm, 3)} (selected)`,
@@ -812,13 +797,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'L2 shrinks proportionally; L1 drives small weights to zero',
-            'L2 按比例缩放，L1 把小权重压成精确的零',
-          ),
+          title: t('Shrink by a share or by an amount?', '按比例缩小，还是扣固定量？'),
           body: t(
-            'L2 updates w ← (1 − ηλ/n)w − η∇C₀ (proportional decay, bias b₀ excluded). L1 subtracts a constant threshold ηλ/n toward zero, producing exact sparsity.',
-            'L2 按 w ← (1 − ηλ/n)w 均匀按比例衰减（偏置 w₀ 不惩罚）；L1 则减去常数步长 ηλ/n，会把次要权重直接压成 0，留下稀疏骨架。',
+            'Try a weight of 0.05 with a shrink setting of 0.1. L2 takes a tenth, leaving 0.045. The L1 rule here takes up to 0.1 and stops at zero. The chart applies the selected rule to six weights, leaving the starting offset alone.',
+            '拿 0.05 的权重试算，设收缩强度为 0.1。L2 去掉十分之一，还剩 0.045。这里的 L1 最多扣 0.1，碰到 0 就停。图中按所选设置处理六个权重，起始偏置不参与收缩。',
           ),
           formula: t(
             `Weights with |w| > 0.0001 (w₁..w₆): ${curRes.nonZeroCount} / 6,   ||w||₁ = ${n(curRes.l1Norm, 3)}`,
@@ -835,13 +817,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Why smaller weights generalize & historical MNIST context',
-            '小权重为何更泛化 + 原书 MNIST 历史对照',
-          ),
+          title: t('Check whether the penalty helped', '限制权重真的有用吗？'),
           body: t(
-            'Small weights prevent tiny input perturbations from flipping predictions. Historical note: in Chapter 3, restricting MNIST to 1,000 training images produced a 17.73% train–test gap (test accuracy in the mid-80s%), which L2 narrowed substantially.',
-            '较小的权重让模型不因输入轻微扰动而剧烈改判，等价于优先选择“更简单”的解释。历史参考：第 3 章将 MNIST 缩减至 1,000 张训练样本时，训练与测试准确率差距达 17.73%（测试约 80% 中段），引入 L2 后显著改善。',
+            `Read the validation row before celebrating a smaller weight. Without the penalty the error is ${noneRes.valHistory[5]}. Your current choice gives ${curRes.valHistory[5]}. Too strong a penalty can flatten a useful bend. The separate digit example comes from the book.`,
+            `先看验证误差。没有惩罚时是 ${noneRes.valHistory[5]}，按当前设置是 ${curRes.valHistory[5]}。试着加大惩罚，看看有没有把有用的弯也抹平。表里的手写数字例子来自原书。`,
           ),
           formula: t(
             `Val MSE: ${noneRes.valHistory[5]} → ${curRes.valHistory[5]},   Non-zero: ${curRes.nonZeroCount}/6`,
@@ -887,12 +866,12 @@ export const ch3: Unit[] = [
       ]
     },
     challenge: [
-      'Why does L1 produce exact zeros in w₁..w₆ while L2 shrinks weights without hitting zero?',
-      '为什么在相同 λ 下，L1 能把部分权重压成精确的 0，而 L2 通常只把权重变小却不等于 0？',
+      'With no push from the data, which can erase a weight of 0.05 in one step, taking 10% or taking up to 0.1?',
+      '先不考虑数据的影响。权重是 0.05，去掉 10% 和最多去掉 0.1，哪种能一步归零？',
     ],
     answer: [
-      'L2 subtracts ηλw/n, which vanishes as |w| gets tiny; L1 subtracts constant step ηλ/n toward 0 regardless of how small |w| is.',
-      '因为 L2 的衰减步长正比于 w，权重越小缩得越慢；L1 每次朝 0 减去固定常数步长，跨过零点时便直接截断为 0。',
+      'A proportional L2 step leaves 0.05 × 0.9 = 0.045. The L1 soft-threshold step used here takes away up to 0.1 and stops at zero. A fresh push from the training data can change the next result.',
+      '按比例缩小的 L2 还剩 0.05 × 0.9 = 0.045。这里用的 L1 软阈值更新最多扣掉 0.1，扣到 0 就停。下一步如果训练数据也来推动，结果还会变。',
     ],
   },
   {
@@ -918,17 +897,13 @@ export const ch3: Unit[] = [
       const valErrors = multValues.map((m) =>
         n(0.025 + (noise * noise * 4) / (8 * m), 4),
       )
-      const noAugError = valErrors[0]
 
       return [
         {
-          title: t(
-            'Training mask: drop hidden units, keep inputs/outputs intact',
-            '训练态掩码：只随机关闭隐藏层，输入输出保留',
-          ),
+          title: t('Let some helpers sit out', '让几个帮手暂时休息'),
           body: t(
-            `At keep probability p = ${n(keepProb, 1)}, roughly ${analysis.maskedCount} of 4 hidden unit(s) sit out per mini-batch. Remaining units cannot free-ride on one brittle neighbor.`,
-            `保留概率 p = ${n(keepProb, 1)} 时，每次前传大约临时关闭 4 个隐藏元中的 ${analysis.maskedCount} 个，迫使剩余神经元各自学会有用特征而不再互相依赖。`,
+            `Each helper has a ${n(keepProb * 100)}% chance of working during practice. A 1 keeps its vote, a 0 removes it. This picture shows one possible group with ${4 - analysis.maskedCount} helpers. In dropout training the group can change on each try.`,
+            `练习时，每个帮手有 ${n(keepProb * 100)}% 的机会参与。写 1 就计入这一票，写 0 就略过。图里举了一种有 ${4 - analysis.maskedCount} 人参与的组合。训练时每次都可以重新抽，这种做法叫随机丢弃。`,
           ),
           formula: t(
             `Hidden mask = [${maskVector.join(', ')}]   (kept: ${4 - analysis.maskedCount}/4)`,
@@ -957,17 +932,14 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Test time: scale outgoing weights by p to approximate the ensemble',
-            '推理态：把权重乘以 p，一次前传等价求全部子网均值',
-          ),
+          title: t('Why do the last two bars match?', '最后两根柱子为什么一样高？'),
           body: t(
-            `Averaging over all 2⁴ = 16 Dropout masks weighted by p^k(1−p)^{4−k} gives ${n(analysis.exactEnsembleMean, 4)}. Scaling all 4 weights by p = ${n(keepProb, 1)} in one pass gives exact ${n(analysis.scaledFullPass, 4)}.`,
-            `对全部 2⁴ = 16 个子网络按概率加权求平均得到输出 ${n(analysis.exactEnsembleMean, 4)}；而测试时把完整网络权重乘以 p = ${n(keepProb, 1)} 做一次前传，同样精准得到 ${n(analysis.scaledFullPass, 4)}。`,
+            `Each of four helpers can vote or sit out, giving 2⁴ = 16 groups. Weight each group’s sum by its chance of appearing. Each helper works a fraction ${n(keepProb, 2)} of the time on average. For a simple sum, multiply the full score ${n(analysis.fullLogit, 3)} by that fraction to get the same result.`,
+            `四个人各有来或不来两种选择，共 2 × 2 × 2 × 2 = 16 种组合。按出现概率给每组总分取平均。每人平均参与的比例都是 ${n(keepProb, 2)}，把全员参与的总分 ${n(analysis.fullLogit, 3)} 乘这个比例，这里得到的加权和也一样。`,
           ),
           formula: t(
-            `Σ P·f = ${n(analysis.exactEnsembleMean, 4)} === p·f_full = ${n(analysis.scaledFullPass, 4)}`,
-            `Σ P·f_子网 = ${n(analysis.exactEnsembleMean, 4)} === p·f_整网 = ${n(analysis.scaledFullPass, 4)}`,
+            `Σ P·f = ${n(analysis.exactEnsembleMean, 4)} = p·f_full = ${n(analysis.scaledFullPass, 4)}`,
+            `Σ P·f_子网 = ${n(analysis.exactEnsembleMean, 4)} = p·f_整网 = ${n(analysis.scaledFullPass, 4)}`,
           ),
           figure: {
             kind: 'bars',
@@ -990,13 +962,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Ensemble redundancy cushions noisy inputs',
-            '多子网平均稀释单个特征上的噪声',
-          ),
+          title: t('Change just one helper’s vote', '只改一票试试看'),
           body: t(
-            `When input noise ${n(noise, 2)} perturbs unit 1, the unscaled full net shifts by ±${n(analysis.noisyErrorUnscaled, 3)}, while the p-scaled ensemble damps that single-path shock to ±${n(analysis.noisyErrorScaled, 3)}.`,
-            `当第 1 路输入混入扰动 ${n(noise, 2)} 时，单一整网输出会偏移 ±${n(analysis.noisyErrorUnscaled, 3)}；而在多子网均摊下，单路扰动被抑制到 ±${n(analysis.noisyErrorScaled, 3)}。`,
+            `The first vote carries weight 1.2. Changing it by ${n(noise, 2)} shifts the full sum by ${n(analysis.noisyErrorUnscaled, 3)} in magnitude. Multiply by the chance that this helper takes part to get the shift in the average. Compare the last two rows.`,
+            `第一票的权重是 1.2。把这一票调动 ${n(noise, 2)}，总分就会变动 ${n(analysis.noisyErrorUnscaled, 3)}。再乘上这位帮手参与的概率，就得到平均分的变动幅度。对照表中最后两行。`,
           ),
           formula: t(
             `Single-unit shock: ±${n(analysis.noisyErrorUnscaled, 3)} → ±${n(analysis.noisyErrorScaled, 3)}`,
@@ -1014,7 +983,7 @@ export const ch3: Unit[] = [
               [
                 t('Unregularized full net', '未缩放完整网络'),
                 '4 / 4',
-                n(2.196, 3),
+                n(analysis.fullLogit, 3),
                 `±${n(analysis.noisyErrorUnscaled, 3)}`,
               ],
               [
@@ -1034,13 +1003,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Artificially expanding data & historical MNIST deformations',
-            '人为扩充数据集 + 原书 MNIST 形变历史记录',
-          ),
+          title: t('Practice with variations', '换个写法再练习'),
           body: t(
-            `Expanding data from 1× to ${mult}× drives expected validation excess error down from ${noAugError} to ${valErrors[expIdx]}. Historical note: Nielsen cites Simard et al. (2003) elastic digit distortions pushing MNIST error below 1%.`,
-            `数据规模从 1× 扩充到 ${mult}× 后，预期验证误差由 ${noAugError} 降至 ${valErrors[expIdx]}。历史参考：原书引用 Simard 等（2003）用微小弹性形变扩充手写数字，大幅降低测试错误率。`,
+            `A slightly tilted 7 can still be a 7. Such variations give a learner extra practice. This illustration starts with eight examples and assumes more examples reduce one part of the error. It estimates 0.025 + 4 × ${n(noise, 2)}² ÷ (8 × ${mult}). The digit experiments in the book used real images.`,
+            `稍微写斜一点，7 还是 7。这样的变体可以拿来多练习。图里从 8 个样本出发，假定增加样本能减小一部分误差，用 0.025 + 4 × ${n(noise, 2)}² ÷ (8 × ${mult}) 来估算。原书的数字识别实验用的是真实图片。`,
           ),
           formula: t(
             `Data = ${mult}× base → Validation MSE = ${valErrors[expIdx]}`,
@@ -1063,12 +1029,12 @@ export const ch3: Unit[] = [
       ]
     },
     challenge: [
-      'Why do we multiply weights by p at test time (instead of keeping weights unscaled when all neurons are turned back on)?',
-      '为什么测试时所有隐藏神经元重新同时开启后，必须把传出权重乘以保留概率 p？',
+      'A helper contributes 4 points on half the practice rounds and zero on the rest. What should count when everyone shows up?',
+      '一个帮手只参加一半的练习，到场贡献 4 分，缺席是 0 分。全员到齐时，该给他算几分？',
     ],
     answer: [
-      'Because during training each unit was present only fraction p of the time, so unscaled test sums would be 1/p times larger than training sums.',
-      '因为训练时每个隐藏元平均只有比例 p 的时间处于工作状态，测试时全开若不乘 p，传向下一层的期望加权和会放大到训练时的 1/p 倍。',
+      'Count 2 points to match the practice average, (4 + 0) ÷ 2. In this version we keep each vote unscaled during practice and multiply by its chance of participating at test time. That matches the average sum before the next switch.',
+      '算 2 分，和练习时的平均值 (4 + 0) ÷ 2 一样。本例练习时每票按原值计算，测试时乘参加概率，就能对齐下一道开关之前的平均总分。',
     ],
   },
   {
@@ -1092,13 +1058,10 @@ export const ch3: Unit[] = [
 
       return [
         {
-          title: t(
-            'With a fixed active fraction, the naive score spread grows with √n_in',
-            'N(0,1) 标准差随 √n_in 膨胀，1/√n_in 始终保持温和',
-          ),
+          title: t('Why do the totals spread out?', '总分为什么越来越分散？'),
           body: t(
-            `With ${Math.round(nIn * activeFrac)} active inputs out of n_in = ${nIn}, naive N(0,1) pushes std(z) to ${n(sim.theoreticalNaiveStd, 2)} whereas 1/√n_in holds std(z) at ${n(sim.theoreticalScaledStd, 2)}.`,
-            `在 n_in = ${nIn}、激活约 ${Math.round(nIn * activeFrac)} 路输入时，N(0,1) 让加权和标准差飙升至 ${n(sim.theoreticalNaiveStd, 2)}，而 1/√n_in 把标准差稳在 ${n(sim.theoreticalScaledStd, 2)}。`,
+            `Here ${Math.round(nIn * activeFrac)} of ${nIn} inputs are on. Their random weights can reinforce or cancel. Four independent contributions of equal spread double the typical spread of their sum. Divide each starting weight by √${nIn} to offset this growth.`,
+            `${nIn} 路输入中约有 ${Math.round(nIn * activeFrac)} 路打开。随机权重有时相加，有时抵消。四路互相独立、波动一样大的数相加，整体波动幅度会变成两倍。把起始权重分别除以 √${nIn}，能抵消输入多带来的扩张。`,
           ),
           formula: t(
             `std(z_naive) = √(${Math.round(nIn * activeFrac)} + σ_b²) = ${n(sim.theoreticalNaiveStd, 2)}   vs   std(z_1/√n) = ${n(sim.theoreticalScaledStd, 2)}`,
@@ -1117,13 +1080,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Saturated tails (|z| > 4) choke early gradients',
-            '|z| > 4 的饱和尾部会扼杀初期梯度',
-          ),
+          title: t('Count the nearly stuck switches', '数一数几乎拨不动的开关'),
           body: t(
-            `Across 200 simulated neurons at n_in = ${nIn}, ${n(sim.naiveSaturatedPct, 1)}% of N(0,1) units land in |z| > 4 where σ'(z) < 0.018, versus ${n(sim.scaledSaturatedPct, 1)}% under 1/√n_in scaling.`,
-            `在 200 个模拟隐藏神经元中，N(0,1) 有 ${n(sim.naiveSaturatedPct, 1)}% 落入 |z| > 4 饱和尾区（σ'(z) < 0.018），而 1/√n_in 下饱和占比为 ${n(sim.scaledSaturatedPct, 1)}%。`,
+            'Once the score passes 4 or falls below −4, the S-curve is nearly flat. A little change barely moves the output. We call this saturation. Count how many of the 200 simulated units land there before and after shrinking the starting weights.',
+            '总分高于 4 或低于 −4 时，S 形曲线几乎变平。轻轻拨动输入，输出也几乎不变，这叫饱和。比较两根柱子，看 200 个模拟神经元中，缩小起始权重前后各有多少落在这里。',
           ),
           formula: t(
             `Saturated (|z| > 4): N(0,1) = ${n(sim.naiveSaturatedPct, 1)}%   vs   1/√n_in = ${n(sim.scaledSaturatedPct, 1)}%`,
@@ -1140,13 +1100,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Analytical vs simulated std(z) and mean σ′(z)',
-            '理论/模拟 std(z) 与平均斜率 σ′(z) 对照',
-          ),
+          title: t('Measure how much gets through', '还能传回多少变化？'),
           body: t(
-            `Average initial slope σ'(z) drops to ${n(sim.naiveMeanPrime, 4)} for naive N(0,1), starving upstream weights of gradient, while 1/√n_in preserves σ'(z) ≈ ${n(sim.scaledMeanPrime, 4)}.`,
-            `N(0,1) 下的平均初始斜率 σ'(z) 跌至 ${n(sim.naiveMeanPrime, 4)}，上游权重几乎收不到误差信号；1/√n_in 则把平均斜率保留在 ${n(sim.scaledMeanPrime, 4)}。`,
+            'A unit with output a passes back a fraction a × (1 − a) through this curve. At a = 0.5 that is 0.25. Near 0 or 1 it is tiny. The last column averages these fractions for each way of choosing weights.',
+            '一个输出为 a 的单元，会把传回的变化乘上 a × (1 − a)。当 a = 0.5 时，倍率就是 0.25。接近 0 或 1 时就小得多。表格最后一列把每种起点下的这些倍率分别取平均。',
           ),
           formula: t(
             `Mean σ′(z): ${n(sim.naiveMeanPrime, 4)} (naive)   vs   ${n(sim.scaledMeanPrime, 4)} (scaled)`,
@@ -1181,13 +1138,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Eliminating the initial learning plateau',
-            '消除训练初期的平台期',
-          ),
+          title: t('Give both starts 20 tries', '让两种起点各练 20 次'),
           body: t(
-            `Starting a representative quadratic neuron at its typical |z| = std(z), N(0,1) sits flat across 20 epochs (${sim.naiveCurve[0]} → ${sim.naiveCurve[4]}), whereas 1/√n_in begins descending immediately (${sim.scaledCurve[0]} → ${sim.scaledCurve[4]}).`,
-            `从典型初始 |z| = std(z) 出发追踪 20 轮学习：N(0,1) 几乎纹丝不动（${sim.naiveCurve[0]} → ${sim.naiveCurve[4]}），而 1/√n_in 从第 1 步就开始有效下降（${sim.scaledCurve[0]} → ${sim.scaledCurve[4]}）。`,
+            'Pick a starting score one measured spread above zero for each group. Each unit aims for 0 and takes the same size step. Watch the penalty after 20 rounds. A line that barely falls means that this starting score left little room for a correction.',
+            '每组都从比 0 高一个实测标准差的分数起步。两边都以 0 为目标，用同样的步长练 20 次。若扣分曲线几乎没往下走，说明这个起点让每次修正都很小。',
           ),
           formula: t(
             `Cost drop over 20 epochs: ${sim.naiveCurve[0]}→${sim.naiveCurve[4]} (naive) vs ${sim.scaledCurve[0]}→${sim.scaledCurve[4]} (1/√n_in)`,
@@ -1208,12 +1162,12 @@ export const ch3: Unit[] = [
       ]
     },
     challenge: [
-      'Wait—if cross-entropy already cures output-layer saturation, why do hidden layers still suffer under N(0, 1) initialization?',
-      '既然交叉熵已经治好了输出层饱和，为什么用 N(0, 1) 初始化时隐藏层依然会在开局陷入停滞？',
+      'If the last switch passes the correction clearly, can an earlier switch still block it?',
+      '最后一道开关把纠错信号传清楚了，前面的开关还会拦住它吗？',
     ],
     answer: [
-      'Cross-entropy only cancels σ′(z^L) at the final output layer; hidden layers still multiply by σ′(z^l) in BP2, so hidden |z| ≫ 4 starves hidden learning.',
-      '因为交叉熵只消除了最后一层的 σ′(z^L)；隐藏层通过 BP2 反传时仍然要乘自身的 σ′(z^l)，只要隐藏神经元开局饱和，梯度依然过不去。',
+      'Yes. If a previous slope is 0.01, this factor alone turns 1 into 0.01. Cross-entropy removes a slope at the output. Each earlier layer still has its own slope to multiply by.',
+      '会。假如上一层斜率是 0.01，单是这个乘数就会把 1 缩到 0.01。交叉熵抵消的是输出层的斜率，前面的每层仍要乘各自的斜率。',
     ],
   },
   {
@@ -1294,13 +1248,10 @@ export const ch3: Unit[] = [
 
       return [
         {
-          title: t(
-            'Bracketing the learning rate η across scales',
-            '按数量级夹逼稳定的学习率 η',
-          ),
+          title: t('Which step gets closer to the bottom?', '哪种步长能靠近碗底？'),
           body: t(
-            `On quadratic curvature κ = 1.2 (stability ceiling η_max ≈ 1.67): η/10 = ${n(etaLow, 2)} ${regimeOf(etaLow)}; η = ${n(eta, 2)} ${regimeOf(eta)}; and 2η = ${n(etaDouble, 2)} ${regimeOf(etaDouble)}.`,
-            `在二次曲率 κ = 1.2（稳定上限 η_max ≈ 1.67）上：η/10 = ${n(etaLow, 2)} ${regimeOf(etaLow)}；η = ${n(eta, 2)} ${regimeOf(eta)}；2η = ${n(etaDouble, 2)} ${regimeOf(etaDouble)}。`,
+            `On this bowl, each step multiplies the distance to the bottom by the size of 1 − 1.2η. Below 1 the distance shrinks. At η = ${n(eta, 2)} the path ${regimeOf(eta)}. Compare the lines for one tenth and twice that step. The plot stops at 5.`,
+            `在这个碗里，每走一步，到碗底的距离就乘上 1 − 1.2η 的绝对值。倍率小于 1 就越走越近。步长 η = ${n(eta, 2)} 时，曲线${regimeOf(eta)}。再看十分之一步和两倍步长的线。图中上限是 5。`,
           ),
           formula: t(
             `Stability threshold η_max = 2 / κ ≈ 1.67   |   current η = ${n(eta, 2)} (${Math.abs(1 - 1.2 * eta) < 1 ? 'stable' : 'unstable'})`,
@@ -1323,13 +1274,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Early stopping on validation data (illustrative curve)',
-            '按验证集触发早停（示意过拟合曲线）',
-          ),
+          title: t('Save the best practice round', '保留表现最好的一轮'),
           body: t(
-            `On this illustrative train/validation trajectory, validation loss reaches its minimum at epoch ${bestEpoch} (${valCurve[bestEpoch]}). After ${patience} epoch(s) without improvement, early stopping triggers at epoch ${stopEpoch} (${valCurve[stopEpoch]}) while the test split stays locked until the end.`,
-            `在这组示意训练/验证轨迹中，验证损失在第 ${bestEpoch} 轮触底（${valCurve[bestEpoch]}）；连续 ${patience} 轮未刷新最佳成绩后，于第 ${stopEpoch} 轮触发早停并回滚到第 ${bestEpoch} 轮权重，测试集全程锁定直至最终验收。`,
+            `The check questions test what practice has taught you. In this example their lowest penalty is ${valCurve[bestEpoch]} at round ${bestEpoch}. Wait ${patience} rounds for an improvement. At round ${stopEpoch} stop and restore the best version. Keep the final exam untouched.`,
+            `用单独的验证题检查练习效果。这组示例中，第 ${bestEpoch} 轮扣分最低，为 ${valCurve[bestEpoch]}。再等 ${patience} 轮还没进步，就在第 ${stopEpoch} 轮停下，拿回最好的一版。最后的考试题继续留着。`,
           ),
           formula: t(
             `Best val epoch = ${bestEpoch},   Patience = ${patience} → Stop at epoch ${stopEpoch}`,
@@ -1354,13 +1302,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Mini-batch size m: i.i.d. gradient variance vs proxy throughput',
-            '小批量大小 m：独立抽样方差与模拟并行吞吐',
-          ),
+          title: t('How often do the weights change?', '多久改一次权重？'),
           body: t(
-            `Under i.i.d. sample draws, averaging m = ${m} gradients reduces gradient variance to 1/m = ${n(gradVarRel[batchIdx] * 100, 0)}% of single-sample SGD. The epoch timing column is a fixed vectorization proxy showing why moderate batches avoid loop overhead without cutting updates per epoch too severely.`,
-            `在独立同分布抽样假设下，取 m = ${m} 可把梯度方差降为单样本的 1/m = ${n(gradVarRel[batchIdx] * 100, 0)}%。下表耗时列为固定向量化模拟示意（非本机实测），说明适中批量既能利用矩阵并行，又不至于让每轮更新次数过少。`,
+            `Group 1,000 examples into sets of ${m}. You get ${1000 / m} updates. Averaging independent examples from the same source cuts the variance of the suggested change to 1/${m} of a single example’s. The times illustrate possible speedups on parallel hardware.`,
+            `1,000 道题每 ${m} 道一组，共能改 ${1000 / m} 次权重。从同一来源独立抽题，把建议取平均，建议的波动用方差衡量，就剩单题的 1/${m}。耗时一列是并行计算的示意值。`,
           ),
           formula: t(
             `Under i.i.d. draws: Var(∇_batch) ∝ 1/m = ${n(1 / m, 3)},   updates per 1000 samples = ${1000 / m}`,
@@ -1383,13 +1328,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'network2 upgrades & exact historical MNIST benchmarks in Ch.1/Ch.3',
-            'network2 升级与原书第 1/3 章实录 MNIST 基准',
-          ),
+          title: t('Read what each score measured', '先看每个分数怎么考出来的'),
           body: t(
-            'Combining cross-entropy, L2 regularization, 1/√n_in initialization, and train/val/test validation turns tuning into a structured workflow. All accuracy figures below cite the exact conditions reported in Chapters 1 and 3.',
-            '把交叉熵、L2 正则、1/√n_in 初始化与验证集早停整合后，超参数调节变得可循迹。下表全部历史准确率均严格对应原书第 1 章与第 3 章的实验条件。',
+            'Look at the middle column before comparing percentages. Does each row use the same number of hidden units, the same training data and the same exam? These fixed results come from the book. The live controls above only change the small practice experiments.',
+            '比较百分数前先看中间一列。每行用了多少个隐藏单元、多少练习题，最后考的是同一套题吗？表里是书中记录的成绩。上方的旋钮只改变这堂课的小实验。',
           ),
           formula: t(
             `Current knobs: η=${n(eta, 2)}, patience=${patience}, m=${m} (rel. var ${n(gradVarRel[batchIdx] * 100, 0)}%, time proxy ${n(stepCostRel[batchIdx], 2)}×)`,
@@ -1425,12 +1367,12 @@ export const ch3: Unit[] = [
       ]
     },
     challenge: [
-      'Why does splitting into train / validation / test matter if we tune η and λ repeatedly?',
-      '如果我们要反复微调学习率 η 与正则强度 λ，为什么必须划分成训练 / 验证 / 测试三个独立集合？',
+      'Can we use the same exam to pick the best round and to report a fresh score?',
+      '已经靠一套题挑出最佳轮数，还能用它当作全新的考试吗？',
     ],
     answer: [
-      'Repeatedly picking hyper-parameters on one evaluation set leaks that set into the choices and overfits it; a held-out test set drawn from the intended population gives a separate estimate of generalization.',
-      '因为只要反复根据某个集合的分数挑选超参数，就相当于变相在该集合上拟合了；用来自目标人群、全程未参与调参的测试集，才能独立估计在这类数据上的表现。',
+      'Each time you choose a setting from the result, you use information from those questions. Use practice examples to learn weights, validation examples to choose a round and untouched test examples for the final score.',
+      '每次照着分数挑设置，都已经用到了这套题的信息。拿训练题练权重，拿验证题挑轮数，最后用一直没碰过的测试题报成绩。',
     ],
   },
   {
@@ -1468,13 +1410,10 @@ export const ch3: Unit[] = [
 
       return [
         {
-          title: t(
-            'Ravine C(u, v) = 0.5u² + 8v²: momentum vs SGD & Hessian',
-            '狭谷 C(u, v) = 0.5u² + 8v²：动量对比普通 SGD 与 Hessian',
-          ),
+          title: t('Keep a little of the last step', '把上一步的速度留一点'),
           body: t(
-            `Across 25 steps at η = ${n(eta, 2)}, plain SGD ends at cost ${n(opt.sgdFinalCost, 4)} while momentum (μ = ${n(mu, 2)}) builds speed along the shallow u-axis down to ${n(opt.momFinalCost, 4)}. Exact Hessian lands at 0 in 1 step.`,
-            `在 η = ${n(eta, 2)} 下走 25 步：普通 SGD 留在代价 ${n(opt.sgdFinalCost, 4)}，而动量（μ = ${n(mu, 2)}）在平缓 u 轴持续积累速度并抵消陡峭 v 轴震荡，降至 ${n(opt.momFinalCost, 4)}；精确 Hessian 1 步直达谷底 0。`,
+            `The slope is 16 times steeper across this valley than along it at equal distances from the center. Plain updates follow today’s slope. Momentum keeps ${n(mu * 100)}% of the last move too. Compare the lines after 25 steps. Lower means closer to the bottom.`,
+            `离中心一样远时，横穿山谷的坡度是顺着谷底方向的 16 倍。普通更新只看眼前的坡度。动量还保留上一步移动量的 ${n(mu * 100)}%。看第 25 步，哪条线更低，就离谷底更近。`,
           ),
           formula: t(
             `v' = μv − η∇C,   w' = w + v'   (μ=${n(mu, 2)}: log₁₀C = ${opt.momLogCosts[5]} vs SGD ${opt.sgdLogCosts[5]})`,
@@ -1499,13 +1438,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Why momentum replaces giant Hessian matrices',
-            '为什么工程上常用动量替代二阶 Hessian',
-          ),
+          title: t('What must the machine remember?', '机器需要记住多少东西？'),
           body: t(
-            'A P-weight network has P² second derivatives in H and needs O(P³) work to invert H⁻¹∇C—infeasible for P = 10⁶ parameters. Momentum uses velocity v in only O(P) memory to capture curvature along repeated directions.',
-            '有 P 个参数的网络对应 P² 个二阶偏导，求逆 H⁻¹∇C 需 O(P³) 算力（百万参数即完全不可行）。动量只多存一份速度向量 v（O(P) 内存），就能近似吸收连续方向上的曲率。',
+            'For 100 dials, momentum stores 100 previous moves. A full table of how each slope changes with every dial needs 100 × 100 = 10,000 entries. This table is called a Hessian. On our exact quadratic bowl it lets a Newton step reach the bottom in one go.',
+            '有 100 个旋钮，动量只需记 100 个上次的移动量。要记录每个旋钮怎样影响每条斜率，就要 100 × 100 = 10,000 格。这张表叫海森矩阵。在本例的二次曲面上，用它算牛顿步可以一步到谷底。',
           ),
           formula: t(
             'Gradient / Momentum: O(P) memory   vs   Full Hessian inverse: O(P²) memory, O(P³) time',
@@ -1533,13 +1469,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'Sigmoid vs tanh vs ReLU slopes',
-            'Sigmoid、tanh 与 ReLU 的导数行为对比',
-          ),
+          title: t('Which switch still responds?', '哪个开关还能传递变化？'),
           body: t(
-            `At z = ${n(zProbe, 1)}, σ(z) = ${n(equiv.sig, 5)} matches (1+tanh(z/2))/2 = ${n(equiv.viaTanh, 5)}. Yet tanh′ reaches 1.0 near zero (symmetric outputs in [-1, 1], though still saturating for large |z|) and ReLU′ stays 1 for z > 0 (0 for z ≤ 0).`,
-            `在 z = ${n(zProbe, 1)} 处，σ(z) = ${n(equiv.sig, 5)} 严格等于 (1+tanh(z/2))/2 = ${n(equiv.viaTanh, 5)}。tanh 输出零中心且零点斜率达 1.0（|z| 过大仍会饱和），ReLU 在 z > 0 斜率恒为 1（z ≤ 0 时为 0）。`,
+            'Compare the slopes at the same input. Sigmoid and tanh flatten at both ends. ReLU passes positive values straight through and blocks negative ones. At the corner, zero, the plot uses slope 0 by convention. Move the input to see how that choice matters.',
+            '在同一输入处比较斜率。Sigmoid 和 tanh 在两端都会变平。ReLU 让正数原样通过，把负数挡住。折角 0 处没有唯一斜率，图中约定取 0。挪动输入看看差别。',
           ),
           formula: `σ(z) = (1 + tanh(z/2)) / 2 = ${n(equiv.sig, 5)}   |   ReLU′(z) = ${zProbe > 0 ? 1 : 0}`,
           figure: {
@@ -1556,13 +1489,10 @@ export const ch3: Unit[] = [
           },
         },
         {
-          title: t(
-            'On stories in neural networks: treat intuition as a hypothesis',
-            '关于神经网络的「解释故事」：把直觉当成待检验假说',
-          ),
+          title: t('Put an explanation to the test', '给直觉出一道考题'),
           body: t(
-            'As Nielsen and Yann LeCun emphasize in Chapter 3, plausible stories (e.g., "smaller weights make simpler functions", "tanh helps by zero-centering") are useful guides, not mathematical theorems—each story must face controlled tests.',
-            '原书第 3 章末专节借与 Yann LeCun 的对话提醒我们：关于泛化、激活或正则的许多“直观好故事”并不是严格定理，必须用受控实验、验证集消融与失败案例去检验。',
+            'Suppose smaller weights always helped. Would shrinking them almost to zero improve every guess? Keep the practice data fixed, change only the penalty, and check on fresh questions. Look for a case where your prediction fails.',
+            '假设权重越小越好。那把它们几乎都缩到 0，每次预测都会更准吗？固定练习题，只改惩罚强度，再用新题检验。试着找出一个和猜想相反的例子。',
           ),
           formula: t(
             'Plausible story ≠ proof; treat every story as a falsifiable empirical test',
@@ -1607,12 +1537,12 @@ export const ch3: Unit[] = [
       ]
     },
     challenge: [
-      'Why can momentum (μ = 0.9) beat plain SGD in a narrow ravine without computing a single second derivative?',
-      '动量法（如 μ = 0.9）连一个二阶偏导都不算，为什么在狭长山谷里能比普通 SGD 快得多？',
+      'A cart keeps zigzagging across a valley. How could remembering the last move help?',
+      '小车在山谷里左右摇摆，记住上一步怎么走会有什么帮助？',
     ],
     answer: [
-      'Opposite-sign gradients across the steep wall cancel in the moving velocity average v, while consistent gradients along the shallow valley reinforce.',
-      '因为在陡壁两侧来回反转的梯度在速度累积中相互抵消，而沿谷底始终同向的微弱梯度则不断叠加放大。',
+      'Left and right pushes partly cancel. Small pushes along the valley keep adding in the same direction. Momentum can help there, although keeping too much speed can make the cart overshoot. Compare two settings after 25 steps.',
+      '左右推力会部分抵消，沿着谷底的几次小推力却能同向累积。动量有时能帮上忙，保留太多速度也会冲过头。试两种设置，看第 25 步的结果。',
     ],
   },
 ]

@@ -61,12 +61,17 @@ export const ch6: Unit[] = [
         c + (k % 3),
       ])
       const products = scan(3, (i, j) => image[r + i][c + j] * kernel[i][j])
+      const pooled = pooling(map)
+      const firstPool = [map[0][0], map[0][1], map[1][0], map[1][1]]
+      const comparison = filter === 0
+        ? t('right column minus left column', '右列减左列')
+        : t('bottom row minus top row', '下行减上行')
       return [
         {
-          title: t('Place a receptive field', '放置局部感受野'),
+          title: t('How many places can a little window fit?', '一个小方框有几种放法？'),
           body: t(
-            'Only the highlighted 3 × 3 patch supplies this output. Move the window by one cell. A 6 × 6 input has four valid start positions in each direction with no padding.',
-            '一个输出只读取高亮的 3 × 3 补丁。窗口每次移动一格。在 6 × 6 图像上不补边时，两个方向各有四个合法起点。',
+            'A 1 marks ink, a 0 marks blank paper. Lay a 3 × 3 window on the 6 × 6 sheet. Its left edge can start at column 0, 1, 2 or 3. The same goes for rows. Slide it through the 4 × 4 = 16 positions.',
+            '有笔画的格子记 1，空白记 0。在 6 × 6 的纸上放一个 3 × 3 的框。左边只能从第 0、1、2、3 列开始，上边同样有 4 种选法。移动窗口试试，一共能放 4 × 4 = 16 处。',
           ),
           formula: `(r,c) = (${r},${c})  ·  6−3+1 = 4`,
           figure: {
@@ -77,10 +82,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Multiply matching entries', '滤波器逐项相乘'),
+          title: t('Which side has more ink?', '框里哪一边的墨更多？'),
           body: t(
-            'A vertical-edge filter subtracts the left column and adds the right. The horizontal filter compares the upper and lower rows. Multiply corresponding pixels and weights, then sum the nine products. The kernel stays in the displayed orientation. This operation, usually called convolution in a CNN, is cross-correlation.',
-            '竖边缘滤波器减左列、加右列；横边缘滤波器比较上行与下行。逐项相乘后加总九个乘积。这里保持核的朝向，数学上是互相关，卷积网络里习惯称作卷积。',
+            `Use this rule for the highlighted patch, ${comparison}. Multiply cells on the side you add by 1, the other side by −1, and the middle by 0. Add the nine numbers below. This unflipped filter is called convolution in these networks.`,
+            `只算高亮的九格，按「${comparison}」比较两侧墨量。要加的一边乘 1，要减的一边乘 −1，中间乘 0。把下方九个数相加就得 ${raw[r][c]}。这里滤波器不翻转，数学上叫互相关，卷积网络里习惯叫卷积。`,
           ),
           formula: `z = ${products.flat().join(' + ')} = ${raw[r][c]}`,
           figure: {
@@ -90,10 +95,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Reuse the weights everywhere', '在全图复用同一套权重'),
+          title: t('Keep the matches, drop the negative scores', '只想找这个方向的边，负分怎么办？'),
           body: t(
-            'Slide the same filter to every valid patch. Apply ReLU to each sum. The result is a feature map. A shared filter uses nine weights and one bias per input channel in this single-channel example; every position contributes to its gradient.',
-            '同一个滤波器滑到每个合法位置，对每处和做 ReLU，得到特征图。这个单通道示例中，一个滤波器只用九个权重和一个共享偏置；各处的计算都会向同一组参数回传梯度。',
+            `Use the same nine weights at all 16 spots. Wherever the other side wins, round the negative score up to zero. This rule is called ReLU. At row ${r}, column ${c}, ${raw[r][c]} becomes ${map[r][c]}. Switch the filter and check the same spot.`,
+            `16 处都用同样的九个权重。如果另一边的墨更多，得分就为负，把它改成 0。这个规则叫 ReLU。第 ${r} 行第 ${c} 列从 ${raw[r][c]} 变成 ${map[r][c]}。换个滤波器，再看同一格。`,
           ),
           formula: `a[${r},${c}] = max(0,${raw[r][c]}) = ${map[r][c]}`,
           figure: {
@@ -104,10 +109,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Pool neighboring responses', '汇聚相邻响应'),
+          title: t('Save one number for every four squares', '四个格子只留一个数，留哪个？'),
           body: t(
-            'Each nonoverlapping 2 × 2 window keeps its largest activation. This reduces spatial detail and can tolerate some small shifts. Moving across a pooling boundary can still change the output. Other pooling rules include the Euclidean norm of a patch.',
-            '每个互不重叠的 2 × 2 窗口保留最大激活值。这样会减少空间细节，对某些轻微平移更宽容；跨过池化边界仍可能改变结果。另一种汇聚方式是取窗口的欧氏范数。',
+            `The first block contains ${firstPool.join(', ')}. Keep its largest value, ${pooled[0][0]}. Do this for each group of four and the 16 scores become 4. This is max pooling. A small shift within a block can leave its winner unchanged, but crossing into another block can matter.`,
+            `左上角四格是 ${firstPool.join('、')}，只保留最大的 ${pooled[0][0]}。每四格做一次，16 个分数变成 4 个，这叫最大池化。笔画在同一块内平移一点，最大值可能不变，跨到隔壁块就可能改答案。`,
           ),
           formula: t(
             '6×6 → valid 3×3 → 4×4 → max pool → 2×2',
@@ -116,19 +121,19 @@ export const ch6: Unit[] = [
           figure: {
             kind: 'grid',
             label: t('Pooled map', '池化后的图'),
-            values: pooling(map),
+            values: pooled,
             active: [[Math.floor(r / 2), Math.floor(c / 2)]],
           },
         },
       ]
     },
     challenge: [
-      'Does advancing the window create another set of nine weights?',
-      '窗口前进一步，会多出一套九个权重吗？',
+      'If the window slides one square, do we need nine new weights?',
+      '窗口挪一格，需要再准备九个权重吗？',
     ],
     answer: [
-      'It creates another output value and reuses the same weights. New feature maps come from distinct filters.',
-      '新增的是输出值，同一组权重被复用；另一个不同的滤波器才会产生另一张特征图。',
+      'Keep the same nine weights. Each position gives another number on the map. A second filter could look for a different edge and give a second map.',
+      '还是用原来那九个权重。每挪一格，图上就多一个结果。另换一张滤波器去找别的边，才会再得到一张图。',
     ],
   },
   {
@@ -171,12 +176,13 @@ export const ch6: Unit[] = [
     frames: ([shape, rate, h], t) => {
       const { before, after, kernelGrad, errors } = convUpdate(shape, rate),
         labels = [t('Vertical', '竖'), t('Horizontal', '横')]
+      const corner = kernelGrad[h][0][0]
       return [
         {
-          title: t('Stack maps into a feature row', '把多张图拼成特征行'),
+          title: t('Turn one stroke into eight clues', '一笔画怎么变成八条线索？'),
           body: t(
-            'Two shared filters make two 4 × 4 maps. ReLU followed by max pooling leaves four numbers in each map. Flatten them in row order for the fully connected classifier. The book’s layer-based implementation uses the same shape handoffs in batches.',
-            '两个共享滤波器生成两张 4 × 4 图，经 ReLU 与最大池化，每张剩四个数。按行展开后交给全连接分类器。原书的分层代码在批量维度上做同样的形状交接。',
+            'Use one filter for each edge direction. Both start at 0.35 times the previous weights and add 0.05 before ReLU. Each gives 16 scores. Keep the largest of each four. Read A then B in row order, giving 4 + 4 = 8 clues.',
+            '横竖两个方向各用一张滤波器。起始权重取上节的 0.35 倍，先加 0.05 再过 ReLU。每张得 16 个分数，每四格取最大值。先 A 后 B，逐行读出 4 + 4 = 8 条线索。',
           ),
           formula: '1×6×6 → 2×4×4 → 2×2×2 → 8',
           figure: {
@@ -187,10 +193,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Score the two labels', '给两个标签打分'),
+          title: t('How much probability went to the right answer?', '给正确答案分到了多少概率？'),
           body: t(
-            'The readout gives two logits. Softmax converts them into probabilities. The negative log probability of the observed class is the loss. Its gradient with respect to each logit is probability minus the one-hot label.',
-            '分类层输出两个原始分数。softmax 把它们转成概率，真实类别概率的负对数就是损失。损失对每个分数的梯度等于预测概率减去独热标签。',
+            `The two scores are ${before.logits.map(v => n(v)).join(' and ')}. Softmax raises e to each score and divides by the sum. The correct label gets ${n(before.probs[shape])}. Its loss is −ln(${n(before.probs[shape])}). To find each score’s correction signal, subtract 1 for the right choice and 0 for the other.`,
+            `两项得分是 ${before.logits.map(v => n(v)).join(' 和 ')}。用两项得分分别作 e 的指数，再把两个结果各自除以它们的和，这叫 softmax。正确答案分到 ${n(before.probs[shape])}，损失就是 −ln(${n(before.probs[shape])})。正确项的概率减 1，另一项减 0，就得到各自的纠错信号。`,
           ),
           formula: `p−y = [${errors.map((v) => n(v)).join(', ')}]  ·  C = ${n(before.loss)}`,
           figure: {
@@ -201,13 +207,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t(
-            'Accumulate the filter gradient',
-            '把各位置的贡献加到同一滤波器',
-          ),
+          title: t('Who should get the correction?', '一张滤波器用了 16 次，听谁的？'),
           body: t(
-            'Send the readout gradient to each pooled feature. In a pool only the winning cell receives it (first winner for ties here). A closed ReLU blocks it. Multiply the remaining signal by the original input patch and sum across windows for each shared weight.',
-            '分类梯度先传给池化特征，每个池里只有胜出的格子接收它（并列时这里取第一个）。关闭的 ReLU 会挡住信号。将余下信号乘原输入补丁，同一权重在各窗口的贡献相加。',
+            `Send the correction to the winner in each block. Take the first tied winner and stop at any ReLU that was off. Multiply each surviving signal by its original pixel, then add across windows. The top-left filter weight gets a total gradient of ${n(corner, 4)}.`,
+            `每组只把信号传给取最大值时的赢家，并列取第一个。碰到没打开的 ReLU 就停。剩下的信号分别乘上当时读到的像素，再把所有窗口的结果相加。所选滤波器左上角权重的梯度合计是 ${n(corner, 4)}。`,
           ),
           formula: `∂C/∂K[u,v] = Σᵣ꜀ δ[r,c] x[r+u,c+v]  ·  η = ${rate}`,
           figure: {
@@ -220,10 +223,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Repeat the same forward pass', '用更新后的参数再算一次'),
+          title: t('Try the same stroke again', '调过一次，再认这笔画'),
           body: t(
-            'Subtract the scaled gradients from both filters, readout weights and biases. Recompute all activations on this same example. A lower loss here is evidence about one training case. A validation set is needed to select architectures.',
-            '从滤波器、读出层权重与偏置中减去对应梯度乘步长，再对同一输入重新前向计算。这里的下降只说明当前训练样本发生了什么；选网络结构还要看验证集。',
+            `That corner started at −0.35. Subtract ${n(rate)} × (${n(corner, 4)}) to get about ${n(-0.35 - rate * corner, 4)}. Update all other weights and offsets by the same rule. Try step size 0, then 0.2. Even a lower loss here leaves new handwriting untested.`,
+            `左上角权重从 −0.35 开始，减去 ${n(rate)} × (${n(corner, 4)})，得到约 ${n(-0.35 - rate * corner, 4)}。其他权重和偏置也照这个规则改。步长先试 0，再试 0.2。即使这道题的损失下降，还得拿没练过的笔迹来考。`,
           ),
           formula: `C: ${n(before.loss)} → ${n(after.loss)}`,
           figure: {
@@ -244,12 +247,12 @@ export const ch6: Unit[] = [
       ]
     },
     challenge: [
-      'Set η to zero. Which calculations can still be nonzero?',
-      '把 η 设为零，哪些计算仍然可以非零？',
+      'At step size 0, does a nonzero correction change the next guess?',
+      '步长调成 0，即使有纠错信号，下次猜测还会变吗？',
     ],
     answer: [
-      'The logits, loss and gradients are still computed and can be nonzero. Zero step size makes the parameters and second prediction identical to the first.',
-      '分数、损失和梯度仍会计算，也可以非零。步长为零时参数不动，第二次预测与第一次完全一致。',
+      'The guess, loss and slope can all be nonzero. But a slope of 3 would change a weight by 0 × 3 = 0. With every parameter unchanged, the same input gets the same answer.',
+      '猜测、损失和斜率都可能不为 0。可即使斜率是 3，步长乘斜率也只有 0 × 3 = 0。所有参数都没变，同一输入得到的答案就一样。',
     ],
   },
   {
@@ -282,10 +285,10 @@ export const ch6: Unit[] = [
         rank = order.indexOf(label) + 1
       return [
         {
-          title: t('Average predictions', '平均模型预测'),
+          title: t('Two judges disagree about the picture', '两位评委意见不同，怎么合票？'),
           body: t(
-            'Two classifiers produce different normalized probabilities for the same example. An ensemble averages their evidence. Disagreement can help, but correlated mistakes survive averaging. Vary model B’s share.',
-            '两个分类器给同一样本不同的概率。集成把它们的判断加权平均。模型间有分歧时可能互补，相关的错误也可能保留下来。调整模型 B 的占比。',
+            `For class C0, judge A gives 0.35 and B gives 0.08. Give B a ${n(mix * 100)}% share. The combined vote is ${n(1 - mix)} × 0.35 + ${n(mix)} × 0.08 = ${n(p[0])}. Use the same split for the other five choices. Can you make C2 win?`,
+            `对 C0，评委 A 给 0.35，B 给 0.08。让 B 占 ${n(mix * 100)}%，合起来就是 ${n(1 - mix)} × 0.35 + ${n(mix)} × 0.08 = ${n(p[0])}。其余五项也照这个比例算。能让 C2 排第一吗？`,
           ),
           formula: `p = ${n(1 - mix)}pₐ + ${n(mix)}pᵦ`,
           figure: {
@@ -296,10 +299,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Count the permitted guesses', '明确允许猜几次'),
+          title: t('Do you get one guess or five?', '只能猜一次，还是能猜五次？'),
           body: t(
-            'Top-1 checks the first label only. Top-5 checks whether the correct label is anywhere in the first five. The same prediction can pass one rule and fail the other. Equal scores are ordered by class ID here.',
-            'Top-1 只看第一名，Top-5 检查真实标签是否出现在前五名。同一次预测可以通过其中一项、未通过另一项。这里同分按类别编号排列。',
+            `Sort the six choices from high to low, breaking ties by smaller class number. The right answer C${label} is in place ${rank}. Top-1 gives a point only for first place. Top-5 gives a point for any of the first five. Try a label in second place.`,
+            `把六项按分数从高到低排好，同分时编号小的在前。正确答案 C${label} 排第 ${rank}。只许猜一次，只有排第一才得分，叫 top-1。允许猜五次，排进前五都得分，叫 top-5。试着把第二名设成正确答案。`,
           ),
           formula: `rank(C${label}) = ${rank}  ·  top-1 = ${Number(rank === 1)}  ·  top-5 = ${Number(rank <= 5)}`,
           figure: {
@@ -310,10 +313,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Compare like with like', '对齐历史实验的口径'),
+          title: t('Can we compare scores from different contests?', '两场比赛的分数能直接比吗？'),
           body: t(
-            'The book contrasts large-scale unsupervised feature learning by Le and colleagues, the supervised 2012 ImageNet competition system, and the deeper 2014 GoogLeNet. Compare data, label space and top-k protocol before comparing numbers. Street-number transcription adds an entire sequence to predict.',
-            '书中对照 Le 等人的大规模无监督特征学习、2012 年监督式 ImageNet 竞赛系统和更深的 2014 年 GoogLeNet。先核对数据、类别空间、top-k 口径，再比较成绩。街景门牌识别还要输出整串数字。',
+            'Reading every digit of a street number is harder to score than naming a single object. Before comparing the studies in the book, ask what pictures they used, how many labels were possible and how many guesses counted. One study even learns from pictures without labels.',
+            '猜一张图里是什么，和读对门牌上的整串数字，评分规则就不同。比较书里的研究前，先核对用什么图、有多少种答案、允许猜几次。表中还有一项研究连训练图的标签都没用。',
           ),
           formula: '2012 → 2014',
           figure: {
@@ -342,10 +345,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Isolate one change', '把一项改动单独拿出来'),
+          title: t('Which change actually helped?', '多猜对了一张，功劳算谁的？'),
           body: t(
-            'The book compares tanh and ReLU, more filters or dense layers, label-preserving image shifts, dropout in dense layers, and ensembles. Change one ingredient on training and validation data, then evaluate the selected system on held-out test data. A successful sequence of trials hides the discarded runs.',
-            '原书比较 tanh 与 ReLU、更多卷积或全连接层、保持标签的图像位移、全连接层的 dropout 和模型集成。每次只改一项，用训练集和验证集选方案，最后用留出的测试集评估。只展示成功路径会掩盖失败的尝试。',
+            'Imagine adding shifted copies of the pictures and a new layer together. A better score could come from either. Try each change separately, choose on validation examples and use fresh test pictures for the final check. Keep the failed attempts in the record too.',
+            '假如同时加入平移过的图片，再加一层网络，多猜对一张可能是哪一项的功劳？把两项分开试，先用验证图片挑方案，最后拿留出的测试图片检查。没奏效的尝试也记下来。',
           ),
           formula: t(
             'Train → select on validation → test once',
@@ -376,12 +379,12 @@ export const ch6: Unit[] = [
       ]
     },
     challenge: [
-      'With the default true class, can model B move it into first place?',
-      '真实类别取默认值，增大模型 B 的占比能让它升到第一名吗？',
+      'For the right answer C2, can changing the mix improve top-1 without improving top-5?',
+      '正确答案是 C2，能让第一名猜对，又让前五名的成绩不变吗？',
     ],
     answer: [
-      'Yes. At share zero C2 ranks third; at share one C2 ranks first. Its top-5 result stays correct at both ends.',
-      '可以。占比为零时 C2 排第三，占比为一时 C2 升至第一。两端的 Top-5 都命中。',
+      'With A alone C2 has 0.20 and ranks third. With B alone it has 0.42 and ranks first. It is in the top five both times, so only the one-guess score changes.',
+      '只听 A，C2 得 0.20，排第三。只听 B，C2 得 0.42，排第一。两次都进了前五，所以只有「猜一次」的成绩变了。',
     ],
   },
   {
@@ -420,10 +423,10 @@ export const ch6: Unit[] = [
       }
       return [
         {
-          title: t('Reuse a cell across time', '沿时间反复使用同一单元'),
+          title: t('How long does a note last?', '不再写新消息，旧消息能留多久？'),
           body: t(
-            'A feedforward classifier maps one input to one answer. A recurrent cell also receives the previous state. Start after an input has set h₀ to 0.8, then feed zeros. The same weight is reused at every step.',
-            '前馈分类器从一次输入得到一次输出。循环单元还接收上一步的状态。先让输入把 h₀ 设成 0.8，再连续喂零，每一步复用同一权重。',
+            `Write 0.8 once. On each silent step multiply the previous number by ${n(w)}, then use tanh to keep it between −1 and 1. The first step gives tanh(${n(0.8 * w)}) ≈ ${n(h[1])}. Reusing the same rule over time makes this a recurrent network.`,
+            `先记下 0.8，之后不再输入新消息。每步都把上次的数乘 ${n(w)}，再用 tanh 把它压到 −1 和 1 之间。第一步是 tanh(${n(0.8 * w)}) ≈ ${n(h[1])}。反复把上次的结果送回同一套规则，就成了循环网络。`,
           ),
           formula: `hₜ = tanh(${n(w)}hₜ₋₁)`,
           figure: {
@@ -435,10 +438,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Trace influence through time', '追踪时间方向的影响'),
+          title: t('Would a tiny change still matter?', '第一笔写偏一点，最后还能看出来吗？'),
           body: t(
-            'Unrolling the recurrence gives a chain with shared weights. Backpropagation through time multiplies the local slopes on that chain. The parameter gradient adds contributions from all uses of the same weight.',
-            '沿时间展开就得到一条共享参数的链。时间反向传播会连乘链上的局部斜率，同一参数在各时间步的梯度贡献要相加。',
+            `If the first note changes by a tiny amount, the next changes by about ${n(w * (1 - h[1] ** 2))} times as much. That factor is the weight times the slope of tanh. Multiply the bars to trace the original change. For the reused weight itself, add contributions from all its uses.`,
+            `最初的数动一点，下一步约动这个幅度的 ${n(w * (1 - h[1] ** 2))} 倍。这个倍数来自权重乘上 tanh 的斜率。把图中各步的倍数连乘，就能追踪最初那点改动。若改的是共用权重，还得加上每次使用它的贡献。`,
           ),
           formula: `∂hₜ/∂h₀ = ∏ w(1−hᵢ²) ≈ ${n(
             h.slice(1).reduce((p, v) => p * w * (1 - v * v), 1),
@@ -452,10 +455,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Open a memory path', '打开一条记忆通道'),
+          title: t('Choose a fraction to keep', '如果每次都能决定留下几成呢？'),
           body: t(
-            'An LSTM adds a memory cell. The forget gate scales the old memory; the input gate controls the candidate update and the output gate controls what is exposed. Here new writing is closed to isolate retention. The controls set the gate value directly.',
-            'LSTM 增加记忆单元。遗忘门缩放旧记忆，输入门控制写入候选量，输出门控制外露的信息。这里关闭新写入，只观察保留；滑块直接设定门值。',
+            `Give the number a separate memory cell, as in an LSTM. Shut off new writing. The forget gate keeps ${n(f * 100)}% each step, so the first copy holds 0.8 × ${n(f)} = ${n(c[1])}. Compare f = 1 and f = 0. A separate output gate controls what others can read.`,
+            `像 LSTM 那样给旧消息单独留一个记忆格。关掉新写入，让遗忘门每步保留 ${n(f * 100)}%，第一步就剩 0.8 × ${n(f)} = ${n(c[1])}。对比 f = 1 和 f = 0。真正让外面读到多少，另有输出门控制。`,
           ),
           formula: `cₜ = f cₜ₋₁ + i ĝ,  i=0  →  c${steps} = 0.8 × ${n(f)}^${steps} ≈ ${n(c.at(-1)!)}`,
           figure: {
@@ -470,10 +473,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Match the architecture to the task', '按任务选择结构'),
+          title: t('What should we remember for?', '留住这些信息，是为了答什么题？'),
           body: t(
-            'A decoder writing a translation can emit a sequence one token at a time. A music model can condition the next note on earlier notes. A reinforcement learner instead receives rewards from actions and estimates their longer-term value. These training signals answer different questions.',
-            '翻译解码器可以逐个生成词元，音乐模型可以依据前面的音符预测下一音。强化学习系统从行动得到奖励并估计长期价值。三种训练信号回答的问题不同。',
+            'After a few notes you can guess the next note and compare it to the score. Translation can check the next token against a reference. In a game, a move may only pay off many turns later. The reward over time tells the player which decisions helped.',
+            '听完几个音，可以猜下一音，再对照乐谱。翻译时可以把下一个词元和参考译文对照。下棋时，一步棋的好处可能很多回合后才显现，这时就得看长期奖励。',
           ),
           formula: t(
             'state → prediction or action → next state',
@@ -498,12 +501,12 @@ export const ch6: Unit[] = [
       ]
     },
     challenge: [
-      'If new writing is closed, what value of f preserves the initial memory exactly in this model?',
-      '关闭新写入时，本模型中 f 取什么值能完全保留旧记忆？',
+      'Without any new writing, what keeps the original 0.8 for every step?',
+      '不再写新消息，怎样让每一步都记着最初的 0.8？',
     ],
     answer: [
-      'Set f = 1. Repeated multiplication by one preserves c₀. The visible hidden state of a full LSTM also uses an output gate and tanh.',
-      '设 f=1。反复乘以一会保留 c₀。完整 LSTM 对外输出的隐藏状态还要经过 tanh 与输出门。',
+      'Set f = 1. Even after six copies, 0.8 × 1⁶ = 0.8. This tracks the memory cell. What a full LSTM shows outside also depends on tanh and its output gate.',
+      '设 f = 1。复制六次后，0.8 × 1⁶ 仍是 0.8。这里看的是记忆格里的数，完整 LSTM 对外显示的结果还要经过 tanh 和输出门。',
     ],
   },
   {
@@ -542,10 +545,10 @@ export const ch6: Unit[] = [
         next = (1 - hidden) * 0.5 + hidden * sigmoid(w)
       return [
         {
-          title: t('Give whole states an energy', '为整个状态赋能量'),
+          title: t('List the four ways two lights can look', '两盏灯有几种亮法？'),
           body: t(
-            'A restricted Boltzmann machine connects visible units to hidden units. In this two-bit example each joint configuration has an energy. Enumerating the four states lets us compute the normalization exactly.',
-            '受限玻尔兹曼机把可见单元连到隐藏单元。这个两位模型的每种联合状态都有一个能量。这里只有四种状态，可以直接枚举归一化常数。',
+            `One light is visible and one is hidden. Each can be on or off. Give three arrangements a weight of 1 and the both-on arrangement a weight of e raised to ${n(w)}, about ${n(scores[3])}. Divide each by the total ${n(Z)} for its probability. This is a tiny restricted Boltzmann machine.`,
+            `一盏灯看得见，一盏藏着，每盏都能亮或灭。给其中三种情况各记 1 份，两盏都亮时记 e 的 ${n(w)} 次方，约 ${n(scores[3])} 份。各自除以总份数 ${n(Z)} 就是概率。这是一个极小的受限玻尔兹曼机。`,
           ),
           formula: `E(v,h) = −wvh   ·   Z = Σ exp(−E) ≈ ${n(Z)}`,
           figure: {
@@ -555,10 +558,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Infer the hidden bit', '推断隐藏位'),
+          title: t('Is the hidden light on?', '看到一盏灯，能猜出另一盏吗？'),
           body: t(
-            'Hold the visible bit fixed and compare the two compatible states. Dividing their masses by their sum gives a Bernoulli probability for h. This is a conditional update in a generative model.',
-            '固定可见位，只比较与它相容的两个状态。用质量除以总质量就得到 h 的伯努利概率，这是生成模型的一次条件更新。',
+            `Keep only the two rows with visible light v = ${v}. The hidden light being off has weight 1. Being on has weight ${n(Math.exp(w * v))}. Its share is ${n(Math.exp(w * v))} ÷ (1 + ${n(Math.exp(w * v))}) ≈ ${n(hidden)}. Set v to 0 and see why the odds become even.`,
+            `只保留能看见的灯 v = ${v} 的两行。隐藏灯灭占 1 份，亮占约 ${n(Math.exp(w * v))} 份。亮的概率是 ${n(Math.exp(w * v))} ÷ (1 + ${n(Math.exp(w * v))}) ≈ ${n(hidden)}。把 v 调到 0，看看为什么亮和灭各占一半。`,
           ),
           formula: `P(h=1 | v=${v}) = σ(wv) ≈ ${n(hidden)}`,
           figure: {
@@ -569,10 +572,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t('Ask which input comes back', '计算下一次会生成怎样的输入'),
+          title: t('Now generate the visible light again', '反过来，再决定一次看得见的灯亮不亮'),
           body: t(
-            'Given h, compute the visible distribution again. Average over both possible h values to see a full Gibbs transition without random sampling. A deep belief net can stack learned representations with layerwise pretraining.',
-            '给定 h 再算可见分布。对 h 的两种可能加权平均，就能看见一整步 Gibbs 转移，无须随机抽样。深度信念网络可以通过逐层预训练堆叠学到的表示。',
+            `If the hidden light is off, the visible light comes on half the time. If it is on, the chance is ${n(sigmoid(w))}. Weight these two chances by how likely each hidden state was. The result ${n(next)} is the probability after one Gibbs step.`,
+            `隐藏灯灭时，看得见的灯有一半机会亮。隐藏灯亮时，机会约为 ${n(sigmoid(w))}。把两种机会分别乘上隐藏灯灭、亮的概率，再相加，就得到 ${n(next)}。这算出了一步吉布斯采样后的概率。`,
           ),
           formula: `P(v′=1 | v) = (1−pₕ) × 0.5 + pₕσ(w) ≈ ${n(next)}`,
           figure: {
@@ -583,13 +586,10 @@ export const ch6: Unit[] = [
           },
         },
         {
-          title: t(
-            'Separate a prediction from a forecast',
-            '区分模型预测与技术展望',
-          ),
+          title: t('Did the model actually help someone?', '模型能生成东西，就一定帮得上忙吗？'),
           body: t(
-            'In its 2015 outlook the book explores interfaces that infer user intent and a possible cycle of better products, more data and better models. A label, a generated sample and a measure of user benefit answer three different questions. Data collected by an interface also reflect whom it reached.',
-            '原书在 2015 年展望了推断用户意图的界面，以及产品改善、数据增加、模型改进之间可能的循环。标签、生成样本、用户受益指标回答三个不同的问题。界面收集到的数据还受它能触达哪些人影响。',
+            'Guessing whether a light is on and making a new light pattern are different tests. A helpful interface needs another check. Did people finish their task? The book asks how the people who use a system shape the data available for its next version.',
+            '猜灯亮没亮、生成一组新灯光，各有各的检验办法。要判断界面是否有用，还得看人有没有办成事。下一版能学到什么，也受到哪些人来用、哪些人愿意反馈的影响。',
           ),
           formula: t(
             'input → model → interaction → observed data',
@@ -620,12 +620,12 @@ export const ch6: Unit[] = [
       ]
     },
     challenge: [
-      'At w = 0, can the input bit tell you anything about the hidden bit?',
-      'w=0 时，可见位还会透露隐藏位的信息吗？',
+      'If w = 0, can seeing one light tell you whether the other is on?',
+      '把 w 调到 0，看见一盏灯亮，能帮你猜另一盏的状态吗？',
     ],
     answer: [
-      'All four joint states have equal mass. Each conditional is one half, so the two bits are independent.',
-      '四个联合状态等概率。各条件概率都是二分之一，因此两位独立。',
+      'All four arrangements now have weight 1 because e⁰ = 1. Whichever visible light state you choose, the hidden light is on in one of its two equally likely rows. Its chance stays at one half.',
+      '因为 e⁰ = 1，四种亮法现在各占 1 份。无论能看见的灯亮还是灭，剩下两种情况中都是一种亮、一种灭，机会各一半。',
     ],
   },
 ]

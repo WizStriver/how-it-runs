@@ -67,6 +67,10 @@ try {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(scene.titles[languageIndex])
       await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
       await scene.prepare?.(page)
+      if (scene.route === 'vector-search') {
+        await page.locator('.guess-choices button').first().click()
+        await expect(page.locator('.guess-reason')).toBeVisible()
+      }
       if (scene.step) {
         const progress = page.getByRole('slider', { name: locale === 'en' ? 'Playback position' : '动画进度' })
         await progress.fill(String(scene.step))
@@ -79,6 +83,11 @@ try {
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
         window.scrollTo(0, 0)
       })
+      if (scene.step) {
+        // Fit the whole experiment, including the translated opening and the playback bar.
+        const bottom = await page.locator('.playback').evaluate(bar => bar.getBoundingClientRect().bottom)
+        await page.setViewportSize({ width: 1440, height: Math.ceil(bottom) + 14 })
+      }
       await page.mouse.move(0, 0)
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       const { data } = await cdp.send('Page.captureScreenshot', { format: 'webp', quality: 90 })

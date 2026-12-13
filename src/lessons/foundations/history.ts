@@ -475,15 +475,16 @@ export const historyLessons: Record<string, Experiment> = {
         value: `[${n(st[0], 3)}, ${n(st[1], 3)}]`,
       }))
 
-      const approxFromLinear = curTrace.analyticGradX1 * deltaX1
+      const previous = curTrace.states[T - 1]
+      const finalWord = RECURRENT_VOCAB[tokens[T - 1]]
       const pathLabels = tokens.map((w, idx) => `${idx + 1}:${w}`)
 
       return [
         {
           title: t('Why counting words loses who bit whom', '为什么只数词数会弄混“谁咬了谁”？'),
           body: t(
-            'Adding coordinates regardless of order gives the exact same bag sum [0, 1] for "dog bites cat" and "cat bites dog". Reading sequentially changes the final hidden state (short-term memory h_T carried step by step).',
-            '如果忽略词序把词向量直接相加，“狗咬猫”和“猫咬狗”会得出完全相同的总和 [0, 1]。逐词按顺序读取时，每一步携带的短期记忆（隐藏状态 h_T）才能区分这两种含义。',
+            `Who got bitten? We assigned dog [−1, 0], bites [0, 1] and cat [1, 0]. Adding the three pairs gives [0, 1] in either order. Compare the last column instead. It shows what a reader remembers after taking one word at a time.`,
+            `谁被咬了？我们先给 dog 写 [−1, 0]、bites 写 [0, 1]、cat 写 [1, 0]。无论怎样交换猫和狗，把三组数相加都是 [0, 1]。再看最后一列，逐词读完留下的记忆还能分清这两句吗？`,
           ),
           formula: t(
             `Bag sum: [0, 1] = [0, 1]   |   Final h_T[0]: ${n(forwardPair.states[3][0], 3)} vs ${n(reversedPair.states[3][0], 3)}`,
@@ -508,8 +509,8 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('How a hidden state carries context step by step', '隐藏状态怎样把上一个词的信息带到下一步？'),
           body: t(
-            `At each step t, the reader blends the incoming word xₜ with yesterday's note hₜ₋₁: hₜ = tanh(xₜ + W_h hₜ₋₁). Here tanh is an S-shaped curve through 0 that squashes any real number smoothly into (−1, 1) so memory stays bounded. With carry weight w_h = ${n(carry, 1)}, early cues either survive into h_${T} or fade away.`,
-            `每读一个词，读者都把当前词向量 xₜ 与上一步留下的笔记 hₜ₋₁ 混合成新笔记 hₜ = tanh(xₜ + W_h hₜ₋₁)。这里的 tanh 是一条过零点的 S 形曲线，能把任意实数平滑压缩进 (−1, 1) 区间以防记忆无限膨胀。记忆延续权重 w_h = ${n(carry, 1)} 决定了早期线索能否留到第 ${T} 步。`,
+            `Start with a blank note [0, 0]. Read “${tokens[0]}” and take its first number ${RECURRENT_VOCAB[tokens[0]][0]}. The S-shaped curve tanh squeezes it into (−1, 1), giving ${n(curTrace.states[1][0])}. Pick the next word to see it share the note with the previous word.`,
+            `先拿一张空白笔记 [0, 0]。读到 ${tokens[0]}，取它的第一个数 ${RECURRENT_VOCAB[tokens[0]][0]}。S 形曲线 tanh 会把数压进 (−1, 1) 之间，得到 ${n(curTrace.states[1][0])}。再点下一个词，看看笔记怎样把新旧信息合起来。`,
           ),
           formula: `hₜ = tanh(xₜ + W_h hₜ₋₁)   →   h_${T} = [${n(curTrace.states[T][0], 3)}, ${n(curTrace.states[T][1], 3)}]`,
           trail: stateTrail,
@@ -532,15 +533,12 @@ export const historyLessons: Record<string, Experiment> = {
           },
         },
         {
-          title: t('One weight box reused across every time step', '为什么换了位置不用新学一套权重？'),
+          title: t('Use one recipe at every word', '读每个词都用同一张配方'),
           body: t(
-            `Just as a network reuses one trained parameter across examples, Elman's 1990 recurrent reader reuses the exact same W_h = [[${n(carry, 1)}, 0.15], [0, ${n(carry, 1)}]] at step 1, step 2, and step ${T}—unlike stacked layers that each own separate weights.`,
-            `正如前篇里同一组权重可以跨样本复用，Elman（1990）的简单循环网络也把同一块权重矩阵 W_h（时间维共享权重）在第 1 步、第 2 步和第 ${T} 步反复使用，而不是像多层堆叠那样每一步都新学一套权重。`,
+            `Use the same recipe for every new word. Keep ${n(carry,1)} times the first number on the old note, add 0.15 times the second, then add the new word’s first number. Squeeze the sum with tanh. The same multipliers are reused at all ${T} steps. That reuse is the recurrent part.`,
+            `每读一个词都用同一张配方。把旧笔记的第一个数乘 ${n(carry,1)}，加上第二个数的 0.15 倍，再加新词的第一个数。用 tanh 把总和压一下。读完 ${T} 个词，这张配方用了 ${T} 次，这就是这里的循环。`,
           ),
-          formula: t(
-            `Same W_h reused ×${T}: step t-1 [${n(curTrace.states[T - 1][0], 2)}, ${n(curTrace.states[T - 1][1], 2)}] → step ${T}`,
-            `同一组 W_h 复用 ${T} 次：从 [${n(curTrace.states[T - 1][0], 2)}, ${n(curTrace.states[T - 1][1], 2)}] 更新到第 ${T} 步`,
-          ),
+          formula: `h_${T}[0] ≈ tanh(${finalWord[0]} + ${n(carry,1)} × (${n(previous[0])}) + 0.15 × (${n(previous[1])})) ≈ ${n(curTrace.states[T][0])}`,
           trail: stateTrail,
           figure: {
             kind: 'network',
@@ -565,9 +563,16 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('Tracing influence backward across steps', '为什么句首的微调有时传不到句尾？'),
           body: t(
-            `Nudging word 1 ("${tokens[0]}") by Δx₁ = ${n(deltaX1, 2)} shifts h_${T}[0] by ${n(curTrace.perturbedDeltaH0, 4)} (linear chain forecast: ${n(approxFromLinear, 4)}). Each hop backward multiplies by w_h·(1 − h²): small w_h forgets word 1 fast; large w_h can amplify it.`,
-            `把句首词 “${tokens[0]}” 轻轻拨动 Δx₁ = ${n(deltaX1, 2)}，句尾 h_${T}[0] 实际移动 ${n(curTrace.perturbedDeltaH0, 4)}（沿依赖链线性估算 ${n(approxFromLinear, 4)}）。每跨回一步都要乘 w_h·(1−h²)，w_h 过小就会迅速丢失长距离依赖。`,
+            `Change only the first number of “${tokens[0]}” by ${n(deltaX1, 2)}. At the very end the first number moves by ${n(curTrace.perturbedDeltaH0,4)}. The bars estimate how strongly each word still affects that last number. Set the carry to 0 and watch the first bar vanish.`,
+            `只给首词 ${tokens[0]} 的第一个数加 ${n(deltaX1,2)}。读到句尾，第一个数改变了 ${n(curTrace.perturbedDeltaH0,4)}。柱子越高，说明轻推那个位置对句尾影响越大。把延续权重调到 0，看看第一根柱子会怎样。`,
           ),
+          detail: {
+            title: t('What do the bars measure?', '每根柱子量的是什么？'),
+            body: t(
+              `A bar gives the local slope for the final memory when that word changes slightly. Each hop multiplies by the carry weight and the squeeze slope (1 − h²). For the first word we estimate a change of ${n(curTrace.analyticGradX1,4)} × ${n(deltaX1,2)} ≈ ${n(curTrace.analyticGradX1 * deltaX1,4)}. A larger push can bend away from this estimate.`,
+              `每根柱子是轻推该词时，最终记忆跟着变化的局部斜率。每走一步都要乘上延续权重和压缩曲线的斜率 (1 − h²)。首词的影响估计是 ${n(curTrace.analyticGradX1,4)} × ${n(deltaX1,2)} ≈ ${n(curTrace.analyticGradX1 * deltaX1,4)}。拨动越大，实测值越可能偏离这个估计。`,
+            ),
+          },
           formula: t(
             `∂h_${T}[0]/∂x₁ = ${n(curTrace.analyticGradX1, 4)}   |   exact Δh_${T}[0] = ${n(curTrace.perturbedDeltaH0, 4)}`,
             `沿链敏感度 ∂h_${T}[0]/∂x₁ = ${n(curTrace.analyticGradX1, 4)}   |   实测变化 Δh_${T}[0] = ${n(curTrace.perturbedDeltaH0, 4)}`,
@@ -625,9 +630,16 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('Encode the source into one fixed-size note c', '把整句原话压成一份固定长度的笔记 c'),
           body: t(
-            `Sutskever et al. encode the source into a fixed-size state. Here the encoder reads all ${tr.source.length} words in “${tr.source.join(' ')}” and hands off c = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}]. The word-copying demonstration follows the first ${tr.steps.length} decoder positions so you can compare reference and generated prefixes.`,
-            `Sutskever 等人的编码器把整句压成一份定长状态。本例读完 “${tr.source.join(' ')}” 的全部 ${tr.source.length} 个词，交接 c = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}]。复制词语的小实验展示前 ${tr.steps.length} 个解码位置，方便对照参考前缀和自主生成的前缀。`,
+            `Ask one reader to read “${tr.source.join(" ")}” and pass only the final note to a writer. After ${T} words, it still has just two numbers. To make missing words easy to spot, the writer tries to copy the first three outputs, including an end mark if the sentence is short.`,
+            `让一个人读完「${tr.source.join(" ")}」，只把最后一张笔记递给写的人。读了 ${T} 个词，笔记上仍只有两个数。为了看清哪里会漏词，先做一道抄写题。只观察前三次输出，短句写完就写结束标记。`,
           ),
+          detail: {
+            title: t('How did the first word enter the note?', '第一个词怎样写进笔记？'),
+            body: t(
+              `The starting note is [0, 0]. We assigned [${SEQ2SEQ_SOURCE_VECS[tr.source[0]].join(', ')}] to ${tr.source[0]}. Add ${n(carry, 2)} times the old note and squeeze each sum with tanh. The first note is ${encTrail[1].value}. Repeat with the next word.`,
+              `起初笔记是 [0, 0]。作者给 ${tr.source[0]} 填入 [${SEQ2SEQ_SOURCE_VECS[tr.source[0]].join(', ')}]。每个数都加上旧笔记对应项的 ${n(carry, 2)} 倍，再用 tanh 压缩，就写出了第一张笔记 ${encTrail[1].value}。下一个词也照做。`,
+            ),
+          },
           formula: t(
             `c = h_${T} = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}]   (fixed 2D regardless of T = ${T})`,
             `固定交接向量 c = h_${T} = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}]（无论 T=${T} 都是 2 维）`,
@@ -652,10 +664,10 @@ export const historyLessons: Record<string, Experiment> = {
           },
         },
         {
-          title: t('Decode word by word given c and the previous word', '凭着 c 和上一个词，条件概率选出下一个译词'),
+          title: t('Choose the second word from the note', '照着笔记选第二个词'),
           body: t(
-            `At decoder step 2 (target "${step2.goldToken}"), the decoder sees ONLY its state, fixed note c, and the previous word it just received ("${isTeacher ? step2.fedTeacher : step2.fedFree}")—never the original words again. Switch Decoder mode to see step 2's probabilities shift.`,
-            `到解码第 2 步（目标词 “${step2.goldToken}”）时，解码器只能看压缩笔记 c、自身状态与上一步送进来的词（当前输入为 “${isTeacher ? step2.fedTeacher : step2.fedFree}”），再也看不到原句词。切换解码模式即可对比概率如何偏移。`,
+            `Hide the original. The writer now has the note, its own memory and the word “${isTeacher ? step2.fedTeacher : step2.fedFree}”. Which of the four bars should win next? Compare the chance assigned to the reference word “${step2.goldToken}” when you switch who supplies the previous word.`,
+            `把原句藏起来。写的人手里只剩那张笔记、自己的记忆和刚收到的 ${isTeacher ? step2.fedTeacher : step2.fedFree}。四个候选词里，谁最有希望？切换上一个词的来源，看看正确答案 ${step2.goldToken} 的概率怎么变。`,
           ),
           formula: t(
             `P(y₂ | y₁="${isTeacher ? step2.fedTeacher : step2.fedFree}", c) → ${step2.goldToken}: ${n(goldProb2 * 100, 1)}%`,
@@ -676,7 +688,7 @@ export const historyLessons: Record<string, Experiment> = {
           },
         },
         {
-          title: t('Training (teacher forcing) vs real inference errors', '训练给“标准上一词” vs 真实推断喂“预测上一词”'),
+          title: t('Who supplies the previous word?', '上一个词由谁来给？'),
           body: tracksDiverge
             ? t(
                 `Step 1 missed "${tr.steps[0].goldToken}" and guessed "${tr.steps[0].predFree}". Under training ("teacher forcing"), step 2 still receives the true previous word "${tr.steps[1].fedTeacher}" (${teacherSeq}). Under real inference without answers, feeding back "${tr.steps[1].fedFree}" pulls the 3-step window off track (${freeSeq}).`,
@@ -708,10 +720,10 @@ export const historyLessons: Record<string, Experiment> = {
           },
         },
         {
-          title: t('The fixed-length bottleneck when sentences grow', '句子变长后，为什么固定尺寸笔记会装不下？'),
+          title: t('Does the beginning fade as we add words?', '再加一个词，开头的影响还剩多少？'),
           body: t(
-            `At carry r = ${n(carry, 2)}, sensitivity of the fixed 2D note c to word 1 is ${tr.retentionByLength[0].firstWordRetention} for "red cat" (2 words), ${tr.retentionByLength[1].firstWordRetention} for "big red cat" (3 words), and ${tr.retentionByLength[2].firstWordRetention} for "big red cat slept" (4 words). Because "red cat" opens with a different word, compare the shared-prefix 3-word and 4-word pair to isolate adding "slept": packing more words into one fixed vector crowds out early cues.`,
-            `在编码保持率 r = ${n(carry, 2)} 下，固定 2 维笔记 c 对句首词的敏感度在 3 个样例句中依次为 ${tr.retentionByLength[0].firstWordRetention}（2 词 red cat）、${tr.retentionByLength[1].firstWordRetention}（3 词 big red cat）和 ${tr.retentionByLength[2].firstWordRetention}（4 词 big red cat slept）。由于 2 词样例的首词不同，这组对比并非严格单一变量长度证明，但对比同前缀的 3 词与 4 词句即可看见：再压入新词会继续挤弱开头线索。`,
+            `Add 0.0001 to the first coordinate of the opening word. Measure how far the final note moves and divide by 0.0001. A shorter bar means the hint mattered less. Compare the last two bars. They start with the same words and only one adds “slept”.`,
+            `给首词的第一个坐标加 0.0001。量一下最终笔记移动了多远，再除以 0.0001。柱子越短，开头的影响越小。对比后两根柱子，两句开头完全一样，只差句尾的 slept。`,
           ),
           formula: t(
             `Word-1 sensitivity in c for "${tr.source.join(' ')}" (T=${T}): ${n(curRet, 4)}`,
@@ -747,6 +759,8 @@ export const historyLessons: Record<string, Experiment> = {
       const cur = full.steps[stepIdx]
       const bestSrcIdx = cur.weights.indexOf(Math.max(...cur.weights))
 
+      const amounts = cur.scores.map((score) => Math.exp(score))
+      const total = amounts.reduce((sum, amount) => sum + amount, 0)
       const srcLabels = ALIGNMENT_SOURCE_GLOSSES.map((p) => t(p[0], p[1]))
       const weightTrail = ALIGNMENT_SOURCE_TOKENS.map((tok, i) => ({
         label: `${tok} (e=${n(cur.scores[i], 2)})`,
@@ -755,11 +769,18 @@ export const historyLessons: Record<string, Experiment> = {
 
       return [
         {
-          title: t('Keep per-word source notes and score each one', '保留原句每个词的笔记，并顺步计算对齐分数'),
+          title: t('Which word tells us the color?', '哪个词告诉我们颜色？'),
           body: t(
-            `Instead of throwing away earlier hidden states, Bahdanau et al. (2014/2015) kept every word's encoder annotation h₁..h₃. At output step ${cur.outputStep} ("${cur.targetWord}"), decoder state sₜ₋₁ compares against each source note with fixed shared weights v_aᵀ tanh(W_a sₜ₋₁ + U_a h_i + b_a).`,
-            `Bahdanau 等（2014/2015）不再丢弃中间状态，而是保留原句每个词的笔记 h₁..h₃。写到第 ${cur.outputStep} 个译词 “${cur.targetWord}” 时，用译码状态 sₜ₋₁ 和同一组固定权重 v_aᵀ tanh(W_a sₜ₋₁ + U_a h_i + b_a) 逐词打分。`,
+            `French puts the color last in “le chat noir”. Which note would you check to write “${cur.targetWord}”? We supplied two numbers for each source word and two for the writer’s previous state. The same scoring rule compares each note with that state. Find the highest score.`,
+            `法语 le chat noir 把颜色放在最后。要写出 ${cur.targetWord}，你会先看哪一张笔记？我们给原文每个词、写作者上一步的状态都预填了两个数。用同一套规则把每张笔记和这个状态比一比，找出最高分。`,
           ),
+          detail: {
+            title: t('How is the score made?', '分数是怎样算的？'),
+            body: t(
+              `The old writing state is [${cur.decoderState.join(', ')}]. Combine it with a source note three ways using fixed weights, squeeze each sum with tanh, then add the three results and multiply by the sharpness ${n(sharpness,1)}. In the paper this is additive alignment, e = vᵀ tanh(Ws + Uh + b).`,
+              `上一步的写作状态是 [${cur.decoderState.join(', ')}]。用固定的乘数把它和一张笔记按三种配方组合，各自用 tanh 压缩，再相加，乘上锐度 ${n(sharpness,1)}。这就是论文里的加法对齐，写成 e = vᵀ tanh(Ws + Uh + b)。`,
+            ),
+          },
           formula: t(
             `e_{${cur.outputStep},*} = [${cur.scores.map((s) => n(s, 3)).join(', ')}]   (top score: ${ALIGNMENT_SOURCE_TOKENS[bestSrcIdx]})`,
             `第 ${cur.outputStep} 步对齐分 e = [${cur.scores.map((s) => n(s, 3)).join(', ')}]（最高：${ALIGNMENT_SOURCE_TOKENS[bestSrcIdx]}）`,
@@ -783,15 +804,12 @@ export const historyLessons: Record<string, Experiment> = {
           },
         },
         {
-          title: t('Normalize scores into alignment weights summing to 1', '把对齐分数归一化成总和为 1 的提取份额'),
+          title: t('Split 100% among three notes', '把 100% 分给三张笔记'),
           body: t(
-            `Turning raw scores into softmax weights α_{${cur.outputStep},i} gives [${cur.weights.map((w) => n(w * 100, 1) + '%').join(', ')}]. When translating French "le chat noir" → English "the black cat", step 2 ("black") jumps forward to source #3 ("noir")!`,
-            `把分数归一化成占比 α_{${cur.outputStep},i} = [${cur.weights.map((w) => n(w * 100, 1) + '%').join(', ')}]。在把“le chat noir”译为“the black cat”时，第 2 步（black）必须跨过“chat”直接看第 3 个词“noir”！`,
+            `Give each score a positive amount with exp, then divide by the total. This splits 100% among all three notes. For “${cur.targetWord}”, the largest share goes to “${ALIGNMENT_SOURCE_TOKENS[bestSrcIdx]}”. Try another writing step and check who gets the largest share now.`,
+            `把每个分数用指数函数 exp 变成正数，再各自除以总和，这就把 100% 分给了三张笔记。写 ${cur.targetWord} 时，${ALIGNMENT_SOURCE_TOKENS[bestSrcIdx]} 分到最多。换到下一步，再看看谁分得最多。`,
           ),
-          formula: t(
-            `α_{${cur.outputStep},*} = exp(e)/Σexp(e) → sum = ${n(cur.weights.reduce((a, b) => a + b, 0), 3)}`,
-            `归一化权重 α_{${cur.outputStep},*} → 总和 = ${n(cur.weights.reduce((a, b) => a + b, 0), 3)}`,
-          ),
+          formula: `α(${ALIGNMENT_SOURCE_TOKENS[bestSrcIdx]}) ≈ ${n(amounts[bestSrcIdx], 4)} ÷ ${n(total, 4)} ≈ ${n(cur.weights[bestSrcIdx] * 100, 1)}%`,
           trail: weightTrail,
           figure: {
             kind: 'bars',
@@ -804,12 +822,12 @@ export const historyLessons: Record<string, Experiment> = {
           },
         },
         {
-          title: t('Blend the selected notes into readout cₜ', '按权重混出这一步专属的上下文读出 cₜ'),
+          title: t('Take a little from every note', '从三张笔记中各取一份'),
           body: t(
-            `Multiplying each h_i by α_{${cur.outputStep},i} and adding coordinates yields readout c_${cur.outputStep} = [${n(cur.readout[0], 3)}, ${n(cur.readout[1], 3)}]. Unlike naive translation, every output step mixes a fresh custom context instead of reusing one frozen vector.`,
-            `用权重分别乘上每个 h_i 再按维相加，得到这一步专属的读出向量 c_${cur.outputStep} = [${n(cur.readout[0], 3)}, ${n(cur.readout[1], 3)}]。译码器不再共用死板的一份笔记，而是每步按需混音。`,
+            `Take each note in proportion to its share. Multiply each first coordinate by its share and add, then repeat for the second coordinate. You get two numbers for this writing step. Changing the step changes the mixture.`,
+            `每张笔记有多少份额，就从它的两个数里各取多少。把三个词的第一个数乘上各自的份额，再相加。对第二个数也这样做。换一个写作步骤，看看重新混合的结果。`,
           ),
-          formula: `c_${cur.outputStep} = Σ α_{${cur.outputStep},i} h_i = [${n(cur.readout[0], 3)}, ${n(cur.readout[1], 3)}]`,
+          formula: `c_${cur.outputStep}[0] ≈ ${cur.weights.map((w, i) => `(${n(w, 4)} × ${n(full.annotations[i][0], 3)})`).join(' + ')} ≈ ${n(cur.readout[0], 3)}`,
           trail: [
             ...weightTrail,
             { label: `c_${cur.outputStep}`, value: `[${n(cur.readout[0], 3)}, ${n(cur.readout[1], 3)}]` },
@@ -825,10 +843,10 @@ export const historyLessons: Record<string, Experiment> = {
           },
         },
         {
-          title: t('Full alignment matrix & historical simplifications', '完整词序对齐矩阵与历史简化说明'),
+          title: t('Follow the swap in word order', '顺着方框看词序怎么变'),
           body: t(
-            "Scanning all 3 rows reveals the crossing reorder where each row's largest share falls: (the→le), (black→noir), (cat→chat)—while every row still blends all three source notes into cₜ. Simplifications here: this 2D toy hand-sets both the source annotations h_i and decoder states sₜ₋₁, fixes shared additive weights (W_a, U_a, b_a, v_a), and shows alignment weights without running a translation generator—staying strictly in Bahdanau et al. (2014/2015), where reading and writing are still recurrent loops.",
-            '把三步拼成矩阵可以看到每行最大份额构成的词序交叉：(the→le)、(black→noir)、(cat→chat)，但每步读出 cₜ 仍由三个原词按权重共同混出，并非只看一个词。历史简化说明：此 2 维玩具手工设定了源笔记 h_i 与译码状态 sₜ₋₁，固定了跨步共用的加法参数 (W_a, U_a, b_a, v_a)，且仅演示对齐与加权读出而不运行译文生成；它停留在 2014/2015 年的循环对齐思想，前后读写仍依赖逐词循环。',
+            `Read the outlined cells from top to bottom. The English words draw most from French positions 1, 3, then 2. That swap explains how “black” can come before “cat”. Each row still uses all three notes. This model shows the reading step with hand-set numbers. It does not generate a translation.`,
+            `从上往下读框起来的格子。三个英文词最依赖的法语位置依次是 1、3、2。调换这两个位置，就知道为什么 black 能写在 cat 前面。三张笔记每次都参与。这个循环对齐实验用手填的数演示回看原文，译词已事先给定。`,
           ),
           formula: t(
             `Largest-share source per row (all 3 blend into cₜ): step 1→${full.matrix[0].indexOf(Math.max(...full.matrix[0])) + 1}, step 2→${full.matrix[1].indexOf(Math.max(...full.matrix[1])) + 1}, step 3→${full.matrix[2].indexOf(Math.max(...full.matrix[2])) + 1}`,

@@ -11,6 +11,8 @@ export type ExperimentView = {
   controls?: ViewLoader<{ choice: number; change: (choice: number) => void }>
   /** A custom scene may present its prerequisite at the step where the question arises. */
   questionsInScene?: boolean
+  /** Custom scenes may animate more steps than the numerical summary. */
+  steps?: readonly Pair[]
   scene?: ViewLoader<{ progress: Progress; onProgress: (p: Progress) => void; onExplore: Explore }>
 }
 export type Source = { href: string; label: Pair }

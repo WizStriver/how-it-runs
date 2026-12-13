@@ -17,6 +17,7 @@ import type { LessonInfo } from '../registry'
 import { chapters, nodes as localNodes, paperPdf, proceedings } from './course'
 import { descend, opening, pathFor, takeEvidenceBack, trailFromPath, visit, type NodeIndex, type Trail, type Visit } from './notebook'
 import type { Pair } from './types'
+import { reviewTarget } from '../../knowledge/model'
 import './paper.css'
 
 function readRoute() {
@@ -30,7 +31,7 @@ function readRoute() {
   return { hash, path, saved }
 }
 
-type FocusRequest = { hash: string; checkpoint: boolean }
+type FocusRequest = { hash: string; target: 'question' | 'checkpoint' | 'step' }
 export default function PaperLesson({ lesson }: { lesson: LessonInfo }) {
   const [route, refresh] = useReaderLocation(readRoute)
   const focus = useRef<FocusRequest | null>(null)
@@ -50,12 +51,14 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
   live.current = trail
   const stage = useRef<HTMLHeadingElement>(null)
   const check = useRef<HTMLHeadingElement>(null)
+  const work = useRef<HTMLElement>(null)
   const current = trail.at(-1)!
   const node = nodes.get(current.id)!
   const run = node.run(current.choice)
   const start = current.id === opening
   const rootIndex = chapters.findIndex(ch => ch.id === trail[0].id)
   const solved = current.answer === run.correct
+  const { frameCount, reviewIndex, reviewTitle } = reviewTarget(node, current.choice, run)
   const next = chapters[rootIndex + 1]
   const position = useCallback((mutate: (old: Visit) => Visit) => {
     const old = live.current
@@ -73,17 +76,24 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
     const hash = pathFor(result)
     history.pushState({ ...history.state, paperReader: { version: 1, trail: result, hash } }, '', hash)
     live.current = result
-    focus.current = { hash, checkpoint: focusCheck }
+    focus.current = { hash, target: focusCheck ? 'checkpoint' : 'question' }
     refresh()
   }
   useEffect(() => {
     const request = focus.current
     if (!request || request.hash !== location.hash) return
     focus.current = null
-    const heading = request.checkpoint ? check.current : stage.current
-    heading?.focus({ preventScroll: true })
-    heading?.scrollIntoView({ block: 'start' })
+    const step = request.target === 'step'
+      ? work.current?.querySelector<HTMLButtonElement>('button[aria-current="step"]')
+      : null
+    const target = step ?? (request.target === 'checkpoint' ? check.current : stage.current)
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'start' })
   }, [trail, focus])
+  function review() {
+    focus.current = { hash: location.hash, target: 'step' }
+    player.seek(reviewIndex, frameCount)
+  }
   function explore(id: string, ask: Pair, application?: Pair) {
     const edge = node.needs.find(need => need.id === id && need.ask[0] === ask[0])
     if (edge) go(descend(live.current, id, ask, application ?? edge.apply?.(current.choice), edge.choiceFor?.(current.choice)))
@@ -117,14 +127,13 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
         {start && <a className="paper-reading-link" href={'#' + paperReadings[0].id}>{t('Read Seq2Seq and Bahdanau before this paper','从 Seq2Seq 和 Bahdanau 追到这篇论文')} →</a>}
         {start && <p className="paper-lead">{lesson.summary}</p>}
       </header>
-      <section className="paper-work" aria-labelledby="paper-question">
+      <section className="paper-work" aria-labelledby="paper-question" ref={work}>
         <div className="paper-location"><span>{node.section}</span>
           {trail.length > 1 && <span>{t('Prerequisite','前置问题')} · {trail.length-1}</span>}</div>
         {current.asked && <div className="paper-carried"><Icon name="route"/><div>
           <strong>{t('Question from','来自')} {nodes.get(trail.at(-2)!.id)!.title[l]}</strong>
           <p>{current.asked[l]}</p></div></div>}
         <h2 id="paper-question" ref={stage} tabIndex={-1}>{node.title[l]}</h2>
-        <p className="paper-intro">{node.intro[l]}</p>
         <ConceptPlayer node={node} current={current} run={run} player={player}
           update={patch => position(v => v.id === current.id ? {...v, ...patch} : v)} explore={explore}/>
         {!!node.needs.length && !node.view?.questionsInScene && <section className="paper-needs">
@@ -145,7 +154,12 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
           <p className="paper-prompt">{run.question[l]}</p>
           <div className="paper-answers">{run.answers.map((answer,i) => <button key={i} aria-pressed={current.answer === i} onClick={() => position(v => ({...v,answer:i}))}>{answer[l]}</button>)}</div>
           <div aria-live="polite">{current.answer !== null && <p className={'paper-feedback ' + (solved ? 'right' : '')}>
-            {solved ? run.reason[l] : t('Try again. Compare your choice with the numbers in the trace.', '再试一次。把所选答案和上面实际算出的数对照看看。')}</p>}</div>
+            {solved ? run.reason[l] : <>
+              {t('Try again. Check the step that gives you the clue.', '再试一次。回到这一步，找找判断所需的线索。')}{' '}
+              <button type="button" className="paper-review-step" onClick={review}>
+                {t('Revisit step ', '回看第 ')}{reviewIndex + 1}{t(' · ', ' 步 · ')}{reviewTitle[l]}
+              </button>
+            </>}</p>}</div>
           {trail.length > 1 && solved && <button className="paper-action" onClick={() => go(takeEvidenceBack(trail,nodes), true)}>↥ {t('Return with this result','带着结果回到上一个问题')}</button>}
           {trail.length === 1 && solved && next && <button className="paper-action" onClick={() => go([visit(next.id)])}>{next.name[l]} →</button>}
           {trail.length === 1 && solved && !next && <p className="paper-finish">{t('You can now compare the authors’ attention plots with your own intervention.', '现在可以把作者展示的注意力图和你亲手做的干预对照阅读。')} <a href={paperPdf}>{t('Open the appendix ↗','打开论文附录 ↗')}</a></p>}

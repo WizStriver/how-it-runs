@@ -4,7 +4,9 @@
 
 [![CI](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml) · [MIT License](LICENSE)
 
-How It Runs is a collection of interactive lessons on algorithms and computing systems. Each lesson follows a question through an execution you can inspect. Pause before a decision, predict the next step, then change the input and see whether your explanation still holds.
+How It Runs teaches algorithms and computing systems through small experiments you can replay. Start with an everyday question, make a guess, then change one input and see what happens. Every guess comes with an explanation. You can also go straight to the experiment.
+
+Try [finding coffee on a flavor map](https://wizstriver.github.io/how-it-runs/#vector-search), [predicting a word by counting votes](https://wizstriver.github.io/how-it-runs/#before-transformer-examples) or [recognizing a handwritten digit](https://wizstriver.github.io/how-it-runs/#nielsen-digits).
 
 On your first visit, the site opens in English and light mode. Choose **简体中文** in the header to switch the interface and lesson to Chinese at the current step. Use the moon or sun in the header to switch themes. The browser remembers both choices for future visits.
 

@@ -18,8 +18,8 @@ export const outline: Entry[] = [
     short: ['Count examples', '从例子出发'],
     title: ['What might come after “the cat”?', '“the cat” 后面可能接什么词？'],
     intro: [
-      'Cover the last word in a few short sentences. Counting the uncovered answers gives you a first language model.',
-      '遮住几句短句的最后一个词。数一数答案出现了几次，就能做出第一个语言模型。',
+      'Imagine you have four sentence cards. Three end in naps and one ends in runs. What would you guess on the next card?',
+      '拿出四张写着 the cat 的卡片。三张接 naps（打盹），一张接 runs（奔跑）。再来一张，你会猜哪个词？',
     ],
   },
   {
@@ -30,8 +30,8 @@ export const outline: Entry[] = [
       '一个词怎样变成一行数？',
     ],
     intro: [
-      'Give each word an address, look up two coordinates and multiply matching entries. This is enough to read a small matrix calculation.',
-      '给每个词一个编号，按编号取出两个坐标，再把对应位置的数相乘。这样就能读懂一个小型矩阵运算。',
+      'You have seen cat but never kitten. Can a table of two numbers per word give them similar scores? Compare both with dog.',
+      '见过 cat（猫），却没见过 kitten（小猫）。怎样给它们相近的分数？试着给每个词配两个数，再和 dog（狗）比一比。',
     ],
   },
   {
@@ -42,8 +42,8 @@ export const outline: Entry[] = [
       '两个数怎样变成一次预测？',
     ],
     intro: [
-      'Pass the coordinates through a little network. Follow each multiplication and see why the two answers together get exactly 100% of the probability.',
-      '把两个坐标送进一个小网络，顺着乘法往前走，看看两个候选答案为什么正好分完 100% 的概率。',
+      'A cat might nap or run. Use its two numbers to divide a 100% chance between those endings. Can you make them tie?',
+      '猫可能去打盹，也可能跑起来。拿它的两个数，把 100% 的机会分给两种结尾。能让两边打平吗？',
     ],
   },
   {
@@ -54,8 +54,8 @@ export const outline: Entry[] = [
       '揭开正确答案后，模型到底改了哪里？',
     ],
     intro: [
-      'Make a prediction, reveal the word that actually followed, then change one number. Measure whether the next prediction improves.',
-      '先预测，再揭开真正出现的词，只改一个数字，量一量下一次预测有没有改善。',
+      'The cat ran, but the model was leaning toward a nap. Turn one dial, repeat the guess, then try the same dial with kitten.',
+      '这次猫跑了，模型却更看好它去打盹。只调一个数，再猜一次。然后换成小猫，看看它的结果会不会也变。',
     ],
   },
   {
@@ -66,8 +66,8 @@ export const outline: Entry[] = [
       '读到下一个词时，怎样记住上一个词？',
     ],
     intro: [
-      'Read one word at a time. Change their order and follow the small memory carried from one step to the next.',
-      '每次读一个词。调换词序，追踪从上一步传到下一步的那一点记忆。',
+      'Dog bites cat. Cat bites dog. Count the words in each, then try reading them in order while keeping just two numbers.',
+      '狗咬猫，猫咬狗。两句用的词一样，意思却反过来了。每次只记两个数，按顺序读能分清谁咬谁吗？',
     ],
   },
   {
@@ -78,8 +78,8 @@ export const outline: Entry[] = [
       '一份长度固定的笔记，装得下整句话吗？',
     ],
     intro: [
-      'Let one network read the source and another write a translation from its last state. Test which distinctions survive the handoff.',
-      '让一个网络读原句，另一个网络凭最后留下的状态写译文。亲手检查交接时还分得清哪些信息。',
+      'Read “big red cat”, put the paper away and pass on just two numbers. Can a second reader recover the first word? Try adding “slept”.',
+      '读完 big red cat（大红猫）就把原文收起来，只递给同伴两个数。它能想起第一个词吗？再加上 slept（睡了）试试。',
     ],
   },
   {
@@ -90,8 +90,8 @@ export const outline: Entry[] = [
       '翻译到这一步，回看原句哪个词最有用？',
     ],
     intro: [
-      'Keep a note at each source position. An early recurrent translator can blend those notes differently at each writing step.',
-      '在原句的每个位置都留一份笔记。早期循环翻译模型每写一个词，都可以按新的比例取用这些笔记。',
+      'French puts “black” last in “le chat noir”. English needs it second in “the black cat”. How can a reader find it out of order?',
+      '法语 le chat noir 里，表示黑色的 noir 排最后。英语 the black cat 却要第二个写 black。怎样跳到原文末尾找它？',
     ],
   },
 ]

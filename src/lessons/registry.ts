@@ -23,7 +23,7 @@ export const catalogTopics = groupLessons(lessons, lesson =>
   return {
     id: series?.id ?? id,
     name: series?.name ?? { en: copy.en.topic, 'zh-CN': copy['zh-CN'].topic },
-    description: series?.description,
+    description: series?.description ?? items[0].catalogHint,
     collapsibleSections: series?.collapsibleSections,
     count: items.length,
     sections: groupLessons(items, item => item.section?.id).map(lessons => {

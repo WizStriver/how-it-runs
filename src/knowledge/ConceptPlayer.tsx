@@ -6,6 +6,7 @@ import type { ConceptNode, Run } from './model'
 import type { Explore, ViewLoader } from './view'
 import { Trace } from './Trace'
 import { LoadStatus } from './LoadStatus'
+import { FirstGuess } from '../ui/FirstGuess'
 
 const resolvedViews = new WeakMap<object, unknown>()
 
@@ -41,15 +42,23 @@ export function ConceptPlayer({ node, current, run, player, update, explore }: P
   const lang = locale === 'en' ? 0 : 1
   const view = node.view
   const progress = { choice: current.choice, frame: current.frame }
-  if (view?.scene) return <ViewSlot load={view.scene} props={{ progress, onExplore: explore,
-    onProgress: next => update(next.choice === current.choice ? { frame: next.frame } :
-      { ...next, evidence: [], answer: null }),
-  }}/>
+  const opening = <>
+    {node.firstLook && <FirstGuess key={node.id} item={node.firstLook} />}
+    <p className="paper-intro">{node.intro[lang]}</p>
+  </>
+  if (view?.scene) return <>
+    {opening}
+    <ViewSlot load={view.scene} props={{ progress, onExplore: explore,
+      onProgress: next => update(next.choice === current.choice ? { frame: next.frame } :
+        { ...next, evidence: [], answer: null }),
+    }}/>
+  </>
   function select(choice: number, frame: number) {
     player.seek(frame)
     update({ choice, frame, answer: null, evidence: [] })
   }
   return <>
+    {opening}
     {view?.controls ? <ViewSlot load={view.controls} props={{ choice: current.choice, change: choice => select(choice, current.frame) }}/> :
       <label className="paper-control">{node.control[lang]}{' '}
         <select value={current.choice} onChange={e => select(Number(e.target.value), 0)}>

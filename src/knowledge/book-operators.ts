@@ -4,10 +4,10 @@ import { fmt, p, row, scalar, step } from './book-primitives'
 const pooling: ConceptNode = {
   id: 'book-pool',
   section: 'Nielsen · 6',
-  title: p('What survives when four responses share one cell?', '四个响应合成一格时，留下了什么？'),
+  title: p('What survives when we keep just the biggest number?', '四个数只报最大的，会丢掉什么？'),
   intro: p(
-    'A filter produced four neighboring activations. A maximum-pooling cell reports the strongest, discarding its exact location within that block.',
-    '一个滤镜在四个相邻位置产生响应。最大池化只报告其中最强的响应，舍去它在块内的精确位置。',
+    'Four neighboring squares score 4, 1, 0 and 2. Move the 4 to a different corner. If a friend hears only the biggest number, can they tell which corner it came from?',
+    '相邻四格分别得 4、1、0、2 分。把 4 挪到另一个角。如果只把最大值报给朋友，他还能知道 4 原来在哪个角吗？',
   ),
   control: p('Four values in the block', '块内的四个值'),
   options: [scalar('[4, 1; 0, 2]'), scalar('[1, 0; 2, 4]'), scalar('[1, 0; 2, 1]')],
@@ -39,19 +39,19 @@ const pooling: ConceptNode = {
     return {
       frames: [
         step(
-          p('Read one 2 × 2 block', '读取一个 2 × 2 块'),
+          p('Pick a winner in each row', '每行先挑一个大数'),
           p(
-            'Compare all four values within this block. The next nonoverlapping block will produce another output.',
-            '只比较这个块中的四格。下一个互不重叠的块会生成下一项输出。',
+            `Look at just this square of four. The upper row gives ${Math.max(v[0], v[1])}, the lower row gives ${Math.max(v[2], v[3])}. Compare these two winners next.`,
+            `只看这一小块四格。上面一行最大的数是 ${Math.max(v[0], v[1])}，下面一行是 ${Math.max(v[2], v[3])}。再把这两个数比一比。`,
           ),
           row('Top row', '上行', v.slice(0, 2).join('  ·  ')),
           row('Bottom row', '下行', v.slice(2).join('  ·  ')),
         ),
         step(
-          p('Copy the maximum', '复制最大值'),
+          p('Pass along the winning score', '最后只传冠军的分数'),
           p(
-            'Moving a strong response inside the same block preserves its maximum, although the source location changes.',
-            '强响应在同一块内平移时，最大值可以不变，即使它在原图中的位置变了。',
+            `Send ${max} onward and leave the location behind. This is max pooling. The first two arrangements put the 4 in different corners and give the same result. Try the third arrangement to see when the answer changes.`,
+            `往下只传 ${max}，省掉它的位置，这叫最大池化。前两种摆法把 4 放在不同的角，结果相同。再试第三种，看看怎样才会改变答案。`,
           ),
           row('Winning slot, row-major from 1', '胜出格（逐行、从 1 起）', v.indexOf(max) + 1),
           row('Pooled output', '池化输出', max),
@@ -73,13 +73,10 @@ const pooling: ConceptNode = {
 const shrink: ConceptNode = {
   id: 'book-shrink',
   section: 'Nielsen · 3',
-  title: p(
-    'How can a penalty turn a small weight exactly to zero?',
-    '惩罚项怎样把一个小权重变成精确的零？',
-  ),
+  title: p('How could a little weight disappear in one step?', '同样是缩小，哪个办法能让小数一步归零？'),
   intro: p(
-    'Set aside the data gradient for one update. Compare proportional L2 decay with an L1 soft-threshold step at the same effective strength.',
-    '先把这一步的数据梯度固定为零。在相同的有效强度下，对比 L2 的比例衰减和 L1 的软阈值一步。',
+    'Draw a line of length 0.05. Try erasing a tenth of it, then try erasing up to 0.1 from a fresh copy. Which line survives? Here we let those rules alone change the weight for one step.',
+    '画两条长 0.05 的线。一条擦掉自身的十分之一，另一条最多擦去 0.1，擦完就停。哪条还有剩？这一步先让样本带来的调整为零，只比较两种缩小权重的办法。',
   ),
   control: p('Starting weight', '起始权重'),
   options: [scalar(0.05), scalar(0.4), scalar(-0.4)],
@@ -92,19 +89,19 @@ const shrink: ConceptNode = {
     return {
       frames: [
         step(
-          p('Shrink in proportion to size', '按自身大小衰减'),
+          p('Erase one tenth of what is there', '按比例擦掉十分之一'),
           p(
-            'Here ηλ/n = 0.1. The L2 penalty removes one tenth of the current weight. A nonzero weight keeps its sign in this step.',
-            '这里 ηλ/n = 0.1。L2 去掉当前权重的十分之一，非零权重在这一步保留符号。',
+            `Removing 10% leaves 90%. Here the step size and penalty together give a fraction of 0.1. Multiply ${w} by 0.9 and its sign stays the same. This is the L2 update in our example.`,
+            `擦掉 10% 就剩 90%。这次步长和惩罚强度合起来让权重缩小十分之一。把 ${w} 乘 0.9，正负号保留。这就是本例的 L2 更新。`,
           ),
           row('L2 coefficient', 'L2 系数', '1 − 0.1 = 0.9'),
           row('L2 result', 'L2 结果', w + ' × 0.9 = ' + fmt(l2)),
         ),
         step(
-          p('Take away a fixed amount of magnitude', '从绝对值中扣固定量'),
+          p('Erase a fixed length and stop at zero', '固定擦去一段，擦到零就停'),
           p(
-            'An L1 proximal update reduces magnitude by 0.1. If that would pass zero, stop at zero. The bias in the parent experiment is exempt from both penalties.',
-            'L1 近端更新让绝对值减少 0.1；若会穿过零，就停在零。原实验的偏置不受这两种惩罚。',
+            `Start from length ${Math.abs(w)}. Subtract 0.1, stop at zero if necessary and put the original sign back. This L1 soft-threshold step can erase small weights completely. Both rules leave the bias alone here.`,
+            `从长度 ${Math.abs(w)} 开始减去 0.1，最多减到 0，再恢复原来的正负号。这种 L1 软阈值更新能让小权重直接归零。本例的两种规则都跳过偏置。`,
           ),
           row('Remaining magnitude', '剩余绝对值', 'max(0, ' + Math.abs(w) + ' − 0.1)'),
           row('L1 result', 'L1 结果', fmt(l1)),

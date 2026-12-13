@@ -7,18 +7,20 @@ import { phase } from './phase'
 import { attentionProbeNode } from '../../knowledge/attention-probe'
 import { normNodes } from './normalization'
 import { interpretation } from './interpretation'
-import { describe, journeyQuestions } from './journey-scenes'
+import { describe, journeyQuestions, steps } from './journey-scenes'
 import { traceJourney, sourcePhrases } from './journey-model'
 import type { Pair, PaperNode } from './types'
+import { firstLooks } from '../../content/paper/firstLook'
+import { withFirstLooks } from '../../knowledge/firstLook'
 
 const p = (en: string, zh: string): Pair => [en, zh]
 
 export const translation: PaperNode = {
-  view: { scene: () => import('./Journey').then(m => m.JourneyScene), questionsInScene: true },
+  view: { steps, scene: () => import('./Journey').then(m => m.JourneyScene), questionsInScene: true },
   id: 'translation', section: '§1–3 · Fig. 1',
   title: p('Where does the next translated word come from?', '译文里的下一个词从哪里来？'),
-  intro: p('The French prefix is already “encre” (ink). Change one word in the English source and trace the next French word through the encoder and decoder.',
-    '假设法语译文已经写出了 encre（墨水）。换掉英语原句中的一个词，沿着编码器和解码器，追踪下一个法语词从哪里来。'),
+  intro: p('Follow one clue through six steps. Watch when the English color first changes the French prediction.',
+    '跟着颜色这条线索走六步，找出英语里的颜色从哪一步开始影响法语预测。'),
   control: p('English source', '英语原句'), options: [p('red ink','red ink（红墨水）'),p('blue ink','blue ink（蓝墨水）')],
   needs: journeyQuestions.map((question, fromFrame) => ({
     ...question, fromFrame,
@@ -49,7 +51,28 @@ export const chapters = [
   { id: 'evidence', name: p('Read the experiments', '读懂实验结果') },
   { id: 'interpretation', name: p('Interpret an attention map', '解读注意力图') },
 ]
-export const allNodes = [translation, ...architectureNodes, ...experimentNodes, interpretation, blueprint, phase, ...measurementNodes, ...normNodes, attentionProbeNode, ...primitiveNodes]
+// Some experiments finish with context from the paper after the reader has
+// already seen the comparison needed for the question.
+const evidenceFrame: Record<string, number> = {
+  'self-attention': 1,
+  'causal-attention': 1,
+  'cross-attention': 1,
+  'weight-tying': 0,
+  'attention-mask-probe': 4,
+  complexity: 1,
+  batching: 1,
+  smoothing: 0,
+  evidence: 0,
+  parsing: 1,
+  interpretation: 1,
+  phase: 1,
+}
+
+export const allNodes: PaperNode[] = withFirstLooks([translation, ...architectureNodes, ...experimentNodes, interpretation, blueprint, phase, ...measurementNodes, ...normNodes, attentionProbeNode, ...primitiveNodes], firstLooks)
+  .map(node => ({
+    ...node,
+    reviewFrame: (choice: number) => node.id === 'architecture' && choice !== 2 ? 1 : evidenceFrame[node.id],
+  }))
 export const nodes = new Map(allNodes.map(node => [node.id, node]))
 export const paperPdf = 'https://arxiv.org/pdf/1706.03762'
 export const proceedings = 'https://proceedings.neurips.cc/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf'

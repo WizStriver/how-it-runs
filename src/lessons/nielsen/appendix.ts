@@ -28,10 +28,10 @@ export const appendix: Unit[] = [
       const observed = steps.slice(0, length)
       return [
         {
-          title: t('Explain a finite record', '解释一段有限记录'),
+          title: t('Two stories for one blinking light', '一盏灯闪了几次，能猜出规律吗？'),
           body: t(
-            'Imagine recording a blinking light. Rule A alternates ones and zeros. Rule B follows the same pattern with one exception. Our toy observations come from A. Before the exceptional position, both explanations fit the record.',
-            '设想你记录一盏闪烁的灯。规则 A 交替输出 1 和 0，规则 B 只在一处例外。本实验的观测由 A 生成。在例外出现前，两种解释都与记录相符。',
+            `Write 1 for on and 0 for off. Rule A alternates 1, 0, 1, 0. Rule B does the same except at blink ${exception}. The lamp follows A. Look at the first ${length} blinks and see whether B can explain all of them too.`,
+            `亮记 1，灭记 0。规则 A 按 1、0、1、0 交替。规则 B 只在第 ${exception} 次反过来。这里让灯照 A 闪。先看前 ${length} 次，B 也能全部说对吗？`,
           ),
           formula: `N = ${length}, j = ${exception}`,
           figure: {
@@ -42,10 +42,10 @@ export const appendix: Unit[] = [
           },
         },
         {
-          title: t('Choose a distinguishing test', '找一项能区分两者的检验'),
+          title: t('Which blink would settle it?', '只准再看一次，选哪一次？'),
           body: t(
-            'Repeatedly testing where both rules agree adds no evidence between these two alternatives. At the exceptional position they give opposite predictions. Increase the observation count past that point and compare disagreements.',
-            '在两条规则本来就一致的位置反复检验，无法区分这两个解释。在例外位置，它们的预测相反。把观测数调到该位置之后，再比较错误次数。',
+            `At blink ${exception}, A predicts ${ruleA(exception)} and B predicts ${ruleB(exception)}. Set the observation count to ${exception - 1}, then add one. A disagreement counts as one error. Checking other positions again would teach us nothing about this difference.`,
+            `第 ${exception} 次，A 猜 ${ruleA(exception)}，B 猜 ${ruleB(exception)}。把观测项数先调到 ${exception - 1}，再往前走一次。猜错一次就记 1 个错误。反复检查两条规则本来就一致的位置，分不出谁对。`,
           ),
           formula: `E(B) = Σ 1[B(i) ≠ yᵢ] = ${Number(length >= exception)}`,
           figure: {
@@ -61,10 +61,10 @@ export const appendix: Unit[] = [
           },
         },
         {
-          title: t('Compare levels of description', '比较不同层次的描述'),
+          title: t('Would you mail a list or a rule?', '怎么把一千次闪灯告诉朋友？'),
           body: t(
-            'The appendix asks whether a compact learning principle could produce complicated behavior. A list of connections describes a state; a developmental rule plus experience describes a possible process that makes states. Genome-size arguments constrain descriptions only under assumptions about what is encoded and what the environment supplies.',
-            '附录追问，紧凑的学习原则能否产生复杂行为。逐条列出连接描述的是状态；发育规则加经验描述的是一种可能生成状态的过程。基因组大小的论证还依赖哪些信息被编码、环境提供什么等假设。',
+            'You could send 1,000 digits or say “start on and switch each time.” One describes a record, the other a way to make it. The book asks a similar question about brain wiring. To compare a short genetic rule with a long list of connections, also count what experience supplies.',
+            '可以寄出一千个数字，也可以说「从亮开始，每次反转」。前者记下结果，后者教人怎样生成结果。原书把类似问题放到大脑连接上。比较遗传规则和连接清单的长短，还得考虑成长经历提供了哪些信息。',
           ),
           formula: t(
             'rule + initial conditions + experience → state',
@@ -93,10 +93,10 @@ export const appendix: Unit[] = [
           },
         },
         {
-          title: t('Weigh evidence on both sides', '衡量两侧的证据'),
+          title: t('What would make you change your mind?', '哪种新观察能让你改主意？'),
           body: t(
-            'The book discusses sensory plasticity in ferrets as evidence that some learning processes transfer across inputs. Specialized structures and shared human behaviors also motivate accounts with built-in constraints. Neither observation decides how short a general algorithm could be. That remains an open hypothesis in this argument.',
-            '书中用雪貂感官可塑性的研究讨论某些学习机制能否跨输入发挥作用。专门化的结构与人类共有的行为，也使先天约束成为需要检验的解释。两类观测都无法决定通用算法究竟能有多短，这在该论证中仍是开放问题。',
+            'The book describes ferret brains adapting to changed sensory inputs. This suggests some learning processes may be reusable. Specialized brain structures also suggest built-in constraints. As with the lamp, ask where the explanations predict different outcomes. The shortest possible learning rule is still an open question.',
+            '书中讲到雪貂的大脑能适应改变后的感觉输入，说明有些学习机制也许能复用。专门化的脑结构又提示先天条件可能很重要。像看闪灯一样，先问两种解释在哪种情况下会给出不同预测。学习规则究竟能多简短，仍是开放问题。',
           ),
           formula: t(
             'Observation → competing explanations → discriminating prediction',
@@ -130,12 +130,12 @@ export const appendix: Unit[] = [
       ]
     },
     challenge: [
-      'If both rules agree on all six observed cases, what observation should come next?',
-      '若两条规则在前六项全部吻合，下一项最值得观测什么？',
+      'The rules agree on the first six blinks and differ on blink 8. Would watching blink 7 settle it?',
+      '两条规则前六次都一样，只有第八次不同。再看第七次能分出来吗？',
     ],
     answer: [
-      'Test the position where the rules disagree. Agreement on the old data is compatible with many mechanisms. Choosing the shorter rule is an inductive preference, and a new observation can overturn it.',
-      '优先观测两者预测不同的位置。旧数据可以同时符合多种机制。偏好较短的规则是一种归纳偏好，新观测仍可推翻它。',
+      'Both still predict 1 at blink 7. At blink 8, A predicts 0 and B predicts 1. That observation can rule one out. A simpler rule may be a good starting guess, but new observations can still overturn it.',
+      '第七次两条规则都猜 1。第八次 A 猜 0、B 猜 1，这次观测才能排除其中一条。简单的规则可以优先试，新证据仍有可能推翻它。',
     ],
   },
 ]

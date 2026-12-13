@@ -116,8 +116,8 @@ export const encoderInitializationNode: PaperNode = {
     '这六个初始坐标为什么正好是这些数？',
   ),
   intro: p(
-    'Keep “rich” and its count [1, 0, 0] fixed. Try three ways to fill the word table, then follow the same training example from its first score through to the search results.',
-    '输入始终是 rich，计数也始终是 [1, 0, 0]。试试用三种方式填这张词表，再用同一个样本训练一步，看看起点怎样影响打分和检索结果。',
+    "Imagine three blank cards, one for each word. Each needs two pencil marks before we start. Fill them in by hand, draw numbers at random or reuse yesterday’s cards. Keep the customer’s choice fixed and see what changes.",
+    "桌上有三张空白词卡，每张先用铅笔填两个数。可以自己填、抽签填，也可以拿昨天学过的卡接着用。客人的偏好不变，换一种填法会怎样？",
   ),
   control: p('Starting 3×2 table', '起始 3×2 参数表'),
   options: initPresets.map((preset) => preset.label),
@@ -160,12 +160,12 @@ export const encoderInitializationNode: PaperNode = {
         },
         {
           title: p(
-            'Score the same labeled triple before training',
-            '训练前用同一条正负例算初始得分',
+            'Which flavor starts ahead?',
+            '一开始谁领先？',
           ),
           detail: p(
-            'We test the selected starting table on the exact same label: query “rich”, positive “cocoa”, negative “berry”. Different initial numbers create different starting dot products and hinge loss.',
-            '用同一条人工标注检验当前起始表：查询 rich、正例 cocoa、负例 berry。不同初值会算出不同的初始点积与铰链损失。',
+            "The customer prefers cocoa to berry. Multiply matching numbers on the rich and cocoa cards and add the products. Repeat with berry. Which has the higher score? We want cocoa to lead by at least half a point.",
+            "客人更喜欢可可。把 rich 和 cocoa 卡上对应的数相乘再相加，莓果也这样算一次。哪张卡得分高？这里约定可可至少要多得半分。",
           ),
           rows: [
             row(
@@ -197,8 +197,8 @@ export const encoderInitializationNode: PaperNode = {
         },
         {
           title: p(
-            'Apply one training step to all six parameters',
-            '用同一规则把六个参数更新一步',
+            'Do the cards need a correction?',
+            '这次还要改卡上的数字吗？',
           ),
           detail: p(
             'The target is for cocoa to outscore berry by at least 0.5. If the gap is too small, subtract half of each row’s gradient from its old coordinates, using the old table for all three calculations. Once the gap reaches the target, this example leaves the table in place.',
@@ -225,8 +225,8 @@ export const encoderInitializationNode: PaperNode = {
         },
         {
           title: p(
-            'Encode documents after the update and compare ranking',
-            '更新后重新编码文档并比较检索排名',
+            'Who comes first with the new cards?',
+            '换上新卡，现在谁排第一？',
           ),
           detail: p(
             'Use the updated table for both the query and the documents. For a document with two tags, average their coordinates. Score each document against rich and compare the order below with the order before training.',

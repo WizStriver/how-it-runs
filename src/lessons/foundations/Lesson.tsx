@@ -1,3 +1,5 @@
+import { FirstGuess } from '../../ui/FirstGuess'
+import { lessonLooks } from '../../content/language/firstLook'
 import { useMemo } from 'react'
 import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
 import { useLessonState } from '../../knowledge/useLessonState'
@@ -175,6 +177,7 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
           <h1>{lesson.title}</h1>
           <p>{lesson.summary}</p>
         </header>
+        <FirstGuess item={lessonLooks[lesson.id]} />
         <div className="nn-work">
           <section
             className="nn-stage"

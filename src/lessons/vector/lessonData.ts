@@ -193,13 +193,14 @@ export function buildExperiment(
     const prior = exactScores.slice().sort(order).slice(0, 3)
     exactScores.push(score(d))
     const best = exactScores.slice().sort(order).slice(0, 3)
-    const lost = prior.find((x) => !best.some((y) => x.id === y.id))
-    const outcome = lost
-      ? ({ kind: 'replaced', lostName: byId.get(lost.id)!.name } as const)
-      : best.some((x) => x.id === d.id)
-        ? ({ kind: 'entered' } as const)
-        : ({ kind: 'outside' } as const)
-    const msg = copy.exactCompare(d.name, fmt(score(d).distance), outcome)
+    const third = prior[2]
+    const distance = score(d).distance
+    const msg = copy.exactCompare(d.name, fmt(distance), third && {
+      name: byId.get(third.id)!.name,
+      distance: fmt(third.distance),
+      tied: third.distance === distance,
+      entered: best.some(x => x.id === d.id),
+    })
     frame('exact', msg.title, msg.detail, {
       active: d.id,
       visited: exactScores.map((x) => x.id),

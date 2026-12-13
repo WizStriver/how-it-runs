@@ -201,3 +201,14 @@
 .journey-weights ul { list-style: none; margin: 8px 0 0; padding: 0; max-width: 32em; }
 .journey-weights li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid #405a4c; }
 .journey-weights b { color: #d6f3ab; font: 600 12px/1.3 var(--mono); }
+
+.journey-weights ol {
+  max-width: 74ch;
+  margin: 6px 0 0;
+  padding-inline-start: 1.4em;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.journey-weights ol li { display: list-item; }
+.journey-weights ol li::marker { color: #d6f3ab; }

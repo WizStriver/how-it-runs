@@ -17,8 +17,8 @@ const overlap: PaperNode = {
     '同样命中两项，应该除以哪张清单的长度？',
   ),
   intro: p(
-    'Three cards really belong: A, B, C. A reader returns some cards. Keep the two lists visible while you decide which question each fraction answers.',
-    '真正应该找回的有 A、B、C 三张卡。读者交回一组卡片。把两张清单摆在眼前，看看两种分数各自要回答什么。',
+    'Your friend asks for cards A, B and C. You bring back A, B, D and E. Two are right. Is that two out of four or two out of three? Try returning just A and B and see which fraction changes.',
+    '朋友要 A、B、C 三张卡。你拿回来 A、B、D、E 四张，对了两张。该算四张里对了两张，还是三张里找回了两张？改成交回 A、B，看看哪个比例变了。',
   ),
   control: p('Returned cards', '实际交回'),
   options: [p('A B D E', 'A B D E'), p('A B', 'A B'), p('A B C D', 'A B C D')],
@@ -57,8 +57,8 @@ const overlap: PaperNode = {
         {
           title: p('Mark each card in both lists', '勾出同时出现的卡'),
           detail: p(
-            'A hit must belong to both lists. A returned D or E uses up a place without adding a hit.',
-            '同时出现在两张清单里的卡才算命中。交回 D 或 E 占了位置，但没有多命中一项。',
+            `Put a tick beside each returned card that is on the wanted list. You get ${s.hits} ticks. Returning extra cards like D can make your pile bigger without increasing the number of ticks.`,
+            `拿一张交回的卡去对清单，清单上有就打个勾。这次打了 ${s.hits} 个勾。多拿一张 D 只会让手里的牌变多，勾数不变。`,
           ),
           rows: [
             row('Wanted', '应找回', wanted.join(' · ')),
@@ -76,8 +76,8 @@ const overlap: PaperNode = {
             '固定分子，换一个问题',
           ),
           detail: p(
-            'Precision asks how many returned cards belong. Recall asks how many wanted cards came back.',
-            '精确率问交回的卡有几张正确；召回率问应找回的卡究竟找回了几张。',
+            `Of the ${found.length} cards you brought back, ${s.hits} were wanted. That is precision. Of the 3 wanted cards, you found ${s.hits}. That is recall. In the parsing experiment each card stands for a labeled group of words.`,
+            `交回的 ${found.length} 张里有 ${s.hits} 张拿对了，这个比例叫精确率。要找的 3 张里找回了 ${s.hits} 张，这个比例叫召回率。回到句法分析实验，一张卡就代表一组带类别的词。`,
           ),
           rows: [
             row(
@@ -132,8 +132,8 @@ const factor: PaperNode = {
     '每一步都用多大的概率，能得到同样的两步结果？',
   ),
   intro: p(
-    'Take two successive chances on a path. Keep their product and find one number that can replace both factors.',
-    '一条路径有前后两步。保持两步概率的乘积，找一个数来替换原来的两个因子。',
+    'Sixteen children enter a game. Some pass the first gate, then only some of those pass the second. Can you give both gates the same chance of success and keep the same expected number of finishers? Try the two unequal chances first.',
+    '16 个小朋友闯两关。过了第一关的人才有机会过第二关。能把两关调成同样的难度，又让平均通关人数不变吗？先试试两关难度不同的情况。',
   ),
   control: p('Chances along the path', '路径上两步的概率'),
   options: [
@@ -155,8 +155,8 @@ const factor: PaperNode = {
         {
           title: p('Multiply the two chances', '乘起两步概率'),
           detail: p(
-            'The second chance applies after the first step succeeds. Keep only the share that survives both steps.',
-            '第二个概率是第一步成功之后的条件概率。只留下两步都成功的那一份。',
+            `Out of 16 entrants we expect 16 × ${a} = ${16*a} to pass the first gate. The next chance applies to just those ${16*a}. On average ${16*a} × ${b} = ${16*product} pass both gates.`,
+            `第一关平均有 16 × ${a} = ${16*a} 人通过。第二关只在这 ${16*a} 人里算，平均有 ${16*a} × ${b} = ${16*product} 人过两关。`,
           ),
           rows: [
             row('First step', '第一步', String(a), a),
@@ -180,8 +180,8 @@ const factor: PaperNode = {
             '把两个因子换成相同的数',
           ),
           detail: p(
-            'The positive number that, multiplied by itself, equals the product is its square root. This equal factor is the geometric mean of the two chances.',
-            '一个正数乘自己，恰好等于刚才的乘积，这个数就是该乘积的正平方根，也是这两个概率的几何平均。',
+            `Find the number that, multiplied by itself, gives ${product}. Its positive square root is about ${g.toFixed(3)}. Use that chance at both gates and we still expect ${16*product} finishers. This is the geometric mean. Would adding the two chances and dividing by two do the same?`,
+            `哪个数乘自己等于 ${product}？取正平方根，约为 ${g.toFixed(3)}。两关都用这个概率，平均仍有 ${16*product} 人通关。这叫几何平均。把两次概率相加再除以二，也能做到吗？`,
           ),
           rows: [
             row(
@@ -228,8 +228,8 @@ const expectation: PaperNode = {
     '平均值可以是一次也取不到的数吗？',
   ),
   intro: p(
-    'Imagine ten equally sized slots on a wheel. A slot pays one counter or zero. Count across the wheel before drawing one slot.',
-    '把转盘分成十个同样大小的格子。有的格子给一枚筹码，其余给零枚。先看整个转盘，再抽一次。',
+    'Spin a wheel with ten equal spaces. You win one counter or none. Why would anyone predict 0.9 counters per spin? Change the number of winning spaces and imagine playing ten times.',
+    '转盘分成十个一样大的格子。每次只能拿一枚或零枚筹码，怎么会有人说平均每次能拿 0.9 枚？换一下中奖格数，想象自己转十次。',
   ),
   control: p('Slots that pay one', '给一枚的格子数'),
   options: [numeric(9), numeric(4)],
@@ -242,8 +242,8 @@ const expectation: PaperNode = {
         {
           title: p('Separate the possible outcomes', '列出一次可能拿到的数'),
           detail: p(
-            'One draw lands in exactly one slot. List the chances of taking one counter and of taking zero.',
-            '一次只会落在一个格子里。分别数出拿一枚和零枚的机会。',
+            `There are ${wins} winning spaces and ${10-wins} empty ones. Each space has the same chance, so you win on ${wins} out of 10 spins on average. An actual set of ten spins can turn out differently.`,
+            `有 ${wins} 格中奖，${10-wins} 格空白，每格机会一样。平均每转 10 次会中 ${wins} 次。真的去转 10 次，结果可能有出入。`,
           ),
           rows: [
             row('One counter', '拿一枚', wins + '/10', average),
@@ -253,8 +253,8 @@ const expectation: PaperNode = {
         {
           title: p('Weight the payout by its chance', '按概率加权'),
           detail: p(
-            'Add each payout multiplied by its probability. The result describes the average across repeated draws.',
-            '各结果分别乘上发生概率，再相加，得到重复抽取时的期望。',
+            `Expect about ${wins} counters for every ten spins. Divide by ten to get ${average} per spin. Equivalently, multiply each payout by its chance and add the results. That long-run average is the expected value.`,
+            `每 10 次平均拿 ${wins} 枚，除以 10 就是每次 ${average} 枚。也可以把每种奖品的数量乘以拿到它的概率再相加。这个长期平均数就叫期望。`,
           ),
           rows: [
             row(

@@ -1,6 +1,6 @@
 import { outcomeAt } from '../../knowledge/language-sampling'
 import { useLanguage } from '../../i18n/Language'
-import { forward, probabilities, trainBias, vocab } from './model'
+import { forward, probabilities, trainBias, vocab, workedColumns } from './model'
 import {
   Bars,
   Caption,
@@ -40,6 +40,13 @@ export function GenerationScene({
           }
           values={run.output[tokens.length - 1]}
         />
+      )}
+      {step === 0 && (
+        <Formula>
+          {t('Score for home', 'home 的得分')} ≈{' '}
+          {run.output[tokens.length - 1].map((x, i) => `(${num(x)} × ${workedColumns.home[i]})`).join(' + ')}
+          {' ≈ '}{num(run.logits[vocab.indexOf('home')])}
+        </Formula>
       )}
       {step === 3 && <Ribbon tokens={next} active={next.length - 1} />}
       <Bars
@@ -155,6 +162,8 @@ export function LearningScene({
           </table>
         </div>
         <Formula>
+          {vocab[target]} · p − y ≈ {num(lesson.before[target], 3)} − 1 ≈ {num(lesson.gradient[target], 3)}
+          <br />
           b′[{vocab[target]}] = 0 − {num(rate)} × (
           {num(lesson.gradient[target], 3)}) ≈ {num(lesson.bias[target], 3)}
         </Formula>

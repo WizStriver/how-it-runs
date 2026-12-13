@@ -14,10 +14,10 @@ const sigmoid = (x: number) => 1 / (1 + Math.exp(-x))
 const gate: ConceptNode = {
   id: 'book-sigmoid',
   section: 'Nielsen · 1, 3–5',
-  title: p('When does a smooth gate stop responding?', '平滑的门什么时候对输入不再敏感？'),
+  title: p('Where is the dimmer most sensitive?', '旋钮在哪一段最灵敏？'),
   intro: p(
-    'Two switches can make the same decision but differ in how much their output moves after a tiny change. Inspect the middle and the tails of a smooth switch.',
-    '两个开关的判断可以相同，但当输入轻微改变时，响应幅度可能不同。对比平滑开关的中间和两端。',
+    'Turn a lamp from nearly dark to half bright to nearly full. At each setting nudge the dial up by 0.1. Which nudge changes the light most? The curve that turns dial settings into brightness is a sigmoid.',
+    '一盏灯从快熄灭到半亮，再到快全亮。在三个位置分别把旋钮拧大 0.1，哪里亮度变化最大？把旋钮读数变成亮度的这条曲线叫 sigmoid。',
   ),
   control: p('Incoming score z', '输入总分 z'),
   options: [-4, 0, 4].map(scalar),
@@ -47,19 +47,19 @@ const gate: ConceptNode = {
     return {
       frames: [
         step(
-          p('Read the height of the gate', '读取开关的高度'),
+          p('Start with half brightness', '先找亮一半的位置'),
           p(
-            'A gate returns a number from zero to one. At zero it is half open. Increasing the score opens it further.',
-            '门的开度在零到一之间。总分为零时开一半，分数越高开得越大。',
+            'Brightness a runs from 0 to 1. At dial reading z = 0, exp(0) = 1, so a = 1 ÷ (1 + 1) = 0.5. Try either end of the dial and check the bar.',
+            '亮度 a 在 0 到 1 之间。旋钮读数 z = 0 时，指数函数 exp(0) = 1，所以亮度是 1 ÷ (1 + 1) = 0.5。把读数换成两端的数，看看亮度条。',
           ),
           row('Score', '总分', z),
           row('a = 1 / (1 + exp(−z))', 'a = 1 / (1 + exp(−z))', fmt(a), a),
         ),
         step(
-          p('Nudge the score by 0.1', '把分数轻推 0.1'),
+          p('Predict how much brighter it gets', '多拧 0.1 会亮多少？'),
           p(
-            'The local slope describes output change per unit of input, measured over a tiny interval. For this gate the exact slope is a times (1 − a).',
-            '局部斜率表示在极小区间，输入每变一个单位对应多少输出变化。这个门的斜率恰好是 a 乘以 (1 − a)。',
+            'The slope of this curve is a × (1 − a). At half brightness that is 0.5 × 0.5 = 0.25. A nudge of 0.1 there should add about 0.025. Compare with the actual change at your setting.',
+            '这条曲线的斜率等于 a × (1 − a)。半亮时是 0.5 × 0.5 = 0.25，拧大 0.1，亮度就会增加约 0.025。看看你选的位置实际增加多少。',
           ),
           row('New output', '新开度', fmt(next), next),
           row('Output change', '开度变化', fmt(next - a, 5)),
@@ -99,10 +99,10 @@ const gate: ConceptNode = {
 const chain: ConceptNode = {
   id: 'book-chain',
   section: 'Nielsen · 2, 5, 6',
-  title: p('How does one small change pass through two operations?', '一个小改动怎样连续穿过两道运算？'),
+  title: p('What happens when one dial feeds another?', '两个旋钮前后相连，改动会变多大？'),
   intro: p(
-    'A knob changes a signal. A second knob multiplies the signal again. Follow a +0.1 nudge from input to output, keeping all other knobs fixed.',
-    '一个旋钮改变信号，下一道运算再乘一次。给输入加 0.1，固定其他旋钮，追踪最后的变化。',
+    'Suppose the first box doubles a change and the second triples it. An extra 0.1 enters the first box. Sketch what comes out, then change the second multiplier to −3.',
+    '第一个盒子把变化放大 2 倍，第二个再放大 3 倍。入口多送进 0.1，出口会多多少？先算一遍，再把第二个倍率改成 −3。',
   ),
   control: p('Gains of the two stages', '两道运算各自的倍率'),
   options: [scalar('2 → 3'), scalar('2 → −3'), scalar('0.5 → 0.5')],
@@ -136,19 +136,19 @@ const chain: ConceptNode = {
     return {
       frames: [
         step(
-          p('Send a small change into stage one', '向第一段送入小改动'),
+          p('Follow just the extra 0.1', '只跟着多出来的 0.1 走'),
           p(
-            'The first rule is y = ax. Multiplying x by a also multiplies a change in x by a.',
-            '第一道规则是 y = ax。输入乘以 a，输入的变化也就乘以 a。',
+            `The first box multiplies everything by ${a}. The original reading stays in both runs, so subtracting the two results leaves just the extra ${fmt(middle)}.`,
+            `第一盒把输入乘 ${a}。两次都有原来那部分，结果相减，原来的部分正好抵消，留下多出来的 ${fmt(middle)}。`,
           ),
           row('Input change', '输入变化', '+0.1'),
           row('Change in the middle', '中间变化', '0.1 × ' + a + ' = ' + fmt(middle)),
         ),
         step(
-          p('Carry the change through stage two', '再穿过第二段'),
+          p('Use the middle change as the new input', '把中间多出来的数送进第二盒'),
           p(
-            'The next rule takes the changed middle value as its own input. Consecutive gains multiply. For nonlinear rules their local slopes give the first-order approximation.',
-            '第二道规则接收已经变过的中间值。连续的倍率相乘。对于非线性规则，把局部斜率相乘可以近似一个微小变化。',
+            `The second box receives ${fmt(middle)} extra, then multiplies it by ${b}. A negative multiplier reverses the direction. For a curved rule we multiply local slopes to estimate very small changes. This is the chain rule.`,
+            `第二盒收到的变化是 ${fmt(middle)}，还要乘 ${b}。如果倍率为负，变化方向就反过来。遇到曲线也能把各处斜率连乘，估算很小的改动，这叫链式法则。`,
           ),
           row('Output change', '输出变化', fmt(middle) + ' × ' + b + ' = ' + fmt(end)),
           row('Total gain', '全程倍率', a + ' × ' + b + ' = ' + fmt(a * b)),
@@ -187,10 +187,10 @@ const chain: ConceptNode = {
 const mean: ConceptNode = {
   id: 'book-mean',
   section: 'Nielsen · 1–3',
-  title: p('How do several examples vote on a single update?', '几个样本怎样合起来决定一次更新？'),
+  title: p('What if two examples pull opposite ways?', '两道练习题想把旋钮往相反方向拧，怎么办？'),
   intro: p(
-    'A signed slope is one example’s vote. A batch update first gives every example equal weight, even when their signs disagree.',
-    '每个样本用带符号的斜率投一票。小批量更新先让每个样本占相等份额，即使它们意见相反。',
+    'One example gets easier if you turn a knob up. The other gets harder. Give each example an equal say, then swap +1 for +3. When would the knob stay put?',
+    '旋钮调大一点，一道题错得更少，另一道却错得更多。每道题的话语权一样。先试 −3 和 +1，再把 +1 换成 +3，哪次旋钮会停在原地？',
   ),
   control: p('Slopes in the batch', '小批量中的斜率'),
   options: [scalar('[−3, +1]'), scalar('[−3, +3]'), scalar('[−1, +3]')],
@@ -217,20 +217,20 @@ const mean: ConceptNode = {
     return {
       frames: [
         step(
-          p('Keep the signs of both votes', '保留两票的方向'),
+          p('Read the signs before adding', '先看正负号，再把两票相加'),
           p(
-            'Add the two scores before averaging. Opposite signs can cancel.',
-            '先把两个带符号的数相加。方向相反的票可以相互抵消。',
+            `A negative slope means raising the weight slightly reduces that example’s loss. A positive slope means it increases. Adding ${a} and ${b} gives ${a + b}. Keep the signs so opposing effects can cancel.`,
+            `斜率为负表示稍微调大权重能让这道题的损失下降，为正表示损失上升。把 ${a} 和 ${b} 相加得到 ${a + b}。保留符号，方向相反的作用才能互相抵消。`,
           ),
           row('First slope', '第一票', a),
           row('Second slope', '第二票', b),
           row('Sum', '总和', a + b),
         ),
         step(
-          p('Give each example half the vote', '每个样本占一半'),
+          p('Go against the average slope', '取完平均，往反方向走'),
           p(
-            'Divide the sum by the number of examples. With a step size of one, subtract the mean from the current weight.',
-            '总和除以样本数。若步长为一，就从原权重中减去这个平均值。',
+            `Two examples divide the total by 2. The mean slope is ${fmt(g)}. Choose a step size of 1 and start at 0. Subtracting the slope gives 0 − (${fmt(g)}) = ${fmt(-g)}.`,
+            `共两道题，总和除以 2，平均斜率是 ${fmt(g)}。这次步长取 1，从 0 出发，减掉这个斜率就得到 0 − (${fmt(g)}) = ${fmt(-g)}。`,
           ),
           row('Mean', '均值', fmt(a + b) + ' / 2 = ' + fmt(g)),
           row('Update from w = 0', '从 w = 0 更新到', fmt(-g)),
@@ -253,10 +253,10 @@ const mean: ConceptNode = {
 const evaluation: ConceptNode = {
   id: 'book-heldout',
   section: 'Nielsen · 3, 6',
-  title: p('Which measurements can choose a model?', '选模型时该看哪组测量？'),
+  title: p('Who wins on questions they have never seen?', '练习全对，遇到新题也能赢吗？'),
   intro: p(
-    'Fit two lines on one set of points. Keep a second set aside while fitting. A change that helps one set can hurt the other.',
-    '在一组数据上拟合两条线，拟合时留出另一组数据。对其中一组有利的变化，在另一组上可能适得其反。',
+    'B gets both practice questions exactly right. A misses each by one. Now compare them on two new questions. Change how far B missed on those questions. Does the winner change?',
+    '练习题里 B 两道全对，A 两道都差 1。换两道没练过的题再比。试着改一下 B 在新题上差多少，获胜者会换人吗？',
   ),
   control: p('Held-out errors of the second fit', '第二次拟合在留出集上的误差'),
   options: [scalar('[1, 3]'), scalar('[0, 1]')],
@@ -283,19 +283,19 @@ const evaluation: ConceptNode = {
     return {
       frames: [
         step(
-          p('Fit on the training points', '用训练点拟合'),
+          p('Count a miss on either side', '多猜 1 和少猜 1 都算错'),
           p(
-            'The training errors of B are both zero. That shows how closely it fits the points used to set its weights.',
-            'B 的两个训练误差都是零，这反映它对调整权重用过的点的拟合程度。',
+            'A missed by +1 and −1. Adding would hide both misses. Square each first, then average to get (1² + (−1)²) ÷ 2 = 1. This mean squared error, or MSE, is 0 for B on the practice questions.',
+            'A 一次多猜 1，一次少猜 1，直接相加就把两个错误都藏掉了。先平方，再平均，得到 (1² + (−1)²) ÷ 2 = 1。这叫均方误差，简称 MSE。B 在练习题上是 0。',
           ),
           row('A · training errors', 'A · 训练误差', '[1, −1] → MSE 1'),
           row('B · training errors', 'B · 训练误差', '[0, 0] → MSE 0'),
         ),
         step(
-          p('Use fresh points to choose', '用留出的点选择'),
+          p('Choose on a fresh pair', '用新题挑选模型'),
           p(
-            'Square each validation error to avoid sign cancellation, then average. Save the final test set until model selection is over.',
-            '把各个验证误差平方以免正负抵消，再求平均。最后的测试集留到选完模型后才使用。',
+            `On the validation pair B gets ${i ? '(0² + 1²) ÷ 2 = 0.5' : '(1² + 3²) ÷ 2 = 5'}. Compare that with A’s 1. Once you have used this pair to choose, save a separate test pair to check the winner.`,
+            `在两道验证题上，B 的均方误差是 ${i ? '(0² + 1²) ÷ 2 = 0.5' : '(1² + 3²) ÷ 2 = 5'}。跟 A 的 1 比一比。用过这两题来挑模型，最后评估获胜者就要另留一套测试题。`,
           ),
           row('A · validation errors', 'A · 验证误差', '[1, −1] → MSE 1'),
           row('B · validation errors', 'B · 验证误差', i ? '[0, 1] → MSE 0.5' : '[1, 3] → MSE 5'),

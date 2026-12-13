@@ -1,3 +1,5 @@
+import { FirstGuess } from '../../ui/FirstGuess'
+import { lessonLooks } from '../../content/language/firstLook'
 import { useMemo } from 'react'
 import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
 import { useLessonState } from '../../knowledge/useLessonState'
@@ -134,6 +136,7 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
         </div>
         <h1>{lesson.title}</h1>
         <p className="tf-intro">{lesson.summary}</p>
+        <FirstGuess item={lessonLooks[lesson.id]} />
         {part === 0 && (
           <p className="tf-prerequisite">
             <a href="#before-transformer-examples">

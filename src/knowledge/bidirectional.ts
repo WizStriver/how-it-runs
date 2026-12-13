@@ -29,8 +29,8 @@ export const bidirectionalNode: PaperNode = {
     '原文中的一个词怎样同时带上左右两边的信息？',
   ),
   intro: p(
-    'The encoder leaves a note at “sleep”. Change only the word before or after it. Two one-coordinate recurrent readers make the change visible. The paper pairs two gated recurrent networks.',
-    '编码器要在 sleep 处留下一份笔记。只换它前面或后面的词，看两位各带一个数的循环读者怎样改变笔记。原论文把两个门控循环网络的状态按位置拼接。',
+    'In “cats sleep here”, who sleeps? Where? One reader starts from “cats”, the other from “here”. What does each know when they reach “sleep”? Swap one neighbor to find out.',
+    '读 cats sleep here（猫在这里睡觉），谁在睡？在哪睡？一个人从 cats 开始，另一个人从 here 开始。读到 sleep 时，各知道了什么？换掉一边的词试试。',
   ),
   control: p('Source sentence', '原句'),
   options: sentences.map((words) => p(words.join(' '), words.join(' '))),
@@ -60,6 +60,8 @@ export const bidirectionalNode: PaperNode = {
   ],
   run(choice) {
     const { words, forward, backward, middle } = traceAnnotation(choice)
+    const [left, , right] = words
+    const [middleLeft, middleRight] = middle
     const title = (en: string, zh: string) => p(en, zh)
     const scanRows = (direction: 'forward' | 'backward') => {
       const states = direction === 'forward' ? forward : backward
@@ -78,24 +80,24 @@ export const bidirectionalNode: PaperNode = {
         {
           title: title('Read left to right', '从左往右读'),
           detail: p(
-            'Start the state at zero. Each word adds its input coordinate to half the preceding state before tanh. Stop at sleep and note the result.',
-            '初始状态为零。每个词把自己的坐标加上前一状态的一半，再取 tanh。读到 sleep 时，记下那个数。',
+            `We assign small numbers by hand. Start at 0, add each word’s number to half the last result, then squeeze it between −1 and 1 with tanh. At “sleep” you have seen only “${left}” and “sleep”.`,
+            `每个词的数由我们先填好。从 0 出发，每到一词，把它的数加上前一次结果的一半，再用 tanh 压到 −1 和 1 之间。到 sleep 时，只读过 ${left} 和 sleep。`,
           ),
           rows: scanRows('forward'),
         },
         {
           title: title('Read the same positions in reverse', '沿同一组位置从右往左读'),
           detail: p(
-            'A second reader starts at the far right. Here its weights match the first reader for easy comparison. A trained bidirectional encoder can learn separate weights.',
-            '另一位读者从最右端出发。为了方便手算，两位读者用相同权重；训练双向编码器时，两组权重可以分别学习。',
+            `Start again at 0 on the right. At “sleep”, this reader has already seen “${right}”. We use the same rule both ways for comparison. The paper trains two separate readers with gates.`,
+            `从右边重新记 0。读到 sleep 时，这个人已经读过 ${right}。为了方便比较，两人用同一条规则。论文里分别训练两个带门的循环网络。`,
           ),
           rows: scanRows('backward'),
         },
         {
           title: title('Join the states at the same position', '在同一个词的位置拼接两个状态'),
           detail: p(
-            'Each source word gets one row with two coordinates. The decoder can score and mix these rows at every target step.',
-            '每个源词得到一行两个坐标。解码器每写一个译词，都可以给这些行重新打分和加权。',
+            `Put the two readings side by side at “sleep”. The first number (${f(middleLeft)}) carries a clue about who, and the second (${f(middleRight)}) carries a clue about where. Keep both for the translator.`,
+            `把 sleep 处两个人的读数并排写下。第一个数 ${f(middleLeft)} 带着“谁”的线索，第二个数 ${f(middleRight)} 带着“在哪”的线索。两份都留给翻译器。`,
           ),
           rows: words.map((w, i) => ({
             label: p(w, w),
@@ -105,8 +107,8 @@ export const bidirectionalNode: PaperNode = {
         {
           title: title('Compare the middle word with the original sentence', '将中间词与原句对照'),
           detail: p(
-            'Changing the right neighbor only affects the backward coordinate of sleep. Changing the left neighbor only affects its forward coordinate. Switch the sentence to test both predictions.',
-            '只换右边的邻词，sleep 只有反向坐标会变；只换左边的邻词，只有正向坐标会变。切换原句可以逐一检验。',
+            'Swap “here” for “there”. Only the reader coming from the right can notice that swap by the time they reach “sleep”. Now swap “cats” for “dogs”. Which number stays put?',
+            '把 here 换成 there。到达 sleep 时，只有从右边来的人能察觉这个变化。再把 cats 换成 dogs，哪一个数会保持不动？',
           ),
           rows: [
             { label: p('cats sleep here', 'cats sleep here'), value: coordinates(baseline) },

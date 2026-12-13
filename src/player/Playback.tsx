@@ -87,7 +87,7 @@ export function Playback({ player }: { player: Player }) {
         value={speed}
         onChange={(event) => setSpeed(Number(event.target.value))}
       >
-        {[0.5, 1, 1.5, 2].map((n) => (
+        {[0.25, 0.5, 1, 1.5, 2].map((n) => (
           <option key={n} value={n}>
             {n}×
           </option>

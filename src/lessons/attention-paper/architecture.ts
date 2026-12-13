@@ -326,11 +326,11 @@ const ARCH_ROUTE_ZH = ['编码器栈', '解码器栈', '完整编解码链路'] 
 
 const architectureNode: PaperNode = {
   id: 'architecture',
-  title: p('Original Encoder–Decoder Blueprint', '原论文编码–解码总览图'),
+  title: p('How does a translator read a sentence and write the next word?', '翻译器怎么一边读原文，一边写下一个词？'),
   section: '§3',
   intro: p(
-    'Trace how Figure 1 chains embedding + PE, bidirectional & masked attention, per-token FFN + Post-Norm, and tied logits. Each stage below uses a self-contained mini-example labeled with its own vector width and tokens.',
-    '沿着论文 Figure 1 主干，对照词嵌入加位置、双向与掩码注意力、逐词前馈与后归一化，以及共享权重词表打分。下面每站采用独立的微型算例，并在卡片中标清各自的维数与词元，不与单一全局张量混淆。',
+    'Try the reader first. The encoder can read the entire source. The writer, called the decoder, can check the source but only the part of the translation already written. Each stop uses a fresh mini-example with two or four numbers per word.',
+    '先试试负责读的编码器，它能看整句原文。再换成负责写的解码器，它能查原文，译文却只能看到已经写好的部分。每站换一道独立的小题，每个词用两个或四个数表示。',
   ),
   control: p('Trace route', '追踪路径'),
   options: [
@@ -351,10 +351,10 @@ const architectureNode: PaperNode = {
     const ffn = computeFfnPostNorm(true)
 
     const encEntryFrame: Frame = {
-      title: p('1 · Embed × √d + position (4D snippet · "cat")', '1 · 词嵌入乘以 √d 后加位置（4 维示例 · "cat"）'),
+      title: p('Give “cat” a place in the sentence (4D)', '给 cat 标上它的位置（4 维）'),
       detail: p(
-        'Mini-example (4D token "cat"): scale E[cat] by √4 = 2 before adding sinusoidal PE(2), keeping word identity stronger than position.',
-        '独立示例（4 维词元 "cat"）：先把 E[cat] 乘 √4 = 2 再与正弦 PE(2) 相加，使词义模长不被位置信号淹没。',
+        'The word table gives “cat” four numbers. Double them because √4 = 2, then add the row for position 2, counting from zero. The first slot becomes about 1.6 + 0.91 = 2.51. Now even identical words can carry different position clues.',
+        '词表给 cat 四个数。按论文的规则先乘 √4，也就是乘 2，再加上位置 2 的那行数。位置从 0 开始数。第一格约为 1.6 + 0.91 = 2.51。这样同一个词换个位置也能看出差别。',
       ),
       rows: [
         { label: p('2 × E[cat]', '缩放词向量 2 × E[cat]'), value: formatVec(tied.scaledInput, 2), magnitude: clamp01(tied.embNorm / 2.5) },
@@ -364,10 +364,10 @@ const architectureNode: PaperNode = {
     }
 
     const encSelfFrame: Frame = {
-      title: p('2 · Encoder bidirectional self-attention (2D snippet · "bank river boat")', '2 · 编码器双向自注意力（2 维示例 · "bank river boat"）'),
+      title: p('What clues does “bank” get from “river” and “boat”? (2D)', 'bank 能从 river 和 boat 得到什么线索？（2 维）'),
       detail: p(
-        'Mini-example (2D tokens "bank river boat"): unmasked encoder positions read left and right neighbors; query "bank" pulls context from "river" and "boat".',
-        '独立示例（2 维词句 "bank river boat"）：编码器不加掩码，全句互相可见；查询词 "bank" 同时读取右侧的 "river" 与 "boat"。',
+        'A bank could hold money or border a river. Read across the bank row. The encoder can already see both later words. The percentages say how much of each word’s information goes into the new row for bank.',
+        'bank 既能指银行，也能指河岸。顺着 bank 这一行往右看，读原文时，后面的 river（河流）和 boat（船）都看得见。百分比表示写 bank 的新笔记时，各取了多少信息。',
       ),
       heatmap: heatmap(
         SELF_TOKENS.map((t, i) => activeTokPair(t, i === 0)),
@@ -382,10 +382,10 @@ const architectureNode: PaperNode = {
     }
 
     const ffnFrame: Frame = {
-      title: p('3 · Position-wise FFN + Post-Norm (4D snippet · token x)', '3 · 逐词前馈网络与 Post-Norm（4 维示例 · 单词 x）'),
+      title: p('Revise one word’s notes (4D)', '给一个词的笔记做修改（4 维）'),
       detail: p(
-        'Mini-example (4D token x): independently expand 4 → 6 via ReLU, project back to 4D, add residual x, and apply LayerNorm(x + FFN(x)).',
-        '独立示例（4 维词向量 x）：每个位置独立先升维（4 → 6）经 ReLU 激活再压回 4 维，相加残差后做 LayerNorm。',
+        'Keep a copy of the four numbers. A small network computes six temporary numbers, changes negative ones to zero, then produces four edits. Add them to the copy and put the result on a common scale. Each word gets the same treatment.',
+        '保留原来的四个数。小网络先算出六个临时数，把负数改成零，再算出四个修改量。把修改量加到原件上，再把结果调到统一的尺度。每个词都按这套步骤做。',
       ),
       rows: [
         { label: p('Active ReLU units', 'ReLU 非零单元数'), value: `${ffn.activeReluCount} / 6`, magnitude: ffn.activeReluCount / 6 },
@@ -418,10 +418,10 @@ const architectureNode: PaperNode = {
       return {
         frames: [
           {
-            title: p('1 · Masked decoder self-attention (2D snippet · "the cat sat")', '1 · 解码器掩码自注意力（2 维示例 · "the cat sat"）'),
+            title: p('Can “the cat” peek at “sat”? (2D)', '读到 the cat，能偷看 sat 吗？（2 维）'),
             detail: p(
-              'Mini-example (2D target "the cat sat"): each newly chosen word appends to the right end of the shifted decoder prefix, receives embedding + PE, and masks later tokens with −∞.',
-              '独立示例（2 维目标句 "the cat sat"）：上一轮刚选出的词会接到右移后的解码器输入末尾、加上词嵌入与位置编码，再由 −∞ 掩码遮住更靠后的词。',
+              'At the word “cat” we are practicing what comes next. Read the middle row. Only “the” and “cat” may help, because “sat” is the answer. Once the model chooses a word it can read it in the next round.',
+              '在 cat 这一行，我们练习猜下一个词。只允许看 the 和 cat，因为 sat 正是要猜的答案。模型选好一个词后，下一轮才可以读到它。',
             ),
             heatmap: heatmap(
               CAUSAL_TOKENS.map((t, i) => activeTokPair(t, i === 1)),
@@ -435,10 +435,10 @@ const architectureNode: PaperNode = {
             ],
           },
           {
-            title: p('2 · Cross-attention queries encoder (2D snippet · "le chat noir" → "black")', '2 · 交叉注意力读编码器记忆（2 维示例 · "le chat noir" → "black"）'),
+            title: p('Read a color at the end of the French sentence (2D)', '回头看法语原句末尾的颜色（2 维）'),
             detail: p(
-              'Mini-example (2D source "le chat noir"): decoder queries ("black", "cat") cross over to read every unmasked source Key and Value across reversed word order.',
-              '独立示例（2 维原句 "le chat noir"）：解码器查询词（"black"、"cat"）跨句读取全部未被掩蔽的源句键和值。',
+              'In French, “le chat noir” puts black after cat. In English, “the black cat” puts it first. The writer can look directly at “noir” even though it comes last. Compare the largest share in each row.',
+              '法语 le chat noir 把黑色放在猫后面，英语 the black cat 把黑色放在猫前面。写英文时，模型可以直接去看排在最后的 noir（黑色）。看看每行最大的份额落在哪个词上。',
             ),
             heatmap: heatmap(
               CROSS_TARGET_TOKENS.map((t, i) => activeTokPair(t, i === 0)),
@@ -474,10 +474,10 @@ const architectureNode: PaperNode = {
       frames: [
         encSelfFrame,
         {
-          title: p('2 · Decoder append + causal mask + cross blend (2D snippets)', '2 · 解码器接词、因果掩码与交叉对齐（2 维示例）'),
+          title: p('Which words may the writer read? (2D)', '写译文时，哪些词能看？（2 维）'),
           detail: p(
-            `Appending each chosen token feeds shifted decoder self-attention (future blocked at ${fmt(causal.weights[2] * 100, 1)}%), then cross-attention reads source "noir" at ${fmt(cross.weights[2] * 100, 1)}%.`,
-            `刚选出的词接到解码器右移输入后，先由因果掩码把未来目标词阻断在 ${fmt(causal.weights[2] * 100, 1)}%，再经交叉注意力提取原句 "noir" 的 ${fmt(cross.weights[2] * 100, 1)}% 信息。`,
+            `The rule depends on which sentence you read. In the practice translation the hidden answer gets ${fmt(causal.weights[2] * 100, 1)}%. In the French example the whole source is available, so “noir” can get ${fmt(cross.weights[2] * 100, 1)}% even from the last position.`,
+            `先分清读的是哪句话。练习写译文时，被挡住的答案只占 ${fmt(causal.weights[2] * 100, 1)}%。换到法语原文的例子，整句都能看，排在最后的 noir 也能分到 ${fmt(cross.weights[2] * 100, 1)}%。`,
           ),
           heatmap: heatmap(
             CROSS_TARGET_TOKENS.map((t, i) => activeTokPair(t, i === 0)),
@@ -492,10 +492,10 @@ const architectureNode: PaperNode = {
         },
         ffnFrame,
         {
-          title: p('4 · Tied linear projection & softmax (4D snippet · {cat, dog, naps})', '4 · 共享权重矩阵打分并输出概率（4 维示例 · {cat, dog, naps}）'),
+          title: p('Which of three words comes next? (4D)', '三个词里，下一个选谁？（4 维）'),
           detail: p(
-            'Mini-example (4D exit): decoder state h = [0.6, 0.5, 0.1, 0.8] dots with tied matrix E, then softmax predicts the next word to append at step t+1.',
-            '独立示例（4 维输出层）：顶层向量 h = [0.6, 0.5, 0.1, 0.8] 与输入共享的词嵌入 E 做点积打分，softmax 选出下一轮要接在前缀后的词。',
+            'Start this last example with the four numbers [0.6, 0.5, 0.1, 0.8]. Match them against each word’s row in the original table. Turn the three scores into percentages with softmax, then pick the largest.',
+            '这道小题从给定的四个数 [0.6, 0.5, 0.1, 0.8] 开始。拿它们跟原词表里的每个词逐格相乘再相加。把三个分数用 softmax 换成百分比，选最大的那个。',
           ),
           rows: TIED_VOCAB.map((w, i) => ({
             label: p(`P(${w} | h)`, `候选 "${w}" 概率`),
@@ -513,8 +513,8 @@ const architectureNode: PaperNode = {
       ),
       correct: 2,
       reason: p(
-        `After scaling inputs by √4 = ${fmt(tied.factor, 0)}, reading source/target context, and Post-Norm, dotting h with tied matrix E scores "naps" highest at ${fmt(tied.logits[2], 2)} (${fmt(tied.probs[2] * 100, 1)}%).`,
-        `经历 √4 = ${fmt(tied.factor, 0)} 词嵌入缩放、多层注意力与后归一化后，用共享矩阵 E 算得的得分以 "naps" 最高（logit=${fmt(tied.logits[2], 2)}，概率 ${fmt(tied.probs[2] * 100, 1)}%）。`,
+        `In the final example, matching the supplied row h with each word gives “naps” the highest score, ${fmt(tied.logits[2], 2)} (${fmt(tied.probs[2] * 100, 1)}%).`,
+        `在最后这道小题里，拿给定的 h 和每个词比较，naps 得分最高（logit=${fmt(tied.logits[2], 2)}，概率 ${fmt(tied.probs[2] * 100, 1)}%）。`,
       ),
     }
   },
@@ -667,11 +667,11 @@ const architectureNode: PaperNode = {
 
 const selfAttentionNode: PaperNode = {
   id: 'self-attention',
-  title: p('Scaled Dot-Product Self-Attention', '缩放点积自注意力'),
+  title: p('How does “bank” decide which nearby words to read?', 'bank 该多看旁边的哪个词？'),
   section: '§3.2.1',
   intro: p(
-    'Compare one token’s Query against every Key in the same sentence, divide by √d_k, apply softmax, and blend Values.',
-    '同一句话内，拿当前词的查询 Q 逐一与全句每个词的键 K 做点积并除以 √d_k，归一化后对值向量 V 加权求和。',
+    'Imagine reading “bank river boat”. The clues for bank include the other two words. Pick a word and follow how it splits 100% of its attention among the three. Reading within the same sentence is self-attention.',
+    '看到 bank、river（河流）、boat（船），你会想到银行还是河岸？选一个词，看看它把 100% 的注意力怎样分给这三个词。在同一句话里互相找线索，就叫自注意力。',
   ),
   control: p('Query token', '发起查询的词'),
   options: [
@@ -688,22 +688,22 @@ const selfAttentionNode: PaperNode = {
     return {
       frames: [
         {
-          title: p('1 · Dot products Q·K / √d_k', '1 · 计算点积并除以 √2'),
+          title: p('Match two numbers at a time', '一次比较两格数'),
           detail: p(
-            `Query "${r.queryToken}" (${formatVec(r.q, 1)}) pairs with every Key in "bank river boat" and scales by √2 ≈ ${fmt(r.scale, 3)}.`,
-            `查询词 "${r.queryToken}"（${formatVec(r.q, 1)}）与三个键分别算点积，再除以 √2 ≈ ${fmt(r.scale, 3)}。`,
+            `We gave each word two numbers for asking (Q) and two for matching (K). Take the question from “${r.queryToken}”, ${formatVec(r.q, 1)}. Multiply matching slots, add, then divide by √2 because each key has two slots.`,
+            `我们给每个词预填两格提问用的数（查询 Q）和两格匹配用的数（键 K）。拿出 ${r.queryToken} 的 ${formatVec(r.q, 1)}。对应格相乘后相加，再按键的格数除以 √2。`,
           ),
           rows: SELF_TOKENS.map((tok, i) => ({
             label: p(`Score for "${tok}"`, `对 "${tok}" 的缩放分`),
-            value: `${fmt(r.rawDots[i], 2)} / √2 = ${fmt(r.scaled[i], 3)}`,
+            value: `${formatVec(SELF_K[tok])} → ${fmt(r.rawDots[i], 2)} / √2 ≈ ${fmt(r.scaled[i], 3)}`,
             magnitude: clamp01(Math.max(0, r.scaled[i]) / Math.max(1e-6, maxScore)),
           })),
         },
         {
-          title: p('2 · Softmax turns scores into shares', '2 · Softmax 归一化权重总和为 1'),
+          title: p('Divide one whole among the words', '把 100% 分给三个词'),
           detail: p(
-            `Exponentiating scaled scores for "${r.queryToken}" gives positive attention weights [${r.weights.map((w) => fmt(w * 100, 1) + '%').join(', ')}] adding to 100%.`,
-            `对 "${r.queryToken}" 的缩放分取指数并归一化，得到相加等于 100% 的权重份额 [${r.weights.map((w) => fmt(w * 100, 1) + '%').join(', ')}]。`,
+            `Raise e (about 2.718) to each score, then divide each result by the total. This rule is called softmax. For “${r.queryToken}”, the highest score gives “${topTok}” the largest share, ${fmt(r.weights[topIdx] * 100, 1)}%.`,
+            `把分数当指数来算 e（约 2.718）的次方，再把每个结果除以总和，这就是 softmax。对 ${r.queryToken} 来说，${topTok} 得分最高，分走了 ${fmt(r.weights[topIdx] * 100, 1)}%。`,
           ),
           heatmap: heatmap(
             [p(`Query "${r.queryToken}"`, `查询 "${r.queryToken}"`)],
@@ -717,10 +717,10 @@ const selfAttentionNode: PaperNode = {
           })),
         },
         {
-          title: p('3 · Full 3×3 map & blended Value', '3 · 完整 3×3 矩阵与加权混合 V 向量'),
+          title: p('What comes back to the selected word?', '选中的词最后读到了什么？'),
           detail: p(
-            `Compare active row "${r.queryToken}" across the full 3×3 matrix while its Values combine into ${formatVec(r.mixed, 3)}.`,
-            `对照下方全句 3×3 注意力矩阵中当前的 "${r.queryToken}" 行，按对应权重混合出 V 向量 ${formatVec(r.mixed, 3)}。`,
+            `Follow the marked row. Each word also has content to pass along, called its value V. The first slots are 1, 0 and 0.2. Taking the share of each gives ${fmt(r.weights[0])} × 1 + ${fmt(r.weights[1])} × 0 + ${fmt(r.weights[2])} × 0.2 ≈ ${fmt(r.mixed[0])}. Repeat for the second slots.`,
+            `读箭头标记的那行。每个词还有要传递的内容，叫值 V。三份内容的第一格分别是 1、0、0.2，按份额取回 ${fmt(r.weights[0])} × 1 + ${fmt(r.weights[1])} × 0 + ${fmt(r.weights[2])} × 0.2 ≈ ${fmt(r.mixed[0])}。第二格也这样算。`,
           ),
           heatmap: heatmap(
             SELF_TOKENS.map((t) => activeTokPair(t, t === r.queryToken)),
@@ -799,11 +799,11 @@ const selfAttentionNode: PaperNode = {
 
 const causalAttentionNode: PaperNode = {
   id: 'causal-attention',
-  title: p('Masked Causal Self-Attention', '因果掩码自注意力'),
+  title: p('Can the model see the word it is supposed to guess?', '猜下一个词时，能偷看到答案吗？'),
   section: '§3.2.1 / §3.2.3',
   intro: p(
-    'During autoregressive decoding, future positions are masked with −∞ before softmax so position t cannot peek at t+1.',
-    '自回归解码训练时，在 softmax 之前把未来位置加 −∞ 掩盖，保证第 t 位绝不偷看 t+1。',
+    'Cover “sat” in “the cat sat”. At “cat” the model should guess what comes next. Training has the answer on the same sheet, so we cover it with a causal mask. Turn the mask off to see what leaks through.',
+    '把 the cat sat 里的 sat 遮住。读到 cat 时，要猜的就是下一个词。练习时答案也印在这张纸上，所以要把它盖住，叫作因果掩码。关掉遮挡看看会漏出什么。',
   ),
   control: p('Future mask', '未来位置掩码'),
   options: [
@@ -820,10 +820,10 @@ const causalAttentionNode: PaperNode = {
     return {
       frames: [
         {
-          title: p('1 · Raw scores before masking ("cat" → all 3)', '1 · 掩码前对全句的原始缩放分（"cat" 为例）'),
+          title: p('Score all three words before covering the answer', '先给三个词打分，暂时不遮挡'),
           detail: p(
-            `Before masking, pos 2 ("cat") actually scores highest on future word "sat" (${fmt(r.rawScores[2], 3)}).`,
-            `在挡住未来之前，第 2 词 "cat" 跟第 3 词 "sat" 的原始匹配分最高（${fmt(r.rawScores[2], 3)}）。`,
+            `Here “cat” asks with ${formatVec(CAUSAL_Q)}. Each word has a matching row. For “sat” we get (0.8 × 1.5 + 1 × 1.2) ÷ √2 ≈ ${fmt(r.rawScores[2])}, the highest score. What if we let that word help?`,
+            `在这张示例表里，cat 用 ${formatVec(CAUSAL_Q)} 提问。每个词都有一行数用来匹配。拿 sat 来算，(0.8 × 1.5 + 1 × 1.2) ÷ √2 ≈ ${fmt(r.rawScores[2])}，得分最高。要是让它也帮忙，会怎样？`,
           ),
           rows: CAUSAL_TOKENS.map((tok, i) => ({
             label: p(`Raw score ("${tok}")`, `原始分 ("${tok}")`),
@@ -832,11 +832,11 @@ const causalAttentionNode: PaperNode = {
           })),
         },
         {
-          title: p('2 · Apply −∞ mask before softmax (3×3 matrix)', '2 · Softmax 前加上 −∞ 掩码（3×3 权重矩阵）'),
+          title: p('Cover later words before dividing the shares', '先遮住后面的词，再分份额'),
           detail: useMask
             ? p(
-                `Mask sets upper-right future cells to null (−∞), forcing exp(−∞) = 0 so row "cat" re-normalizes to ${fmt(r.weights[0] * 100, 1)}% and ${fmt(r.weights[1] * 100, 1)}%.`,
-                `掩码把右上角未来位置置为 −∞（矩阵标“遮住”），令 exp(−∞) = 0，使 "cat" 行重新归一为 ${fmt(r.weights[0] * 100, 1)}% 与 ${fmt(r.weights[1] * 100, 1)}%。`,
+                `Give “sat” a score of −∞ so its share becomes zero. Split the whole between “the” and “cat”, giving ${fmt(r.weights[0] * 100, 1)}% and ${fmt(r.weights[1] * 100, 1)}%.`,
+                `把 sat 的分数设为负无穷，换算成份额就是零。这样，全部份额都由 the 和 cat 来分，分别得到 ${fmt(r.weights[0] * 100, 1)}% 与 ${fmt(r.weights[1] * 100, 1)}%。`,
               )
             : p(
                 `With mask OFF, the full 3×3 matrix is unmasked and "sat" steals ${fmt(r.weights[2] * 100, 1)}% weight on row "cat"—leaking future answers into step 2.`,
@@ -854,10 +854,10 @@ const causalAttentionNode: PaperNode = {
           })),
         },
         {
-          title: p('3 · Resulting blended vector for "cat"', '3 · 最终混出的 "cat" 向量'),
+          title: p('How much of the answer slipped in?', '答案混进来多少？'),
           detail: p(
-            'Masking preserves causal integrity while keeping all allowed training positions computable in parallel.',
-            '先挡住未来再归一化，既不泄漏答案，又能同时并行算出训练句的每一个位置。',
+            `Of the total, “the” and “cat” supply ${fmt(allowedMass * 100, 1)}%. The remaining ${fmt(r.weights[2] * 100, 1)}% comes from “sat”. Switch the mask and compare the output. A covered word cannot contribute even when its match score was highest.`,
+            `前面的 the 和当前的 cat 合计占 ${fmt(allowedMass * 100, 1)}%，余下的 ${fmt(r.weights[2] * 100, 1)}% 来自 sat。切换遮挡，比较输出。被挡住的词即使匹配分最高，也没法把答案送过来。`,
           ),
           rows: [
             { label: p('Past+self mass', '合法历史权重和'), value: `${fmt(allowedMass * 100, 1)}%`, magnitude: allowedMass },
@@ -948,11 +948,11 @@ const causalAttentionNode: PaperNode = {
 
 const crossAttentionNode: PaperNode = {
   id: 'cross-attention',
-  title: p('Encoder–Decoder Cross-Attention', '编码–解码交叉注意力'),
+  title: p('Why can “black” read the last French word first?', '为什么先写 black，却能读法语最后一个词？'),
   section: '§3.2.3',
   intro: p(
-    'Queries Q come from the target decoder, while Keys K and Values V come from the source encoder—allowing non-monotonic word alignment.',
-    '解码器提供查询 Q，编码器输出提供键 K 与值 V，让译文能跨越词序自由对齐原句词。',
+    'French says “le chat noir”, literally “the cat black”. English says “the black cat”. Choose the place for black or cat and see which French word helps most. Looking from the translation back to the source is cross-attention.',
+    '法语 le chat noir 按顺序是“这只、猫、黑色”。英语 the black cat 要先说颜色。选 black 或 cat 所在的位置，看它最需要哪个法语词。从译文回头读原文叫交叉注意力。',
   ),
   control: p('Decoder target query', '解码器当前查询词'),
   options: [
@@ -968,22 +968,22 @@ const crossAttentionNode: PaperNode = {
     return {
       frames: [
         {
-          title: p('1 · Target Query meets Source Keys', '1 · 译文查询 Q 对齐原文键 K'),
+          title: p('Score three clues in the source', '给原文的三条线索打分'),
           detail: p(
-            `Decoder query "${r.targetToken}" (${formatVec(r.q, 1)}) scores every source token in French "le chat noir".`,
-            `解码器查询 "${r.targetToken}"（${formatVec(r.q, 1)}）对法语原句 "le chat noir" 逐词打分。`,
+            `For the position marked “${r.targetToken}”, we supply a query ${formatVec(r.q, 1)}. It stands for what the writer has read so far. Compare it with each French key. Multiply matching slots, add and divide by √2.`,
+            `标作 ${r.targetToken} 的位置要预测这个词。我们给它一对查询数 ${formatVec(r.q, 1)}，代表此前读到的内容。拿它跟每个法语词的键逐格相乘，相加后除以 √2。`,
           ),
           rows: CROSS_SOURCE_TOKENS.map((src, i) => ({
             label: p(`Q·K("${src}") / √2`, `对齐分 Q·K("${src}") / √2`),
-            value: fmt(r.scores[i], 3),
+            value: `${formatVec(CROSS_K[i])} → ${fmt(r.rawDots[i])} / √2 ≈ ${fmt(r.scores[i])}`,
             magnitude: clamp01((r.scores[i] + 2) / 4.5),
           })),
         },
         {
-          title: p('2 · Cross-alignment weights & readout', '2 · 交叉对齐份额与加权读出'),
+          title: p('Which clue contributes the largest share?', '哪条线索贡献最大？'),
           detail: p(
-            `Softmax shifts peak alignment onto "${topSource}" (${fmt(r.weights[r.topSourceIdx] * 100, 1)}%), reading out ${formatVec(r.mixed, 3)}.`,
-            `Softmax 将最高权重放到原词 "${topSource}"（${fmt(r.weights[r.topSourceIdx] * 100, 1)}%），按份额混合出 ${formatVec(r.mixed, 3)}。`,
+            `Turn the scores into shares with softmax. The largest goes to “${topSource}” at ${fmt(r.weights[r.topSourceIdx] * 100, 1)}%. For the first output slot, the three words supply 1, 0 and −1, so the result is the share of le minus the share of noir.`,
+            `用 softmax 把分数换成份额，${topSource} 分到最多，约占 ${fmt(r.weights[r.topSourceIdx] * 100, 1)}%。三个法语词给出的第一格分别是 1、0、−1，所以第一格的结果就是 le 的份额减去 noir 的份额。`,
           ),
           heatmap: heatmap(
             [p(`Target "${r.targetToken}"`, `译词 "${r.targetToken}"`)],
@@ -1000,10 +1000,10 @@ const crossAttentionNode: PaperNode = {
           ],
         },
         {
-          title: p('3 · Full 2×3 Target × Source alignment map', '3 · 译文 × 原文完整 2×3 交叉对齐图'),
+          title: p('Trace the brightest cell in each row', '沿着两行各找一次最亮的格子'),
           detail: p(
-            'Reading both target rows side by side makes the French–English crossing visible: "black" looks at source index 3 ("noir") while "cat" looks back at index 2 ("chat").',
-            '把两行译词并排看，就能直观看到法译英倒序对齐："black" 对齐第 3 词 "noir"，而 "cat" 回头对齐第 2 词 "chat"。',
+            'Follow black to the third column, noir. Then move down to cat and back to the second column, chat. The two strongest links cross because the color and the noun come in opposite orders.',
+            '从 black 往右看到第三列 noir，再往下看 cat，最亮的格子回到第二列 chat。这两条最强的连线会相交，正好对应颜色和名词在两种语言中的顺序变化。',
           ),
           heatmap: heatmap(
             CROSS_TARGET_TOKENS.map((t) => activeTokPair(t, t === r.targetToken)),
@@ -1082,11 +1082,11 @@ const crossAttentionNode: PaperNode = {
 
 const scalingNode: PaperNode = {
   id: 'scaling',
-  title: p('Why Scale by 1 / √d_k?', '为什么要除以 √d_k？'),
+  title: p('Why divide a match score by √dₖ?', '为什么匹配分要除以 √dₖ？'),
   section: '§3.2.1',
   intro: p(
-    'When dimension d_k grows, dot products grow as √d_k and push softmax toward one-hot saturation with vanishing gradients.',
-    '随着向量维数 d_k 变大，点积幅值按 √d_k 膨胀，会把 softmax 挤成接近 100% / 0% 的极值，使反传梯度消失。',
+    'Give three players 100 counters to share according to their scores. If one score is far ahead, that player can get nearly everything. Try the two 64-slot settings. Does dividing by eight give the others more say?',
+    '三个人按分数分 100 枚筹码。如果一人得分远远领先，几乎会拿走全部。试试两种 64 格设置，把分数都除以 8，另外两人会多分到一些吗？',
   ),
   control: p('Dimension & scaling', '维数与缩放设置'),
   options: [
@@ -1100,10 +1100,10 @@ const scalingNode: PaperNode = {
     return {
       frames: [
         {
-          title: p('1 · Raw dot products grow with √d_k', '1 · 维数增大使点积落差按 √d_k 放大'),
+          title: p('What happens when you add more terms?', '相加的项变多，会怎样？'),
           detail: p(
-            `At d_k = ${r.dk} (√d_k = ${fmt(r.sqrtDk, 0)}), dividing by ${fmt(r.divisor, 0)} leaves logits ${formatVec(r.logits, 2)}.`,
-            `当 d_k = ${r.dk}（√d_k = ${fmt(r.sqrtDk, 0)}）时，除以 ${fmt(r.divisor, 0)} 后的 logits 为 ${formatVec(r.logits, 2)}。`,
+            `With independent, centered, unit-variance terms, the typical spread of a sum grows like the square root of the count. We illustrate this by multiplying [1, 0.4, −0.3] by √${r.dk} = ${r.sqrtDk}. This setting then divides all three scores by ${r.divisor}.`,
+            `假设每项彼此独立、平均为零、方差为 1，加总后分数的典型波动会按项数的平方根变大。这里用 [1, 0.4, −0.3] 乘 √${r.dk} = ${r.sqrtDk} 模拟这种变化，再按当前设置把三个分数都除以 ${r.divisor}。`,
           ),
           rows: [
             { label: p('Raw dots', '原始点积'), value: formatVec(r.rawDots, 2), magnitude: clamp01(r.rawDots[0] / 10) },
@@ -1112,15 +1112,15 @@ const scalingNode: PaperNode = {
           ],
         },
         {
-          title: p('2 · Softmax weights & gradient sensitivity', '2 · Softmax 集中度与梯度敏感度'),
+          title: p('Can a small score change still move the shares?', '稍微改一改分数，份额还能跟着变吗？'),
           detail: saturated
             ? p(
-                `Huge logits push winner weight to ${fmt(r.weights[0] * 100, 2)}%, squeezing softmax slope p(1−p) down near ${fmt(r.gradScale, 4)}!`,
-                `过大分数将首位权重推到 ${fmt(r.weights[0] * 100, 2)}%，把梯度因子 p(1−p) 压扁到 ${fmt(r.gradScale, 4)} 附近！`,
+                `The leader takes ${fmt(r.weights[0] * 100, 2)}%. A small change to its score now barely moves that share. Its sensitivity is p × (1 − p) ≈ ${fmt(r.gradScale, 4)}, where p is its share.`,
+                `第一名已经拿走 ${fmt(r.weights[0] * 100, 2)}%。稍微改一下它的分数，份额几乎不动。把它的份额记作 p，变化的灵敏程度是 p × (1 − p) ≈ ${fmt(r.gradScale, 4)}。`,
               )
             : p(
-                `Weights stay distributed (${fmt(r.weights[0] * 100, 1)}% vs ${fmt(r.weights[1] * 100, 1)}%), keeping slope ${fmt(r.gradScale, 4)} alive for learning.`,
-                `权重保持温和分散（${fmt(r.weights[0] * 100, 1)}% 对比 ${fmt(r.weights[1] * 100, 1)}%），使梯度敏感度保持在 ${fmt(r.gradScale, 4)}。`,
+                `The leader gets ${fmt(r.weights[0] * 100, 1)}%. Call that share p. Its sensitivity to its own score is p × (1 − p) ≈ ${fmt(r.gradScale, 4)}. The larger that number, the more the share moves for a tiny score change.`,
+                `第一名分到 ${fmt(r.weights[0] * 100, 1)}%。把它的份额记作 p，算出 p × (1 − p) ≈ ${fmt(r.gradScale, 4)}。这个数越大，轻轻改动它自己的分数，份额就跟着动得越明显。`,
               ),
           rows: [
             { label: p('Top weight p₀', '最高权重 p₀'), value: `${fmt(r.weights[0] * 100, 2)}%`, magnitude: r.weights[0] },
@@ -1183,11 +1183,11 @@ const scalingNode: PaperNode = {
 
 const multiHeadNode: PaperNode = {
   id: 'multi-head',
-  title: p('Multi-Head Attention Concat & Projection', '多头拼接与 W^O 投影'),
+  title: p('How do two attention heads combine their notes?', '两个注意力头怎样合并各自的笔记？'),
   section: '§3.2.2',
   intro: p(
-    'Two separate heads capture distinct subspaces ([0.303, 0.697] and [0.88, 0.12]); concatenating and multiplying by W^O blends both subspaces.',
-    '两个注意力头各自聚焦不同子空间（[0.303, 0.697] 与 [0.88, 0.12]），拼接后再右乘投影矩阵 W^O 融合成最终输出。',
+    'Two readers look at the same sentence. Each uses its own rule for deciding what to copy. Put their two-number notes side by side, then switch the second reader off. Which of the final two numbers changes?',
+    '两个读者看同一句话，各有一套决定抄多少的规则。每个读者就是一个注意力头。把两份各有两个数的笔记并排放好，再关闭第二个头，最后两个数中哪一个会变？',
   ),
   control: p('Active heads', '启用头数'),
   options: [
@@ -1201,15 +1201,15 @@ const multiHeadNode: PaperNode = {
     return {
       frames: [
         {
-          title: p('1 · Separate subspace outputs & concat', '1 · 两个独立头各自输出并拼接'),
+          title: p('Lay both pairs side by side', '把两对数并排放好'),
           detail: r.useTwoHeads
             ? p(
-                'Head 1 carries river context [0.303, 0.697]; Head 2 carries neighbor cues [0.88, 0.12]. Concat forms a 4D row vector.',
-                '第 1 头携语义上下文 [0.303, 0.697]，第 2 头携邻近句法 [0.88, 0.12]，拼接成 4 维行向量。',
+                'Use the first pair from the bank example, rounded to three decimals. We supply [0.88, 0.12] as a second reading. Copy both pairs into one row in the same order. This is concatenation.',
+                '第一对取自 bank 的例子，保留三位小数。第二对是给定的另一份读数 [0.88, 0.12]。把两对数按原顺序抄到同一行，就叫拼接。',
               )
             : p(
-                'Only Head 1 is active; the 2nd head slots remain [0, 0], losing Head 2 information.',
-                '关闭第 2 头后，拼接向量后两维保持为 [0, 0]，失去另一路视角。',
+                'Keep the first pair from the bank example. Leave zeros in the last two slots so we can use exactly the same calculation with the second head switched off.',
+                '保留 bank 例子里算出的第一对数，后两格都填零。这样关掉第二个头后，也能用同一份配方继续算。',
               ),
           rows: [
             { label: p('Head 1', '第 1 头输出 h₁'), value: formatVec(r.head1, 3), magnitude: clamp01(norm(r.head1)) },
@@ -1218,10 +1218,10 @@ const multiHeadNode: PaperNode = {
           ],
         },
         {
-          title: p('2 · Project 4D row back to 2D via x·W^O', '2 · 经 x·W^O（4×2 矩阵）投影回 2 维'),
+          title: p('Make two numbers from four', '从四格算出两格'),
           detail: p(
-            'Projection matrix W^O (4×2) maps the 4-number concatenated row vector back to d_model = 2.',
-            '投影矩阵 W^O（4×2）把 4 维拼接行向量投影回模型宽度 d_model = 2。',
+            `Use one recipe per output. For the first, multiply the four slots by ${formatVec(HEAD_WO_COLS[0])} in order, then add. For the second, use ${formatVec(HEAD_WO_COLS[1])}. These two recipes form the output matrix W^O.`,
+            `每个输出各用一份配方。第一格按顺序把四个数分别乘 ${formatVec(HEAD_WO_COLS[0])} 再加起来。第二格改用 ${formatVec(HEAD_WO_COLS[1])}。这两份配方合起来就叫输出矩阵 W^O。`,
           ),
           rows: [
             { label: p('Output[0]', '投影输出第 0 维'), value: fmt(r.projected[0], 3), magnitude: clamp01(Math.abs(r.projected[0])) },
@@ -1305,11 +1305,11 @@ const multiHeadNode: PaperNode = {
 
 const positionalEncodingNode: PaperNode = {
   id: 'positional-encoding',
-  title: p('Sinusoidal Positional Encoding', '正弦/余弦位置编码'),
+  title: p('How can two copies of “the” tell their places apart?', '同一个 the 出现两次，怎么分清各自的位置？'),
   section: '§3.5',
   intro: p(
-    'Self-attention has no loops or word order built in; §3.5 adds multi-frequency sin/cos waves PE(pos) to the already-scaled (√d_model × E) token embedding so identical words carry distinct positions.',
-    '自注意力没有内置循环顺序；§3.5 把多频率正弦/余弦波 PE(pos) 加到已按 √d_model 缩放过的词嵌入向量上，使同一个词在不同位置得到不同表示。',
+    'Look up “the” at the start of a sentence and again two places later. The table gives the same numbers both times. Two clock hands move as words go by. Adding their readings gives each copy a different position signal.',
+    '在开头查一次 the，往后两格再查一次，词表给的数完全相同。让两根表针跟着词往前走，把读数加进去，两个 the 就各有各自的位置标记。',
   ),
   control: p('Token position (word = "the")', '词 "the" 所在位置'),
   options: [
@@ -1324,18 +1324,18 @@ const positionalEncodingNode: PaperNode = {
         {
           title: p('1 · Already-scaled word vector (position-blind)', '1 · 已缩放后的词向量（尚无位置信息）'),
           detail: p(
-            'Before adding PE, this vector holds the already-scaled embedding √4 · E["the"] = [0.8, −0.4, 0.5, 0.2]—identical regardless of word position.',
-            '加入 PE 前，这里取的是已完成 §3.4 √4 倍缩放的词嵌入向量 √4·E["the"] = [0.8, −0.4, 0.5, 0.2]；无论词在第几位，该向量本身完全相同。',
+            'Try all three positions. The table always gives [0.4, −0.2, 0.25, 0.1]. Multiply by √4 = 2 as the paper does for a row of width four. The first number stays at 0.8. We still need a clue about order.',
+            '试着换三个位置。每次查表都得到 [0.4, −0.2, 0.25, 0.1]。每行四格，按论文的做法乘 √4，也就是乘 2。第一格总是 0.8，到这里还分不清先后。',
           ),
           rows: [
             { label: p('Already-scaled E["the"]', '已缩放词向量 √4·E["the"]'), value: formatVec(r.base, 2), magnitude: clamp01(norm(r.base) / 2) },
           ],
         },
         {
-          title: p('2 · Sinusoidal PE(pos) + already-scaled E', '2 · 计算 PE(pos) 并与已缩放词向量相加'),
+          title: p('Add the two clock readings to the word', '把两根表针的读数加到词上'),
           detail: p(
-            'Pairs (sin, cos) rotate cleanly: fast hand (dims 0–1) turns by 1 radian per word, slow hand (dims 2–3) turns by 0.01 radian, then adds slot by slot.',
-            '两组 (sin, cos) 分别按不同角速度旋转：快针（0–1 维）每步转 1 弧度，慢针（2–3 维）转 0.01 弧度，随后与已缩放词向量逐维相加。',
+            `One hand turns 1 radian per word and the other 0.01. Record the height and horizontal position of each tip, called sine and cosine. At place ${r.pos}, the first slot becomes 0.8 + ${fmt(r.pe[0])} ≈ ${fmt(r.combined[0])}.`,
+            `快针每个词转 1 弧度，慢针转 0.01 弧度。依次记下各针尖的高度和水平位置，分别叫正弦和余弦。到位置 ${r.pos}，第一格变成 0.8 + ${fmt(r.pe[0])} ≈ ${fmt(r.combined[0])}。`,
           ),
           rows: [
             { label: p(`PE(pos = ${r.pos})`, `位置编码 PE(${r.pos})`), value: formatVec(r.pe, 3), magnitude: clamp01(norm(r.pe) / 2) },
@@ -1413,11 +1413,11 @@ const positionalEncodingNode: PaperNode = {
 const ffnPostNormNode: PaperNode = {
   sources: [citations.postNorm, citations.annotated],
   id: 'ffn-postnorm',
-  title: p('Position-wise FFN & Post-Norm', '逐词前馈网络与 Post-Norm'),
+  title: p('What does keeping a copy of the input change?', '把原来的数也留一份，会有什么不同？'),
   section: '§3.3 / §3.1',
   intro: p(
-    'Every token passes independently through a 4 → 6 → 4 ReLU network, adds the residual skip x + FFN(x), and applies LayerNorm. This trace fixes the per-feature gains γ at one and shifts β at zero.',
-    '每个位置独立经过 4 → 6 → 4 的两层 ReLU 前馈网络，按残差接回原输入 x + FFN(x)，再做层归一化（Post-Norm）。此处各特征的缩放 γ 设为 1、平移 β 设为 0。',
+    'A small feed-forward network proposes four edits to a word. You can add them to the original row or keep only the edits. Compare the first slot after the last step puts all four numbers on a common scale.',
+    '一个小型前馈网络为每个词算出四个修改量。你可以把它们加回原来的四格，也可以只留修改量。等最后一步把数调到统一尺度，再比较第一格。',
   ),
   control: p('Residual connection', '残差直连通道'),
   options: [
@@ -1433,10 +1433,10 @@ const ffnPostNormNode: PaperNode = {
     return {
       frames: [
         {
-          title: p('1 · Expand 4 → 6 & gate with ReLU', '1 · 扩展维数（4 → 6）并通过 ReLU 门控'),
+          title: p('Calculate six clues, then keep the positive ones', '算出六条线索，留下大于零的数'),
           detail: p(
-            `${6 - r.activeReluCount} negative hidden units are zeroed by ReLU, leaving ${r.activeReluCount} active features ${formatVec(positiveHidden, 2)} to project back to 4D.`,
-            `6 个中间单元中有 ${6 - r.activeReluCount} 个小于零被 ReLU 截为 0，仅剩 ${r.activeReluCount} 路正信号 ${formatVec(positiveHidden, 2)} 投影回 4 维得出 FFN(x)。`,
+            `The first recipe gives 1.2 − 0.5 × 0.6 + 0.2 × 0.2 − 0.1 = 0.84. The six recipes give ${formatVec(r.hiddenPre)}. Replace negatives with zero (ReLU). The ${r.activeReluCount} positive numbers ${formatVec(positiveHidden, 2)} then feed four new recipes.`,
+            `第一份配方算出 1.2 − 0.5 × 0.6 + 0.2 × 0.2 − 0.1 = 0.84。六份配方得到 ${formatVec(r.hiddenPre)}。把负数改成零，这一步叫 ReLU。留下的 ${r.activeReluCount} 个正数 ${formatVec(positiveHidden, 2)} 再参与四份新计算。`,
           ),
           rows: [
             { label: p('Input x (4D)', '输入向量 x'), value: formatVec(r.input, 2), magnitude: clamp01(norm(r.input) / 2) },
@@ -1445,16 +1445,11 @@ const ffnPostNormNode: PaperNode = {
           ],
         },
         {
-          title: p('2 · Add & Post-Norm standardization', '2 · 残差相加与 Post-Norm 标准化'),
-          detail: r.useResidual
-            ? p(
-                `Adding x keeps dim 0 strong at ${fmt(r.added[0], 2)} before dividing by σ = ${fmt(r.std, 3)}.`,
-                `加上残差 x 后第 0 维保持到 ${fmt(r.added[0], 2)}，再减均值除标准差（μ=${fmt(r.mean, 3)}, σ=${fmt(r.std, 3)}）。`,
-              )
-            : p(
-                `Without residual x, FFN(x) alone standardizes around μ = ${fmt(r.mean, 3)}, σ = ${fmt(r.std, 3)}.`,
-                `没有残差捷径时，单独 FFN(x) 按均值 μ=${fmt(r.mean, 3)}、标准差 σ=${fmt(r.std, 3)} 强制归一。`,
-              ),
+          title: p('Compare the first slot with the row average', '看看第一格比整行平均数高多少'),
+          detail: p(
+            `The first slot starts at ${r.useResidual ? '1.2 + 0.94 = 2.14' : '0.94 alone'}. Subtract the row mean and divide by its spread. (${fmt(r.added[0])} − ${fmt(r.mean)}) ÷ ${fmt(r.std)} ≈ ${fmt(r.normed[0])}. Doing this after the addition is called Post-Norm.`,
+            `第一格${r.useResidual ? '把原数加回来，得到 1.2 + 0.94 = 2.14' : '只取修改量 0.94'}。减去整行平均数，再除以这行的标准差，(${fmt(r.added[0])} − ${fmt(r.mean)}) ÷ ${fmt(r.std)} ≈ ${fmt(r.normed[0])}。先相加再做这一步，叫后归一化。`,
+          ),
           rows: [
             { label: p('Before LayerNorm', '归一化前向量'), value: formatVec(r.added, 3), magnitude: clamp01(norm(r.added) / 3) },
             { label: p('Post-Norm output', 'Post-Norm 最终输出'), value: formatVec(r.normed, 3), magnitude: clamp01(Math.abs(r.normed[0]) / 2) },
@@ -1534,11 +1529,11 @@ const ffnPostNormNode: PaperNode = {
 
 const weightTyingNode: PaperNode = {
   id: 'weight-tying',
-  title: p('Shared Embeddings & √d_model Scaling', '词嵌入共享矩阵与 √d_model 缩放'),
+  title: p('How can one word table help both reading and writing?', '同一张词表怎么既能读词，又能帮忙选词？'),
   section: '§3.4',
   intro: p(
-    'Section 3.4 reuses one matrix E for input lookup, target lookup, and pre-softmax logits—multiplying input embeddings by √d_model so they are not drowned out by PE.',
-    '§3.4 在输入查表、目标查表和输出打分三处共用同一张矩阵 E，并在输入端乘以 √d_model，避免词义被位置编码淹没。',
+    'To read “cat”, copy its four numbers. To predict a word, compare a fixed answer row with every row in that same table. Toggle the input multiplier. Which calculation uses the extra factor of two?',
+    '读 cat 时，抄下它的四个数。选词时，拿给定的一行数和同一张表里的每个词比较。试着打开、关闭输入的两倍缩放。哪次计算会用上这个 2？',
   ),
   control: p('Input embedding scaling', '输入词向量缩放'),
   options: [
@@ -1553,26 +1548,21 @@ const weightTyingNode: PaperNode = {
     return {
       frames: [
         {
-          title: p('1 · Entry: scale E["cat"] against PE(pos)', '1 · 输入端：缩放词向量对抗位置信号'),
-          detail: scaled
-            ? p(
-                `Multiplying E["cat"] by √4 = ${fmt(r.factor, 0)} raises embedding norm to ${fmt(r.embNorm, 3)} (${fmt(r.ratio, 2)}× larger than PE(2)).`,
-                `把 E["cat"] 乘以 √4 = ${fmt(r.factor, 0)} 后，词向量模长升到 ${fmt(r.embNorm, 3)}（是位置编码 PE(2) 模长的 ${fmt(r.ratio, 2)} 倍）。`,
-              )
-            : p(
-                `Without ×√d_model scaling, E["cat"] has norm ${fmt(r.embNorm, 3)}—smaller than PE(2) norm ${fmt(r.peNorm, 3)} (${fmt(r.ratio, 2)}×)!`,
-                `不乘 √d_model 时，词向量模长仅 ${fmt(r.embNorm, 3)}，小于 PE(2) 的 ${fmt(r.peNorm, 3)}（仅 ${fmt(r.ratio, 2)} 倍），词义容易被位置压过！`,
-              ),
+          title: p('Read “cat” from the table', '从表里读出 cat'),
+          detail: p(
+            `The table stores ${formatVec(r.catRow)} for cat. Multiply each slot by ${r.factor}. To compare lengths, square the numbers in a row, add, then take the square root. The length ratio is ${fmt(r.embNorm)} ÷ ${fmt(r.peNorm)} ≈ ${fmt(r.ratio, 2)}.`,
+            `表里给 cat 存的是 ${formatVec(r.catRow)}。每格乘 ${r.factor}。要比较长短，把一行里的数各自平方，加起来再开平方。词和位置的长度之比是 ${fmt(r.embNorm)} ÷ ${fmt(r.peNorm)} ≈ ${fmt(r.ratio, 2)}。`,
+          ),
           rows: [
             { label: p('Input E["cat"]', '输入词向量'), value: formatVec(r.scaledInput, 2), magnitude: clamp01(r.embNorm / 2.5) },
             { label: p('Word / PE norm ratio', '词向量 / 位置模长比'), value: `${fmt(r.ratio, 2)}×`, magnitude: clamp01(r.ratio / 2) },
           ],
         },
         {
-          title: p('2 · Exit: reuse Eᵀ for output logits & softmax', '2 · 输出端：复用同一矩阵 Eᵀ 算出概率'),
+          title: p('Score every word with the original table', '用原表给三个词打分'),
           detail: p(
-            'Hidden vector h = [0.6, 0.5, 0.1, 0.8] dots directly with rows of the same matrix E.',
-            '模型顶层向量 h = [0.6, 0.5, 0.1, 0.8] 直接与同一张 E 的各词行做点积，再经 softmax 输出。',
+            `Hold the decoder row fixed at ${formatVec(TIED_CONTEXT_H)}. The score for cat is 0.6 × 0.8 − 0.5 × 0.2 + 0.1 × 0.6 + 0.8 × 0.1 = 0.52. Compare all three scores, then use softmax to turn them into shares.`,
+            `这里把写译文用的那行数固定为 ${formatVec(TIED_CONTEXT_H)}。对 cat 逐格相乘再相加，0.6 × 0.8 − 0.5 × 0.2 + 0.1 × 0.6 + 0.8 × 0.1 = 0.52。三个词都打完分，再用 softmax 换成份额。`,
           ),
           rows: TIED_VOCAB.map((w, i) => ({
             label: p(`logit("${w}") → P`, `"${w}" 得分 → 概率`),
