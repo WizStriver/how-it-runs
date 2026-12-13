@@ -890,11 +890,12 @@ export const ch5: Unit[] = [
             `现在只练输入 0.9 这一题。输出和 0.25 差多少，就把差值平方再除以 2 作为损失。对照组的起始权重是 ${sim.poorScale}，每步都忘掉上次的动作。你这组从 ${n(initScale)} 开始，每步保留上次动作的 ${n(mu * 100)}%。图中损失最多显示到 2。`,
           ),
           formula: t(
-            `Loss at step 30 ${sim.finalLossGood} (scale=${n(initScale, 1)}, μ=${n(mu, 1)})   vs   ${sim.finalLossPoor} (baseline)`,
-            `第 30 步损失 ${sim.finalLossGood}（尺度=${n(initScale, 1)}，μ=${n(mu, 1)}）   对比   ${sim.finalLossPoor}（基线）`,
+            `Chart at step 30 · your loss ${sim.finalLossGood} (scale=${n(initScale, 1)}, μ=${n(mu, 1)})   vs   ${sim.finalLossPoor} (baseline)`,
+            `图上第 30 步 · 你的损失 ${sim.finalLossGood}（尺度=${n(initScale, 1)}，μ=${n(mu, 1)}）   对比   ${sim.finalLossPoor}（基线）`,
           ),
           probe: {
-            label: t('Training step','训练步数'),
+            label: t('Review your run at step', '回看你这组的第几步'),
+            initial: sim.training.length - 1,
             choices: sim.training.map((p,i) => ({
               name: String(i),
               rows: [

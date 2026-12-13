@@ -621,7 +621,8 @@ export const ch3: Unit[] = [
 
       const cmp = singleNeuronTrainingComparison(z0, eta, 60)
       const epochs = [0, 10, 20, 30, 40, 50, 60]
-      const logits = [1.8, 0.6 + boost, -0.4]
+      const baseScores = [1.8, 0.6, -0.4]
+      const logits = baseScores.map((score, i) => i === 1 ? score + boost : score)
       const shares = logits.map(v => Math.exp(v))
       const shareTotal = shares.reduce((sum,v) => sum + v, 0)
       const probs = softmaxProbs(logits)
@@ -719,13 +720,14 @@ export const ch3: Unit[] = [
         {
           title: t('Divide one vote three ways', '三类平分一票吗？'),
           body: t(
-            `Start with three scores. Turn each into a positive number using exp, then divide by their sum. This is softmax. Class 1 now gets ${n(probs[1] * 100, 1)}%. Increase its score. Since the three shares add up to 100%, the others must give up some of theirs.`,
-            `先用指数函数把三个分数各变成正数，再分别除以它们的总和，这叫 Softmax。第 1 类现在分到 ${n(probs[1] * 100, 1)}%。试着抬高它的分数。三类的份额合起来始终是 100%，其他两类就得让出一部分。`,
+            `For this new example we chose starting scores for classes 0, 1 and 2. Adjust only the middle one. Apply exp to each score and divide each result by the sum of all three. That is softmax. Class 1 now gets ${n(probs[1] * 100, 1)}%. Increase its score. Since the three shares add up to 100%, the others must give up some of theirs.`,
+            `换个例子。我们给第 0、1、2 类各设一个起始分，只调中间那一项。用指数函数把调整后的分数各变成正数，再分别除以三项之和，这叫 Softmax。第 1 类现在分到 ${n(probs[1] * 100, 1)}%。试着抬高它的分数。三类的份额合起来始终是 100%，其他两类就得让出一部分。`,
           ),
           formula: `a_j = exp(z_j) / Σ exp(z_k),   Σ a_j = ${n(probs[0] + probs[1] + probs[2], 3)}`,
           work: [
-            op(t('Boost class 1','只给第 1 类加分'), `0.6 + (${boost})`, logits[1]),
-            op(t('Three scores', '三个起始分'), `exp([${logits.map(v => fmt(v)).join(', ')}])`, shares.map(v => fmt(v)).join(', ')),
+            op(t('Starting scores', '设定起始分'), `z[0], z[1], z[2]`, `[${baseScores.join(', ')}]`),
+            op(t('Adjust class 1', '只调第 1 类'), `${baseScores[1]} + (${boost})`, logits[1]),
+            op(t('Apply exp', '调整后取指数'), `exp([${logits.map(v => fmt(v)).join(', ')}])`, shares.map(v => fmt(v)).join(', ')),
             op(t('All votes', '合计'), sumTerms(shares), shareTotal),
             op(t('Share for 1', '第 1 类占比'), `${fmt(shares[1])} ÷ ${fmt(shareTotal)}`, probs[1]),
           ],
