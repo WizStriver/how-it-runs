@@ -25,6 +25,7 @@ export type Run = {
 }
 export type ConceptNode = {
   firstLook?: FirstLook
+  reviewFrame?: (choice: number) => number | undefined
   view?: ExperimentView
   sources?: readonly Source[]
   id: string
@@ -38,3 +39,12 @@ export type ConceptNode = {
 }
 
 export type PaperNode = ConceptNode
+
+/** Follow a wrong answer to the evidence for this input, by default the final comparison. */
+export function reviewTarget(node: ConceptNode, choice: number, run: Run) {
+  const steps = node.view?.steps
+  const frameCount = steps?.length ?? run.frames.length
+  const reviewIndex = node.reviewFrame?.(choice) ?? frameCount - 1
+  const reviewTitle = steps ? steps[reviewIndex] : run.frames[reviewIndex].title
+  return { frameCount, reviewIndex, reviewTitle }
+}

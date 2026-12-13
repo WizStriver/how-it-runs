@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { discoverContent } from '../../scripts/generate-content'
 import { getConcept } from './catalog'
 import type { FirstLook } from './firstLook'
-import type { Pair } from './model'
+import { reviewTarget, type Pair } from './model'
 
 type Examples = {
   lessonLooks?: Record<string, FirstLook>
@@ -64,9 +64,15 @@ test('each published lesson and concept starts with a bilingual prediction', asy
         if (id === pack.notebook) assert.ok(topic, id + ' needs a first topic')
         checkExample(topic ? firstLooks[topic] : lessonLooks[id], key + '/lesson/' + id)
       }
-      for (const { id, firstLook } of pack.nodes) {
+      for (const node of pack.nodes) {
+        const { id, firstLook } = node
         const path = key + '/concept/' + id
         checkExample(firstLooks[id], path)
+        for (const choice of node.options.keys()) {
+          const target = reviewTarget(node, choice, node.run(choice))
+          assert.ok(target.reviewIndex >= 0 && target.reviewIndex < target.frameCount, path + ' missing evidence')
+          checkPair(target.reviewTitle, path + ' evidence', false)
+        }
         assert.deepEqual(firstLook, firstLooks[id], path + ' missing or mismatched pack binding')
         assert.deepEqual((await getConcept(id))?.firstLook, firstLook, path + ' failed to load through the catalog')
       }

@@ -17,25 +17,8 @@ import type { LessonInfo } from '../registry'
 import { chapters, nodes as localNodes, paperPdf, proceedings } from './course'
 import { descend, opening, pathFor, takeEvidenceBack, trailFromPath, visit, type NodeIndex, type Trail, type Visit } from './notebook'
 import type { Pair } from './types'
-import { steps as translationSteps } from './journey-scenes'
+import { reviewTarget } from '../../knowledge/model'
 import './paper.css'
-
-// Some experiments finish with context from the paper after the reader has
-// already seen the comparison needed for the question.
-const evidenceFrame: Record<string, number> = {
-  'self-attention': 1,
-  'causal-attention': 1,
-  'cross-attention': 1,
-  'weight-tying': 0,
-  'attention-mask-probe': 4,
-  complexity: 1,
-  batching: 1,
-  smoothing: 0,
-  evidence: 0,
-  parsing: 1,
-  interpretation: 1,
-  phase: 1,
-}
 
 function readRoute() {
   const hash = location.hash
@@ -75,11 +58,7 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
   const start = current.id === opening
   const rootIndex = chapters.findIndex(ch => ch.id === trail[0].id)
   const solved = current.answer === run.correct
-  const frameCount = start ? translationSteps.length : run.frames.length
-  const reviewIndex = current.id === 'architecture' && current.choice !== 2
-    ? 1
-    : evidenceFrame[current.id] ?? frameCount - 1
-  const reviewTitle = start ? translationSteps[reviewIndex] : run.frames[reviewIndex].title
+  const { frameCount, reviewIndex, reviewTitle } = reviewTarget(node, current.choice, run)
   const next = chapters[rootIndex + 1]
   const position = useCallback((mutate: (old: Visit) => Visit) => {
     const old = live.current
@@ -155,7 +134,6 @@ function PaperReader({ lesson, trail, nodes, refresh, focus }: {
           <strong>{t('Question from','来自')} {nodes.get(trail.at(-2)!.id)!.title[l]}</strong>
           <p>{current.asked[l]}</p></div></div>}
         <h2 id="paper-question" ref={stage} tabIndex={-1}>{node.title[l]}</h2>
-        <p className="paper-intro">{node.intro[l]}</p>
         <ConceptPlayer node={node} current={current} run={run} player={player}
           update={patch => position(v => v.id === current.id ? {...v, ...patch} : v)} explore={explore}/>
         {!!node.needs.length && !node.view?.questionsInScene && <section className="paper-needs">

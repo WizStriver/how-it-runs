@@ -84,6 +84,17 @@
   color: var(--green);
   padding: 8px 0;
 }
+.knowledge-carried span { flex: 1; }
+.knowledge-carried button {
+  align-self: center;
+  color: var(--green);
+  background: var(--selected);
+  border-radius: 5px;
+  padding: 6px 10px;
+  min-height: 40px;
+  font-size: .85rem;
+  font-weight: 650;
+}
 .knowledge-carried svg {
   flex: none;
   margin-top: 3px;

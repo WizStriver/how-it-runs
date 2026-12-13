@@ -1,3 +1,4 @@
+import { reviewTarget } from './model'
 import { ConceptPlayer } from './ConceptPlayer'
 import { useCallback, useContext, useEffect, useRef } from 'react'
 import { useLanguage } from '../i18n/Language'
@@ -50,6 +51,8 @@ function Experiment({ trail, change, finish, leave, standalone, concepts }: Prop
   const current = trail.at(-1)!
   const node = concepts.get(current.id)!
   const run = node.run(current.choice)
+  const experiment = useRef<HTMLDivElement>(null)
+  const { frameCount, reviewIndex, reviewTitle } = reviewTarget(node, current.choice, run)
   const stage = useRef<HTMLHeadingElement>(null)
   const checkpoint = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -87,6 +90,15 @@ function Experiment({ trail, change, finish, leave, standalone, concepts }: Prop
     )
     focus()
   }
+  function review() {
+    player.seek(reviewIndex, frameCount)
+    requestAnimationFrame(() => {
+      const step = experiment.current?.querySelector<HTMLButtonElement>('button[aria-current="step"]')
+      const target = step ?? stage.current
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView({ block: 'start' })
+    })
+  }
   function back() {
     if (trail.length === 1) {
       leave?.()
@@ -97,25 +109,25 @@ function Experiment({ trail, change, finish, leave, standalone, concepts }: Prop
   }
   const Heading = standalone ? 'h1' : 'h3'
   return (
-    <div className="knowledge-experiment">
+    <div ref={experiment} className="knowledge-experiment">
       {trail.length > 1 && (
         <p className="knowledge-breadcrumb">
-          {trail
-            .slice(0, -1)
-            .map((item) => concepts.get(item.id)?.title[l] ?? item.id)
-            .join(' › ')}
+          <strong>{t('We started with', '最初的问题')}</strong>{' '}
+          {trail[0].asked?.[l] ?? concepts.get(trail[0].id)?.title[l]}
         </p>
       )}
       {current.asked && (
         <p className="knowledge-carried">
           <Icon name="route" size={16} />
-          {current.asked[l]}
+          <span>{current.asked[l]}</span>
+          {(trail.length > 1 || leave) && <button type="button" onClick={back}>
+            ← {t('Back one level', '返回上一层')}
+          </button>}
         </p>
       )}
       <Heading className="knowledge-title" ref={stage} tabIndex={-1}>
         {node.title[l]}
       </Heading>
-      <p className="paper-intro">{node.intro[l]}</p>
       <ConceptPlayer node={node} current={current} run={run} player={player} update={update} explore={explore}/>
       {!node.view?.questionsInScene && <>
           {!!node.needs.length && (
@@ -169,10 +181,12 @@ function Experiment({ trail, change, finish, leave, standalone, concepts }: Prop
             <p className={'paper-feedback' + (solved ? ' right' : '')}>
               {solved
                 ? run.reason[l]
-                : t(
-                    'Try again. Check which value changed in the experiment.',
-                    '再试一次，看看实验里究竟哪个值发生了变化。',
-                  )}
+                : <>
+                    {t('Try again. Follow the change in this step.', '再试一次，看看这一步里什么变了。')}{' '}
+                    <button type="button" className="paper-review-step" onClick={review}>
+                      {t('Revisit step ', '回看第 ')}{reviewIndex + 1}{t(' · ', ' 步 · ')}{reviewTitle[l]}
+                    </button>
+                  </>}
             </p>
           )}
         </div>

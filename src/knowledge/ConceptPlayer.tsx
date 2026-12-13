@@ -42,9 +42,12 @@ export function ConceptPlayer({ node, current, run, player, update, explore }: P
   const lang = locale === 'en' ? 0 : 1
   const view = node.view
   const progress = { choice: current.choice, frame: current.frame }
-  const prediction = node.firstLook && <FirstGuess key={node.id} item={node.firstLook} />
+  const opening = <>
+    {node.firstLook && <FirstGuess key={node.id} item={node.firstLook} />}
+    <p className="paper-intro">{node.intro[lang]}</p>
+  </>
   if (view?.scene) return <>
-    {prediction}
+    {opening}
     <ViewSlot load={view.scene} props={{ progress, onExplore: explore,
       onProgress: next => update(next.choice === current.choice ? { frame: next.frame } :
         { ...next, evidence: [], answer: null }),
@@ -55,7 +58,7 @@ export function ConceptPlayer({ node, current, run, player, update, explore }: P
     update({ choice, frame, answer: null, evidence: [] })
   }
   return <>
-    {prediction}
+    {opening}
     {view?.controls ? <ViewSlot load={view.controls} props={{ choice: current.choice, change: choice => select(choice, current.frame) }}/> :
       <label className="paper-control">{node.control[lang]}{' '}
         <select value={current.choice} onChange={e => select(Number(e.target.value), 0)}>
