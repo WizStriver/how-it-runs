@@ -1,3 +1,4 @@
+import { op, fmt, sumTerms } from './working'
 import { bookCard } from './catalog'
 import { n, sigmoid, type Unit } from './types'
 import {
@@ -74,6 +75,11 @@ export const ch6: Unit[] = [
             '有笔画的格子记 1，空白记 0。在 6 × 6 的纸上放一个 3 × 3 的框。左边只能从第 0、1、2、3 列开始，上边同样有 4 种选法。移动窗口试试，一共能放 4 × 4 = 16 处。',
           ),
           formula: `(r,c) = (${r},${c})  ·  6−3+1 = 4`,
+          work: [
+            op(t('Top left', '起点行、列'), `${slot} ÷ 4`, t('row ' + r + ', remainder ' + c, '第 ' + r + ' 行，余数 ' + c)),
+            op(t('Rows', '读取行号'), `${r} … ${r} + 2`, [r, r + 1, r + 2].join(', ')),
+            op(t('Columns', '读取列号'), `${c} … ${c} + 2`, [c, c + 1, c + 2].join(', ')),
+          ],
           figure: {
             kind: 'grid',
             label: t('Input pixels and current window', '输入像素与当前窗口'),
@@ -88,6 +94,14 @@ export const ch6: Unit[] = [
             `只算高亮的九格，按「${comparison}」比较两侧墨量。要加的一边乘 1，要减的一边乘 −1，中间乘 0。把下方九个数相加就得 ${raw[r][c]}。这里滤波器不翻转，数学上叫互相关，卷积网络里习惯叫卷积。`,
           ),
           formula: `z = ${products.flat().join(' + ')} = ${raw[r][c]}`,
+          work: [
+            ...products.map((line, i) => op(
+              t('Image row ' + (r + i), '图像第 ' + (r + i) + ' 行'),
+              kernel[i].map((v, j) => `${image[r + i][c + j]}×(${v})`).join(' + '),
+              line.reduce((a, b) => a + b, 0),
+            )),
+            op(t('Sum rows', '三行合计'), sumTerms(products.map(line => line.reduce((a, b) => a + b, 0))), raw[r][c]),
+          ],
           figure: {
             kind: 'grid',
             label: t('Nine contributions', '九项贡献'),
@@ -101,6 +115,11 @@ export const ch6: Unit[] = [
             `16 处都用同样的九个权重。如果另一边的墨更多，得分就为负，把它改成 0。这个规则叫 ReLU。第 ${r} 行第 ${c} 列从 ${raw[r][c]} 变成 ${map[r][c]}。换个滤波器，再看同一格。`,
           ),
           formula: `a[${r},${c}] = max(0,${raw[r][c]}) = ${map[r][c]}`,
+          work: [
+            op(t('Raw sum', '窗口原得分'), sumTerms(products.flat()), raw[r][c]),
+            op(t('Clamp at zero', '负分归零'), `max(0, ${raw[r][c]})`, map[r][c]),
+            op(t('Map entry', '写回坐标'), `[${r}, ${c}]`, map[r][c]),
+          ],
           figure: {
             kind: 'grid',
             label: t('Feature map', '特征图'),
@@ -118,6 +137,11 @@ export const ch6: Unit[] = [
             '6×6 → valid 3×3 → 4×4 → max pool → 2×2',
             '6×6 → 不补边的 3×3 卷积 → 4×4 → 最大池化 → 2×2',
           ),
+          work: [
+            op(t('Top pair', '左上块的上排'), `max(${firstPool[0]}, ${firstPool[1]})`, Math.max(firstPool[0], firstPool[1])),
+            op(t('Lower pair', '左上块的下排'), `max(${firstPool[2]}, ${firstPool[3]})`, Math.max(firstPool[2], firstPool[3])),
+            op(t('Winner', '两排取大'), `max(${Math.max(firstPool[0], firstPool[1])}, ${Math.max(firstPool[2], firstPool[3])})`, pooled[0][0]),
+          ],
           figure: {
             kind: 'grid',
             label: t('Pooled map', '池化后的图'),
@@ -174,9 +198,16 @@ export const ch6: Unit[] = [
       },
     ],
     frames: ([shape, rate, h], t) => {
-      const { before, after, kernelGrad, errors } = convUpdate(shape, rate),
+      const { before, after, kernelGrad, errors, winners, image } = convUpdate(shape, rate),
         labels = [t('Vertical', '竖'), t('Horizontal', '横')]
-      const corner = kernelGrad[h][0][0]
+      const rawMap = convolve(image, edges[h])
+      const active = winners[h].map(({row,column}) => row * 4 + column)
+      const signals = h ? [0.18,-0.08] : [-0.12,0.09]
+      const strongest = kernelGrad[h].flat().map(Math.abs)
+      const big = strongest.indexOf(Math.max(...strongest))
+      const exp = before.logits.map(z => Math.exp(z))
+      const fromA = before.flat.slice(0,4).reduce((s,v) => s + v,0)
+      const fromB = before.flat.slice(4).reduce((s,v) => s + v,0)
       return [
         {
           title: t('Turn one stroke into eight clues', '一笔画怎么变成八条线索？'),
@@ -185,6 +216,28 @@ export const ch6: Unit[] = [
             '横竖两个方向各用一张滤波器。起始权重取上节的 0.35 倍，先加 0.05 再过 ReLU。每张得 16 个分数，每四格取最大值。先 A 后 B，逐行读出 4 + 4 = 8 条线索。',
           ),
           formula: '1×6×6 → 2×4×4 → 2×2×2 → 8',
+          strip: [
+            {name:t('Input','输入'), cells:image},
+            {name:t('Filter','滤波器'), cells:edges[h]},
+            {name:t('Scores','得分'), cells:before.maps[h], active},
+            {name:t('Winners','取最大'), cells:pooling(before.maps[h])},
+          ],
+          probe: {
+            label: t('Inspect one location','看任一位置的得分'),
+            choices: rawMap.flat().map((v,s) => ({
+              name: `${h ? 'B' : 'A'} [${Math.floor(s/4)},${s%4}]`,
+              rows: [
+                op(t('Filter sum','按方向相减'),sumTerms(edges[h].flat().map((w,j) => w * image[Math.floor(s/4)+Math.floor(j/3)][s%4+j%3])),v),
+                op(t('Score','加偏置后取正'), `max(0, 0.35 × (${v}) + 0.05)`,before.maps[h][Math.floor(s/4)][s%4]),
+              ],
+            })),
+          },
+          work: [
+            op(t('A winners', 'A 四个赢家'), sumTerms(before.flat.slice(0,4)), fromA),
+            op(t('B winners', 'B 四个赢家'), sumTerms(before.flat.slice(4)), fromB),
+            op(t('Vertical', '竖笔画得分'), `−0.12 × ${fmt(fromA)} + 0.18 × ${fmt(fromB)}`, before.logits[0]),
+            op(t('Horizontal', '横笔画得分'), `0.09 × ${fmt(fromA)} − 0.08 × ${fmt(fromB)}`, before.logits[1]),
+          ],
           figure: {
             kind: 'bars',
             label: t('Features passed to readout', '交给分类层的特征'),
@@ -199,6 +252,16 @@ export const ch6: Unit[] = [
             `两项得分是 ${before.logits.map(v => n(v)).join(' 和 ')}。用两项得分分别作 e 的指数，再把两个结果各自除以它们的和，这叫 softmax。正确答案分到 ${n(before.probs[shape])}，损失就是 −ln(${n(before.probs[shape])})。正确项的概率减 1，另一项减 0，就得到各自的纠错信号。`,
           ),
           formula: `p−y = [${errors.map((v) => n(v)).join(', ')}]  ·  C = ${n(before.loss)}`,
+          work: [
+            op(t('Four A scores','A 四项合计'),sumTerms(before.flat.slice(0,4)),fromA),
+            op(t('Four B scores','B 四项合计'),sumTerms(before.flat.slice(4)),fromB),
+            op(t('Vertical','竖笔画'), `−0.12 × ${fmt(fromA)} + 0.18 × ${fmt(fromB)}`, before.logits[0]),
+            op(t('Horizontal','横笔画'), `0.09 × ${fmt(fromA)} − 0.08 × ${fmt(fromB)}`, before.logits[1]),
+            op(t('Exponents', '分别求指数'), `exp([${before.logits.map(v => fmt(v)).join(', ')}])`, exp.map(v=>fmt(v)).join(', ')),
+            op(t('Right answer', '正确项概率'), `${fmt(exp[shape])} ÷ (${sumTerms(exp)})`, before.probs[shape]),
+            op(t('Signal', '正确项纠错'), `${fmt(before.probs[shape])} − 1`, errors[shape]),
+            op(t('Loss', '扣多少分'), `−ln(${fmt(before.probs[shape])})`, before.loss),
+          ],
           figure: {
             kind: 'bars',
             label: t('Probabilities before update', '更新前概率'),
@@ -209,10 +272,32 @@ export const ch6: Unit[] = [
         {
           title: t('Who should get the correction?', '一张滤波器用了 16 次，听谁的？'),
           body: t(
-            `Send the correction to the winner in each block. Take the first tied winner and stop at any ReLU that was off. Multiply each surviving signal by its original pixel, then add across windows. The top-left filter weight gets a total gradient of ${n(corner, 4)}.`,
-            `每组只把信号传给取最大值时的赢家，并列取第一个。碰到没打开的 ReLU 就停。剩下的信号分别乘上当时读到的像素，再把所有窗口的结果相加。所选滤波器左上角权重的梯度合计是 ${n(corner, 4)}。`,
+            `Send the correction to the winner in each block. Take the first tied winner and stop at any ReLU that was off. Multiply each surviving signal by its original pixel, then add across windows. Select any of the nine filter weights below to follow its share.`,
+            `每组只把信号传给取最大值时的赢家，并列取第一个。碰到没打开的 ReLU 就停。剩下的信号分别乘上当时读到的像素，再把所有窗口的结果相加。在下方选一个滤波器权重，核对每个窗口分给它多少。`,
           ),
           formula: `∂C/∂K[u,v] = Σᵣ꜀ δ[r,c] x[r+u,c+v]  ·  η = ${rate}`,
+          strip: [
+            {name:t('Input','输入'), cells:image},
+            {name:t('Winners','胜出位置'), cells:before.maps[h], active},
+          ],
+          probe: {
+            label: t('Inspect a filter weight','查看 9 个权重中的一个'),
+            initial:big,
+            choices: kernelGrad[h].flat().map((v,s) => {
+              const u = Math.floor(s/3), offset = s%3
+              const parts = winners[h].map(({row,column,grad}) => grad * image[row+u][column+offset])
+              return {
+                name: `K[${u}, ${offset}]`,
+                rows: [
+                  op(t('Pool signal','回到池化层'), `${fmt(errors[0])} × (${signals[0]}) + (${fmt(errors[1])}) × (${signals[1]})`, errors[0]*signals[0] + errors[1]*signals[1]),
+                  ...winners[h].map(({row,column,grad},i) => op(
+                    t('Pixel','像素') + ` [${row+u}, ${column+offset}]`, `${fmt(grad)} × ${image[row+u][column+offset]}`, parts[i])),
+                  op(t('Total','合计'), sumTerms(parts) || '0', v),
+                ],
+              }
+            }),
+          },
+          work: [],
           figure: {
             kind: 'grid',
             label: t(
@@ -225,10 +310,28 @@ export const ch6: Unit[] = [
         {
           title: t('Try the same stroke again', '调过一次，再认这笔画'),
           body: t(
-            `That corner started at −0.35. Subtract ${n(rate)} × (${n(corner, 4)}) to get about ${n(-0.35 - rate * corner, 4)}. Update all other weights and offsets by the same rule. Try step size 0, then 0.2. Even a lower loss here leaves new handwriting untested.`,
-            `左上角权重从 −0.35 开始，减去 ${n(rate)} × (${n(corner, 4)})，得到约 ${n(-0.35 - rate * corner, 4)}。其他权重和偏置也照这个规则改。步长先试 0，再试 0.2。即使这道题的损失下降，还得拿没练过的笔迹来考。`,
+            `Each filter weight starts at −0.35, 0 or 0.35. Subtract ${n(rate)} times its correction signal. Update all other weights and offsets by the same rule. Try step size 0, then 0.2. Even a lower loss here leaves new handwriting untested.`,
+            `滤波器权重从 −0.35、0 或 0.35 开始，减去各自的纠错信号乘以步长 ${n(rate)}。其他权重和偏置也照这个规则改。步长先试 0，再试 0.2。即使这道题的损失下降，还得拿没练过的笔迹来考。`,
           ),
           formula: `C: ${n(before.loss)} → ${n(after.loss)}`,
+          probe: {
+            label: t('Follow one weight','跟着一个权重看'),
+            initial: big,
+            choices: kernelGrad[h].flat().map((grad, i) => {
+              const weight = edges[h].flat()[i] * 0.35
+              return {
+                name: `K[${Math.floor(i / 3)}, ${i % 3}]`,
+                rows: [
+                  op(t('Change', '调多少'), `−${rate} × (${fmt(grad)})`, -rate * grad),
+                  op(t('New weight', '新权重'), sumTerms([weight, -rate * grad]), weight - rate * grad),
+                ],
+              }
+            }),
+          },
+          work: [
+            op(t('Recheck loss', '重算扣分'), `−ln(${fmt(after.probs[shape])})`, after.loss),
+            op(t('Change', '和上次相比'), `${fmt(after.loss)} − ${fmt(before.loss)}`, after.loss - before.loss),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -291,6 +394,7 @@ export const ch6: Unit[] = [
             `对 C0，评委 A 给 0.35，B 给 0.08。让 B 占 ${n(mix * 100)}%，合起来就是 ${n(1 - mix)} × 0.35 + ${n(mix)} × 0.08 = ${n(p[0])}。其余五项也照这个比例算。能让 C2 排第一吗？`,
           ),
           formula: `p = ${n(1 - mix)}pₐ + ${n(mix)}pᵦ`,
+          work: a.map((v,i) => op('C'+i, `${fmt(1-mix)} × ${v} + ${fmt(mix)} × ${b[i]}`,p[i])),
           figure: {
             kind: 'bars',
             label: t('Ensemble probability', '集成概率'),
@@ -305,6 +409,11 @@ export const ch6: Unit[] = [
             `把六项按分数从高到低排好，同分时编号小的在前。正确答案 C${label} 排第 ${rank}。只许猜一次，只有排第一才得分，叫 top-1。允许猜五次，排进前五都得分，叫 top-5。试着把第二名设成正确答案。`,
           ),
           formula: `rank(C${label}) = ${rank}  ·  top-1 = ${Number(rank === 1)}  ·  top-5 = ${Number(rank <= 5)}`,
+          work: [
+            op(t('Right class', '正确项分数'), `${fmt(1-mix)} × ${a[label]} + ${mix} × ${b[label]}`, p[label]),
+            op(t('Ahead of it', '排在它前面的类别'), rank > 1 ? order.slice(0,rank-1).map(v=>'C'+v).join(', ') : t('None','没有'), rank - 1),
+            op(t('Rank', '它的名次'), `${rank-1} + 1`, rank),
+          ],
           figure: {
             kind: 'table',
             head: [t('Rank', '排名'), t('Class', '类别'), 'p'],
@@ -319,6 +428,11 @@ export const ch6: Unit[] = [
             '猜一张图里是什么，和读对门牌上的整串数字，评分规则就不同。比较书里的研究前，先核对用什么图、有多少种答案、允许猜几次。表中还有一项研究连训练图的标签都没用。',
           ),
           formula: '2012 → 2014',
+          work: [
+            op(t('One guess', '只猜一次'), t('Rank '+rank+' ≤ 1?', '第 '+rank+' 名进第一了吗？'), Number(rank===1)),
+            op(t('Five guesses', '允许猜五次'), t('Rank '+rank+' ≤ 5?', '第 '+rank+' 名进前五了吗？'), Number(rank<=5)),
+            op(t('Fair comparison', '公平比较'), t('Same picture','同一张图'), t('Also match the rule','还要统一评分规则')),
+          ],
           figure: {
             kind: 'table',
             head: [t('Case', '案例'), t('Question', '研究问题')],
@@ -354,6 +468,12 @@ export const ch6: Unit[] = [
             'Train → select on validation → test once',
             '训练 → 在验证集上选择 → 最后测测试集',
           ),
+          work: [
+            op(t('A alone', '只听 A'), `C${label}`, a[label]),
+            op(t('Change B', '只改 B 的份额'), `${fmt(1-mix)} × ${a[label]} + ${mix} × ${b[label]}`, p[label]),
+            op(t('Same class', '同一类别的变化'), `${fmt(p[label])} − ${a[label]}`, n(p[label] - a[label], 6)),
+            op(t('Limit', '证据范围'), t('One example','只试了一张图'), t('Check new images','再看新图片')),
+          ],
           figure: {
             kind: 'table',
             head: [t('Change', '改动'), t('What it tests', '验证的问题')],
@@ -421,6 +541,8 @@ export const ch6: Unit[] = [
         h.push(Math.tanh(w * h[i - 1]))
         c.push(f * c[i - 1])
       }
+      const influence = h.slice(1).map(v => w * (1 - v * v))
+      const previousGain = influence.slice(0,-1).reduce((a,v) => a * v, 1)
       return [
         {
           title: t('How long does a note last?', '不再写新消息，旧消息能留多久？'),
@@ -429,6 +551,11 @@ export const ch6: Unit[] = [
             `先记下 0.8，之后不再输入新消息。每步都把上次的数乘 ${n(w)}，再用 tanh 把它压到 −1 和 1 之间。第一步是 tanh(${n(0.8 * w)}) ≈ ${n(h[1])}。反复把上次的结果送回同一套规则，就成了循环网络。`,
           ),
           formula: `hₜ = tanh(${n(w)}hₜ₋₁)`,
+          work: [
+            op(t('First product', '第一次相乘'), `0.8 × ${fmt(w)}`, 0.8 * w),
+            op(t('First memory', '第一次写回'), `tanh(${fmt(0.8 * w)})`, h[1]),
+            op(t('Last copy', '最后写回'), `tanh(${fmt(h[steps - 1])} × ${fmt(w)})`, h[steps]),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Time', '时间'),
@@ -447,6 +574,11 @@ export const ch6: Unit[] = [
             h.slice(1).reduce((p, v) => p * w * (1 - v * v), 1),
             5,
           )}`,
+          work: [
+            op(t('First factor', '第一步倍率'), `${fmt(w)} × (1 − ${fmt(h[1])}²)`, influence[0]),
+            op(t('Before last', '最后一步前'), steps > 1 ? influence.slice(0,-1).map(v => fmt(v)).join(' × ') : '1', previousGain),
+            op(t('Include last', '再乘最后一步'), `${fmt(previousGain)} × ${fmt(influence.at(-1)!)}`, previousGain * influence.at(-1)!),
+          ],
           figure: {
             kind: 'bars',
             label: t('Local slopes', '各步局部斜率'),
@@ -461,6 +593,11 @@ export const ch6: Unit[] = [
             `像 LSTM 那样给旧消息单独留一个记忆格。关掉新写入，让遗忘门每步保留 ${n(f * 100)}%，第一步就剩 0.8 × ${n(f)} = ${n(c[1])}。对比 f = 1 和 f = 0。真正让外面读到多少，另有输出门控制。`,
           ),
           formula: `cₜ = f cₜ₋₁ + i ĝ,  i=0  →  c${steps} = 0.8 × ${n(f)}^${steps} ≈ ${n(c.at(-1)!)}`,
+          work: [
+            op(t('First copy', '第一次保留'), `0.8 × ${fmt(f)}`, c[1]),
+            op(t('Last copy', '最后一次保留'), `${fmt(c[steps-1])} × ${fmt(f)}`, c[steps]),
+            op(t('Retained', '还剩最初的几成'), `${fmt(c[steps])} ÷ 0.8`, fmt(c[steps] / 0.8 * 100) + '%'),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Time', '时间'),
@@ -482,6 +619,11 @@ export const ch6: Unit[] = [
             'state → prediction or action → next state',
             '状态 → 预测或行动 → 下一状态',
           ),
+          work: [
+            op(t('Switch state', '循环开关的状态'), t('After '+steps+' steps', steps+' 步后'), h[steps]),
+            op(t('Memory cell', '记忆格'), `0.8 × ${fmt(f)}^${steps}`, c[steps]),
+            op(t('Missing test', '还缺什么证据'), t('Remembered a number','保留了一个数'), t('Test next note or reward','验证下一音或实际奖励')),
+          ],
           figure: {
             kind: 'table',
             head: [t('Task', '任务'), t('Learning signal', '学习信号')],
@@ -551,6 +693,11 @@ export const ch6: Unit[] = [
             `一盏灯看得见，一盏藏着，每盏都能亮或灭。给其中三种情况各记 1 份，两盏都亮时记 e 的 ${n(w)} 次方，约 ${n(scores[3])} 份。各自除以总份数 ${n(Z)} 就是概率。这是一个极小的受限玻尔兹曼机。`,
           ),
           formula: `E(v,h) = −wvh   ·   Z = Σ exp(−E) ≈ ${n(Z)}`,
+          work: [
+            op(t('Both on', '两盏都亮'), `exp(${w} × 1 × 1)`, scores[3]),
+            op(t('All four', '全部份数'), sumTerms(scores), Z),
+            op(t('Both on share', '都亮的概率'), `${fmt(scores[3])} ÷ ${fmt(Z)}`, p[3]),
+          ],
           figure: {
             kind: 'table',
             head: ['v', 'h', 'E', 'P(v,h)'],
@@ -564,6 +711,11 @@ export const ch6: Unit[] = [
             `只保留能看见的灯 v = ${v} 的两行。隐藏灯灭占 1 份，亮占约 ${n(Math.exp(w * v))} 份。亮的概率是 ${n(Math.exp(w * v))} ÷ (1 + ${n(Math.exp(w * v))}) ≈ ${n(hidden)}。把 v 调到 0，看看为什么亮和灭各占一半。`,
           ),
           formula: `P(h=1 | v=${v}) = σ(wv) ≈ ${n(hidden)}`,
+          work: [
+            op(t('Hidden off', '隐藏灯灭'), `exp(${w} × ${v} × 0)`, 1),
+            op(t('Hidden on', '隐藏灯亮'), `exp(${w} × ${v} × 1)`, Math.exp(w * v)),
+            op(t('Chance of on', '亮的概率'), `${fmt(Math.exp(w*v))} ÷ (1 + ${fmt(Math.exp(w*v))})`, hidden),
+          ],
           figure: {
             kind: 'bars',
             label: t('Hidden-bit probability', '隐藏位概率'),
@@ -578,6 +730,11 @@ export const ch6: Unit[] = [
             `隐藏灯灭时，看得见的灯有一半机会亮。隐藏灯亮时，机会约为 ${n(sigmoid(w))}。把两种机会分别乘上隐藏灯灭、亮的概率，再相加，就得到 ${n(next)}。这算出了一步吉布斯采样后的概率。`,
           ),
           formula: `P(v′=1 | v) = (1−pₕ) × 0.5 + pₕσ(w) ≈ ${n(next)}`,
+          work: [
+            op(t('If off', '走灭这一路'), `(1 − ${fmt(hidden)}) × 0.5`, (1 - hidden) * 0.5),
+            op(t('If on', '走亮这一路'), `${fmt(hidden)} × ${fmt(sigmoid(w))}`, hidden * sigmoid(w)),
+            op(t('Either path', '两路相加'), sumTerms([(1 - hidden) * 0.5, hidden * sigmoid(w)]), next),
+          ],
           figure: {
             kind: 'bars',
             label: t('Generated-bit probability', '生成位概率'),
@@ -595,6 +752,10 @@ export const ch6: Unit[] = [
             'input → model → interaction → observed data',
             '输入 → 模型 → 交互 → 被观测的数据',
           ),
+          work: [
+            op(t('Repeat input', '生成原值的概率'), v === 1 ? 'P(1)' : '1 − P(1)', v === 1 ? next : 1 - next),
+            op(t('New question', '换个检验目标'), t('Task completed?','任务办成了吗？'), t('No task outcomes here','此处没有完成记录')),
+          ],
           figure: {
             kind: 'table',
             head: [t('Claim', '主张'), t('Evidence to seek', '需要的证据')],

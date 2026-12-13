@@ -131,6 +131,7 @@ export function computeVecVocab(choice: number) {
     enWords: enTerms.map((t) => t.word),
     zhWords: zhTerms.map((t) => t.word),
     point: exp.queryPoint,
+    nearestPoint: exp.docs.find(d => d.id === topBean.id)!.point,
     topBeanId: topBean.id,
     topBeanDist: topBean.distance,
   }
@@ -173,7 +174,7 @@ export function computeVecDistance(metricChoice: number) {
 export const EMBED_ANCHOR_START: Point = [6.0, 4.0]
 
 export function computeVecEmbedLearn(choice: number) {
-  const idx = clampChoice(choice, 3) // 0: pull B + push C, 1: pull B only, 2: swap label (C positive)
+  const idx = clampChoice(choice, 3) // 0: pull B + push C, 1: pull B only, 2: pull C only
   const beanB = COFFEE_VECTORS.find((c) => c.id === 'B')! // Citrus Drip [8, 1.5]
   const beanC = COFFEE_VECTORS.find((c) => c.id === 'C')! // Dark Espresso [0.5, 9.5]
   const lr = 0.25
@@ -302,6 +303,8 @@ export function computeVecExactVsGraph(choice: number) {
   const missed = compareScene.missed ?? []
   return {
     idx,
+    query: exp.queryPoint,
+    docs: exp.docs,
     enQuery: presetQueries.en[idx],
     zhQuery: presetQueries['zh-CN'][idx],
     totalDocs: exp.docs.length,
@@ -311,6 +314,7 @@ export function computeVecExactVsGraph(choice: number) {
     exactTop3: exp.exact,
     approxTop3: exp.approx,
     missed,
+    visits: stopScene.visited,
     nextEdge: stopScene.nextEdge,
   }
 }
@@ -331,6 +335,8 @@ export function computeVecAnnRecall(choice: number) {
   return {
     idx,
     budget,
+    query: exp.queryPoint,
+    docs: exp.docs,
     totalDocs: exp.docs.length,
     saved: exp.docs.length - exp.visits,
     matches,
@@ -338,6 +344,7 @@ export function computeVecAnnRecall(choice: number) {
     exactTop3: exp.exact,
     approxTop3: exp.approx,
     missed,
+    visits: stopScene.visited,
     nextEdge: stopScene.nextEdge,
   }
 }
@@ -464,7 +471,7 @@ const vecDistanceNode: ConceptNode = {
   ],
   run(choice): ReturnType<ConceptNode['run']> {
     const r = computeVecDistance(choice)
-    const label = r.idx === 0 ? 'Euclidean dist' : r.idx === 1 ? 'Cosine' : 'Dot product'
+    const label = r.idx === 0 ? 'Euclidean distance' : r.idx === 1 ? 'Cosine' : 'Dot product'
     const labelZh = r.idx === 0 ? '欧氏距离' : r.idx === 1 ? '余弦相似度' : '点积得分'
     const gBean = r.candidates[0]
     const bBean = r.candidates[1]
@@ -473,8 +480,8 @@ const vecDistanceNode: ConceptNode = {
         {
           title: p('1 · Trace the arrows from the same corner', '1 · 从同一个角落出发画箭头'),
           detail: p(
-            `Query is [4.5, 0.75]. Floral Light (G) = [6, 1] (norm ${fmt(gBean.length)}) sits along the exact same ray as Query; Citrus Drip (B) = [8, 1.5] is longer (norm ${fmt(bBean.length)}).`,
-            `查询点 [4.5, 0.75] 与花香浅烘 G=[6, 1]（模长 ${fmt(gBean.length)}）几乎同方向且最近；柑橘手冲 B=[8, 1.5] 更远但模长更大（${fmt(bBean.length)}）。`,
+            `Start at [0, 0]. Your arrow ends at [4.5, 0.75]. Floral Light G points exactly the same way. Citrus Drip B points almost the same way but reaches farther. Their lengths are ${fmt(gBean.length)} and ${fmt(bBean.length)}.`,
+            `从原点出发，你的箭头指向 [4.5, 0.75]。花香浅烘 G 和你方向完全一样，箭长约 ${fmt(gBean.length)}。柑橘手冲 B 的方向略偏一点，箭更长，约 ${fmt(bBean.length)}。`,
           ),
           rows: r.candidates.map((c) => ({
             label: p(`${c.en} ${fmtPoint(c.point)}`, `${c.zh} ${fmtPoint(c.point)}`),
@@ -491,15 +498,16 @@ const vecDistanceNode: ConceptNode = {
                   `柑橘手冲沿你的方向伸得更远。对应的分数相乘再相加，得到 4.5 × 8 + 0.75 × 1.5 ≈ ${fmt(bBean.dotVal)}，超过花香浅烘的 ${fmt(gBean.dotVal)} 分。`,
                 )
               : p(
-                  `Using ${label}, ${r.winner.en} ranks #1 cleanly because both angle and distance agree on G.`,
-                  `采用「${labelZh}」时，「${r.winner.zh}」排第 1，不会被向量长度放大误导。`,
+                  r.idx === 0 ? `The shortest gap wins. G is only ${fmt(gBean.euclidean)} units away. The longer bars here mean closer cups.` : 'G points exactly the same way as Q, so its cosine is 1. B turns slightly away. Its extra length gives it no advantage here.',
+                  r.idx === 0 ? `只比两个尖端相隔多远。G 只差约 ${fmt(gBean.euclidean)} 格，最近。下方的条越长代表越近。` : 'G 和 Q 同向，夹角为零，余弦是 1。B 略微偏了一点。只比方向时，箭再长也不会加分。',
                 ),
           rows: r.candidates.map((c) => {
             const val = r.idx === 0 ? c.euclidean : r.idx === 1 ? c.cosine : c.dotVal
             const mag = r.idx === 0 ? clamp01(1 - c.euclidean / 12) : r.idx === 1 ? clamp01(c.cosine) : clamp01(c.dotVal / 40)
             return {
               label: p(c.en, c.zh),
-              value: `${label}: ${fmt(val, r.idx === 1 ? 4 : 2)}`,
+              value: `${label} · ${fmt(val, r.idx === 1 ? 4 : 2)}`,
+              valueZh: `${labelZh} · ${fmt(val, r.idx === 1 ? 4 : 2)}`,
               magnitude: mag,
             }
           }),
@@ -513,10 +521,10 @@ const vecDistanceNode: ConceptNode = {
       correct: r.winnerIdx,
       reason: p(
         r.idx === 2
-          ? `Dot product scores Citrus Drip (B) at ${fmt(bBean.dotVal)} vs Floral Light (G) ${fmt(gBean.dotVal)} because ‖B‖ = ${fmt(bBean.length)} > ‖G‖ = ${fmt(gBean.length)}.`
+          ? `Dot product scores Citrus Drip (B) at ${fmt(bBean.dotVal)} vs Floral Light (G) ${fmt(gBean.dotVal)} because B is long enough to compensate for its slight tilt.`
           : `${r.winner.en} (${r.winner.id}) wins under ${label} (Euclidean ${fmt(r.winner.euclidean)}, Cosine ${fmt(r.winner.cosine, 4)}).`,
         r.idx === 2
-          ? `点积中「${bBean.zh} (B)」得 ${fmt(bBean.dotVal)} 高于「${gBean.zh} (G)」的 ${fmt(gBean.dotVal)}，只因 ‖B‖=${fmt(bBean.length)} 更大。`
+          ? `点积中「${bBean.zh} (B)」得 ${fmt(bBean.dotVal)} 高于「${gBean.zh} (G)」的 ${fmt(gBean.dotVal)}，因为 B 多出的长度足以抵消方向上那一点偏差。`
           : `在「${labelZh}」下，「${r.winner.zh} (${r.winner.id})」综合最优（欧氏距 ${fmt(r.winner.euclidean)}、余弦 ${fmt(r.winner.cosine, 4)}）。`,
       ),
     }
@@ -579,7 +587,7 @@ const vecEmbedLearnNode: ConceptNode = {
   options: [
     p('Pull Citrus Drip (+) & push Dark Espresso (−)', '拉近柑橘手冲（正例），推远深焙浓缩（负例）'),
     p('Pull Citrus Drip (+) only', '只拉近柑橘手冲（仅正例）'),
-    p('Reverse label: mark Dark Espresso as (+)', '对调标签：把深焙浓缩设为正例（+）'),
+    p('Pull Dark Espresso (+) only', '只拉近深焙浓缩（仅正例）'),
   ],
   run(choice): ReturnType<ConceptNode['run']> {
     const r = computeVecEmbedLearn(choice)
@@ -704,6 +712,7 @@ const vecSameEncoderNode: ConceptNode = {
           rows: r.top3.map((bean, i) => ({
             label: p(`#${i + 1} · ${bean.en}`, `第 ${i + 1} 名 · ${bean.zh}`),
             value: `dist ${fmt(bean.distance)}`,
+            valueZh: `距离 ${fmt(bean.distance)}`,
             magnitude: clamp01(1 - bean.distance / 10),
           })),
         },
@@ -754,6 +763,7 @@ const vecSameEncoderNode: ConceptNode = {
 
 const vecDocPoolingNode: ConceptNode = {
   id: 'vec-doc-pooling',
+  view: { figure: () => import('./VectorFigures').then(m => m.Pool) },
   title: p('How do several token vectors become one document vector?', '多个词元向量怎样汇成一个文档向量？'),
   section: 'Vector · §1d',
   intro: p(
@@ -906,6 +916,7 @@ const vecExactVsGraphNode: ConceptNode = {
           rows: r.exactTop3.map((e, i) => ({
             label: p(`Exact #${i + 1}: ${recordName(e.id, 'en')}`, `精确第 ${i + 1}：${recordName(e.id, 'zh')}`),
             value: `dist ${fmt(e.distance)}`,
+            valueZh: `距离 ${fmt(e.distance)}`,
             magnitude: clamp01(1 - e.distance / 10),
           })),
         },

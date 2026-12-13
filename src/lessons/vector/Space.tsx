@@ -1,3 +1,4 @@
+import type { Leg } from './Measure'
 import { useLanguage } from '../../i18n/Language'
 import { useEffect, useRef, useState } from 'react'
 import type { Experiment, Scene, Point } from './scene'
@@ -10,7 +11,7 @@ function touches(a: Box, b: Box) {
   )
 }
 
-export function Space({ run, frame, sample }: { run: Experiment; frame: Scene; sample?: Experiment['docs'][number] }) {
+export function Space({ run, frame, sample, leg }: { leg: Leg; run: Experiment; frame: Scene; sample?: Experiment['docs'][number] }) {
   const { t } = useLanguage()
   const container = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(620)
@@ -48,6 +49,12 @@ export function Space({ run, frame, sample }: { run: Experiment; frame: Scene; s
     return { x: x - 5, y: y - 5, w: 10, h: 10 }
   })
   if (showQuery) bounds.push({ x: q[0] - 9, y: q[1] - 9, w: 18, h: 18 })
+  // Reserve tick labels before searching for a free spot for a point name.
+  for (const tick of [0, 2, 4, 6, 8, 10]) {
+    const [x, y] = xy([tick, tick])
+    if (tick) bounds.push({ x: x0 - 23, y: y - 10, w: 20, h: 18 })
+    bounds.push({ x: x - 9, y: y0 + 5, w: 18, h: 16 })
+  }
   const labels: {
     x: number
     y: number
@@ -246,14 +253,12 @@ export function Space({ run, frame, sample }: { run: Experiment; frame: Scene; s
           terms.map((t, i) => {
             const [x, y] = xy(t.point)
             return (
-              <line
+              <path
                 key={t.word + i}
                 className="trace"
                 pathLength="1"
-                x1={x0}
-                y1={y0}
-                x2={x}
-                y2={y}
+                d={`M${x0} ${y0} H${x} V${y}`}
+                fill="none"
                 stroke="#edbc7b"
                 opacity={t.word === frame.terms?.at(-1)?.word ? 0.95 : 0.4}
                 strokeWidth="1.8"
@@ -279,14 +284,17 @@ export function Space({ run, frame, sample }: { run: Experiment; frame: Scene; s
             )
           })}
         {a && frame.phase === 'distance' && (
-          <path
-            d={`M${q[0]} ${q[1]} H${a[0]} V${a[1]}`}
-            stroke="#d4c697"
-            fill="none"
-            strokeDasharray="4 4"
-          />
+          <g key={frame.active + leg} fill="none" stroke="#ffd38d">
+            <path d={`M${q[0]} ${q[1]} H${a[0]} V${a[1]}`} strokeDasharray="4 4" />
+            {leg !== 'line' && <path className="trace" pathLength="1" strokeWidth="3"
+              d={leg === 'fruit' ? `M${q[0]} ${q[1]} H${a[0]}` : `M${a[0]} ${q[1]} V${a[1]}`} />}
+          </g>
         )}
-        {a && !sample && (frame.phase !== 'graph' || frame.from) && (
+        {a && frame.phase === 'graph' && frame.from && (
+          <path d={`M${q[0]} ${q[1]} L${a[0]} ${a[1]}`}
+            fill="none" stroke="#ffd38d" strokeWidth="2" strokeDasharray="5 4" />
+        )}
+        {a && !sample && leg === 'line' && (frame.phase !== 'graph' || frame.from || (frame.visited.length === 1 && frame.frontier?.length === 1)) && (
           <line
             key={frame.title + frame.active + frame.from}
             className="trace"

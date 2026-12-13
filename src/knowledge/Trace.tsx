@@ -13,7 +13,7 @@ export function Trace({
   return (
     <div className="paper-trace-content">
       <h3>{frame.title[lang]}</h3>
-      <p>{frame.detail[lang]}</p>
+      <p data-step-cue>{frame.detail[lang]}</p>
       {children}
       {frame.dials && (
         <div className="paper-dials">

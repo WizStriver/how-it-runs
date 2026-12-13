@@ -42,8 +42,8 @@ export const stories: Record<Topic, Story> = {
         '把 cat 放到不同位置，查出的词向量一样。怎样区分它们？想象两根转速不同的指针，各自读出横、纵坐标，就得到四个位置信号。关掉开关，四个数都变成零。',
       ),
       step('Add matching coordinates', '把对应坐标相加',
-        'Pair the first word number with the first position number and add them. Repeat for the other three pairs. Switch the signal off and check that every sum goes back to the number on the word row.',
-        '把词向量的第一个数和位置的第一个数相加。剩下三对也照做。关掉位置信号，再看四个和是不是都变回了词表里的数。',
+        'Pick a column. Add the word number and the position number in that column. Repeat for each pair. Switch the signal off and check that every sum goes back to the number on the word row.',
+        '选一列，把这一列的词向量和位置向量的两个数相加。每一列都这样算。关掉位置信号，再看四个和是不是都变回了词表里的数。',
       ),
     ],
     question: text('With position signals off, what stays identical when cat moves?', '关闭位置信号后，移动 cat，什么会保持相同？'),
@@ -52,8 +52,8 @@ export const stories: Record<Topic, Story> = {
   queries: {
     steps: [
       step('Make three views of each row', '把每行变成三种表示',
-        'Imagine writing three notes about one word. Q asks what to look for, K labels what is available, and V carries the content. Each uses its own table of multipliers, called weights. Here we set them by hand. See how four products make the first number of Q.',
-        '一个词要交出三张纸条。Q 写想找什么，K 写可供匹配的标签，V 写能带走的内容。每张都用一张单独的乘数表，里面的数叫权重。这里由作者给定。看下面四个乘积怎样加出 Q 的第一个数。',
+        'Imagine writing three notes about one word. Q asks what to look for, K labels what is available, and V carries the content. Each uses its own table of multipliers, called weights. Here we set them by hand.',
+        '一个词要交出三张纸条。Q 写想找什么，K 写可供匹配的标签，V 写能带走的内容。每张都用一张单独的乘数表，里面的数叫权重。这里由作者给定。',
       ),
       step('Pair a query with a key', '把查询与一个键配对',
         'Keep the reader fixed and change the candidate. Match the question Q from the reader with the label K from the candidate. Save its content V for later. You can even ask a word to check its own label.',

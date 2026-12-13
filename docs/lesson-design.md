@@ -13,6 +13,21 @@ Assume a curious reader who has never studied the subject. Give them a situation
 
 Review both languages from a cold start. Cover the formulas and ask whether a newcomer can describe what moved, why it moved and what a different input would do. Then uncover the formulas and check every number. A successful build checks coverage. A fresh reader still needs to judge whether the question makes sense.
 
+### Review the experiment with the opening skipped
+
+Go straight to the animation. At each step, a reader should be able to answer these questions using what is on screen.
+
+| Question | Evidence to keep in view |
+| --- | --- |
+| Where did this number come from? | Point to the input, the previous result or the chosen starting value. Label any numbers picked to make an example easy to draw. |
+| What changed it? | Show one operation with its actual operands. For a large table, let the reader choose one cell and follow its entire calculation. Mark rounded results with ≈. |
+| What does the motion mean? | Follow the same object through the picture and the calculation. In graph search, a link tells us which cup to visit. A separate line measures its distance from the query. |
+| Can I check it myself? | Change one input, work the result out independently, and go back a step. The picture, words and arithmetic should still agree. Include a boundary case such as an empty count or a tie. |
+
+For example, if a convolution window contributes 1 in each row, reveal the nine products, the three row sums, then 1 + 1 + 1 = 3. Move the window and let the reader repeat the calculation. A historical claim needs a visible source and its limits instead of an invented calculation.
+
+In a new player, mark the experiment with `data-experiment` and the current explanation with `data-step-cue`. Test the Next button by tapping it at 320 px in both languages. Check keyboard stepping and reduced motion too. Inspecting a value during playback should pause the experiment.
+
 ## Choose what to animate
 
 Start with a moment a reader can predict. In vector search, pause just before the search spends its last distance calculation. Which document could still enter the top three? That question suggests a graph of reachable documents and a ranked result to check the prediction. A swirling field of points would leave the decision hidden.

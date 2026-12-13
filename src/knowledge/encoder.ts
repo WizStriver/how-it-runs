@@ -89,6 +89,8 @@ export function traceEncoder(choice: number, startTable: WordTable = initialTabl
   const ranked = [...stored].sort((a, b) => b.score - a.score)
   return {
     before,
+    rate,
+    margin,
     trained,
     after: trainingSignal(queryTable),
     queryVersion,
@@ -281,8 +283,8 @@ export const encoderNode: PaperNode = {
         {
           title: p('Teach the three cards one preference', '把这次选择记到三张卡上'),
           detail: p(
-            "To help cocoa win, nudge its card toward the query and berry’s card the other way. The query shifts toward cocoa and away from berry too. Each row below subtracts half of its uphill direction (the gradient). Work from the old cards, v0. Choose a trained version above to see v1 on the map.",
-            "让可可的得分升上去，莓果的降下来，查询卡也一起调整。每行都用旧卡 v0 算出让损失上升的方向，叫梯度。往反方向走半步，就得到新卡 v1。上方选训练后的版本，看看图里的点怎么动。",
+            "To help cocoa win, nudge its card toward the query and berry’s card the other way. The query shifts toward cocoa and away from berry too. Each row below subtracts half of its uphill direction (the gradient). Work from the old cards, v0. The map previews v1 here. Your version setting controls the next search.",
+            "让可可的得分升上去，莓果的降下来，查询卡也一起调整。每行都用旧卡 v0 算出让损失上升的方向，叫梯度。往反方向走半步，就得到新卡 v1。这张图先预演 v1。上方的版本选项决定后面实际用哪张表搜索。",
           ),
           rows: [
             ...encoderVocabulary.map((word, j) =>

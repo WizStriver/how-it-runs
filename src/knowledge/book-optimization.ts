@@ -1,5 +1,5 @@
 import type { ConceptNode } from './model'
-import { fmt, p, row, scalar, step } from './book-primitives'
+import { fmt, panel, p, row, scalar, step } from './book-primitives'
 
 const branches: ConceptNode = {
   id: 'book-branches',
@@ -39,6 +39,7 @@ const branches: ConceptNode = {
     return {
       frames: [
         step(
+          [panel('Turn','调大',[[0.1]]), panel('Multipliers','倍率',[[2],[b]]), panel('Changes','两处变化',[[0.2],[0.1*b]])],
           p('Watch both displays', '同一次拧动，两块牌分别变多少？'),
           p(
             `Both displays read the same knob w. Each receives the original 0.1 change. The second display multiplies 0.1 by ${b}, so it changes by ${fmt(0.1 * b)}.`,
@@ -48,6 +49,7 @@ const branches: ConceptNode = {
           row('Second path', '第二条路径', b + ' × 0.1 = ' + fmt(b * 0.1)),
         ),
         step(
+          [panel('Changes','两处变化',[[0.2,0.1*b]]), panel('Total','总变化',[[0.1*total]]), panel('÷ 0.1','÷ 0.1',[[total]])],
           p('Add the two changes', '把两块牌的变化加起来'),
           p(
             `The total changes by 0.2 + (${fmt(0.1 * b)}) = ${fmt(0.1 * total)}. Divide by the original 0.1 to get the slope. This is why a reused weight gets a contribution from every place that used it.`,
@@ -105,6 +107,7 @@ const velocity: ConceptNode = {
     return {
       frames: [
         step(
+          [panel('Old','上一步',[[0.4]]), panel('Keep half','留一半',[[0.2]])],
           p('Keep half the old move', '先留住上一步的一半'),
           p(
             'Right is positive. The cart kept 50% of its previous +0.4. Even before the slope has a say, that gives +0.2. The number 0.5 is the momentum setting.',
@@ -113,6 +116,7 @@ const velocity: ConceptNode = {
           row('Carried movement', '保留的位移', '0.5 × 0.4 = 0.2'),
         ),
         step(
+          [panel('Kept','保留',[[0.2]]), panel('Push','新推力',[[-0.1*g]]), panel('Now','合计',[[v]])],
           p('Now add the effect of the slope', '再把坡度带来的变化算进去'),
           p(
             `Choose a step size of 0.1. The downhill push goes against the slope, so it adds −0.1 × (${g}) = ${fmt(-0.1 * g)}. Combine that with the +0.2 still left from the last step.`,

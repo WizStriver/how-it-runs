@@ -1,3 +1,4 @@
+import { op } from './working'
 import { bookCard } from './catalog'
 import type { Unit } from './types'
 
@@ -34,6 +35,11 @@ export const appendix: Unit[] = [
             `亮记 1，灭记 0。规则 A 按 1、0、1、0 交替。规则 B 只在第 ${exception} 次反过来。这里让灯照 A 闪。先看前 ${length} 次，B 也能全部说对吗？`,
           ),
           formula: `N = ${length}, j = ${exception}`,
+          work: [
+            op(t('Last observation', '最近一次观测'), `${length} mod 2`, ruleA(length)),
+            op(t('Rule B', '规则 B 的预测'), length === exception ? '1 − ' + ruleA(length) : t('Copy A','沿用 A'), ruleB(length)),
+            op(t('Mismatch seen?', '记录中有分歧吗'), `${length} ${length >= exception ? '≥' : '<'} ${exception}`, Number(length >= exception)),
+          ],
           figure: {
             kind: 'table',
             head: [t('Position', '位置'), t('Observed', '观测'), 'A', 'B'],
@@ -48,6 +54,11 @@ export const appendix: Unit[] = [
             `第 ${exception} 次，A 猜 ${ruleA(exception)}，B 猜 ${ruleB(exception)}。把观测项数先调到 ${exception - 1}，再往前走一次。猜错一次就记 1 个错误。反复检查两条规则本来就一致的位置，分不出谁对。`,
           ),
           formula: `E(B) = Σ 1[B(i) ≠ yᵢ] = ${Number(length >= exception)}`,
+          work: [
+            op(t('Rule A', '例外处按 A'), `${exception} mod 2`, ruleA(exception)),
+            op(t('Rule B', '例外处按 B'), `1 − ${ruleA(exception)}`, ruleB(exception)),
+            op(t('Still to watch', '还需观察几次'), `max(0, ${exception} − ${length})`, Math.max(0, exception - length)),
+          ],
           figure: {
             kind: 'lines',
             xLabel: t('Position', '位置'),
@@ -70,6 +81,10 @@ export const appendix: Unit[] = [
             'rule + initial conditions + experience → state',
             '规则 + 初始条件 + 经历 → 状态',
           ),
+          work: [
+            op(t('Record', '逐项记录'), observed.map(ruleA).join(' '), t(length+' bits',length+' 个数字')),
+            op(t('Rule', '生成同一串数'), t('Odd on, even off','单数亮，双数灭'), observed.map(ruleA).join(' ')),
+          ],
           figure: {
             kind: 'table',
             head: [
@@ -102,6 +117,11 @@ export const appendix: Unit[] = [
             'Observation → competing explanations → discriminating prediction',
             '观测 → 竞争性解释 → 能区分它们的预测',
           ),
+          work: [
+            op(t('Observed errors', '现有观察下 B 错几次'), t('First '+length+' flashes','前 '+length+' 次闪灯'), Number(length >= exception)),
+            op(t('What follows?', '能得出什么'), length >= exception ? t('Found a mismatch','已见分歧') : t('Both match','都符合'), length >= exception ? t('Rule B ruled out','可排除 B') : t('Observe blink '+exception,'观察第 '+exception+' 次')),
+            op(t('Limit', '不能推出什么'), t('A fits the record','A 吻合记录'), t('Other rules may also fit','仍可能有其他规律')),
+          ],
           figure: {
             kind: 'table',
             head: [

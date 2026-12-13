@@ -10,6 +10,8 @@ import { Playback, usePlayback } from '../../player/Playback'
 import { courseEntries, chapterNames, routeFor } from './catalog'
 import { bookUnits } from './units'
 import { Reading } from './Reading'
+import { NumberStrip, XorCircuit } from './NumberStrip'
+import { Calculation } from './Calculation'
 import { ExperimentFigure } from './Figure'
 import { DigitOutputCompare, DigitProbe } from './DigitProbe'
 import { evaluateDigits, trainDigitsModel } from './digits'
@@ -160,7 +162,7 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
           <p>{t(...unit.intro)}</p>
         </header>
         <FirstGuess item={lessonLooks[lesson.id]} />
-        <div className="nn-work">
+        <div className="nn-work" data-experiment>
           <div className="nn-stage">
             <div className="nn-stage-cap">
               <span>
@@ -173,7 +175,10 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
                 {String(frames.length).padStart(2, '0')}
               </span>
             </div>
-            <div className="nn-plot" key={player.index}>
+            <div className="nn-plot">
+              {frame.strip && <NumberStrip panels={frame.strip} />}
+              {unit.slug === 'neurons' && player.index === 3 && frame.figure.kind === 'table' &&
+                <XorCircuit a={parameters[0]} b={parameters[1]} values={frame.figure.rows.map(r => Number(r[2]))} />}
               {digitRun && player.index === 0 ? (
                 <DigitProbe
                   label={parameters[0]}
@@ -199,6 +204,15 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
                 <ExperimentFigure fig={frame.figure} />
               )}
             </div>
+            {frame.work && <Calculation
+                key={'working-' + player.index}
+                rows={frame.work}
+                probe={frame.probe}
+                onInspect={() => {
+                  setSweepStep(null)
+                  if (player.playing) player.seek(player.index)
+                }}
+              />}
             <Playback player={player} />
           </div>
           <section
@@ -206,7 +220,7 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
             aria-label={t('Step explanation', '步骤说明')}
           >
             <h2>{frame.title}</h2>
-            <p>{frame.body}</p>
+            <p data-step-cue>{frame.body}</p>
             <div className="nn-formula">{frame.formula}</div>
             <fieldset>
               <legend>{t('Change the inputs', '改变输入')}</legend>

@@ -1,0 +1,87 @@
+.nn-calc {
+  --calc-ink: light-dark(#215e51, #b9e99b);
+  --calc-line: light-dark(#d7ded4, #3a594b);
+  --calc-tint: light-dark(#edf4e6, #263f34);
+  border-top: 1px solid var(--calc-line);
+  padding: 6px 14px 10px;
+  font-size: 13px;
+}
+.nn-calc header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--calc-ink);
+  margin-bottom: 4px;
+}
+.nn-calc header strong { margin-right: auto; font-weight: 650 }
+.nn-calc header button {
+  font: inherit;
+  color: inherit;
+  line-height: 1.2;
+  background: transparent;
+  padding: 5px 8px;
+  min-width: 32px;
+  min-height: 32px;
+  border: 1px solid var(--calc-line);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.nn-calc header button:is(:hover,:focus-visible) { background: var(--calc-tint) }
+.nn-calc header button:disabled { cursor: default; opacity: 0.45 }
+.nn-source { display:flex; flex-wrap:wrap; gap:5px 12px; align-items:center; padding-block:4px }
+.nn-source select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--calc-line);
+  background: var(--paper);
+  border-radius:4px;
+  max-width:100%;
+  min-height:32px;
+}
+.nn-calc li[data-source] { border-inline-start: 2px solid var(--calc-line); padding-inline-start: 6px }
+.nn-products {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,209px),1fr));
+  gap:2px 9px;
+  margin:5px 0;
+  padding:4px;
+  background:var(--calc-tint);
+}
+.nn-products > div {
+  display:grid;
+  grid-template-columns:1.6em 1fr auto;
+  align-items:baseline;
+  gap:3px;
+  border-bottom:1px solid var(--calc-line);
+  font:12px/1.55 var(--mono);
+}
+.nn-products [data-muted="true"] { color:var(--muted) }
+.nn-products span { font-size:11px; color:var(--calc-ink) }
+.nn-products b { font-weight:650 }
+.nn-products b::before { content:"= "; font-weight:400 }
+.nn-calc ol { margin: 0; padding: 0; list-style: none }
+.nn-calc li {
+  display: grid;
+  grid-template-columns: minmax(76px, 27%) minmax(0, 1fr);
+  padding: 5px 0;
+  gap: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.nn-calc li + li { border-top: 1px solid var(--calc-line) }
+.nn-calc li span { color: var(--muted, inherit) }
+.nn-calc li code { font: 13px/1.55 var(--mono); white-space: normal }
+.nn-calc li b { color: var(--calc-ink); font-weight: 700 }
+.nn-calc li:last-child code { background: var(--calc-tint); border-radius: 3px; padding-inline: 4px }
+@media (prefers-reduced-motion: no-preference) {
+  .nn-calc li { animation: nn-derive .24s ease-out backwards }
+  .nn-calc code { animation: nn-value .55s ease-out }
+}
+@keyframes nn-derive {
+  from { opacity: .22; transform: translateY(-5px) }
+  to { opacity: 1; transform: translateY(0) }
+}
+@keyframes nn-value {
+  from { background-color: var(--calc-tint); color: var(--calc-ink) }
+  to { }
+}

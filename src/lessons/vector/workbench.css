@@ -881,3 +881,26 @@
 .intro h1 {
   text-wrap: balance;
 }
+
+.measure { margin-top: 12px; font-size: 13px; line-height: 1.6; }
+.measure button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  padding: 8px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+}
+.measure button[aria-pressed="true"] {
+  background: var(--surface-soft);
+  color: var(--selected-ink);
+  border-color: currentColor;
+}
+.measure .formula span { font-size: 13px; }
+.inspector-body .formula code { display: block; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  .rank-change strong { animation: appear .45s ease-out; }
+}

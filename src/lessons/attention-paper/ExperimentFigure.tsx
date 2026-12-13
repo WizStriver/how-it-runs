@@ -93,6 +93,8 @@ export function BeamTree({ choice, step }: FigureState) {
         </div>)}</div>
       </>}
     </div>
+    {step === 1 && <div className="exp-products">{kept.flatMap(root => root.next.map(([word,chance]) =>
+      <div key={root.prefix+word}>{root.prefix} {word}　{root.chance} × {chance} = {(root.chance*chance).toFixed(3)}</div>))}</div>}
     <div className="exp-diagram-note">{step === 0 ? t('A pruned prefix cannot produce a candidate in the next round.', '第一轮剪掉的前缀，下一轮无法再生成候选。') :
       step === 1 ? t('Each new path has a joint probability. Compare children across all surviving prefixes.', '每条展开的路径都有联合概率。把不同前缀的后继放在一起比较。') :
       t('★ Highest joint probability among the equal-length candidates', '★ 等长候选中联合概率最高的译文')}</div>
@@ -116,7 +118,7 @@ export function SeatPath({ choice, step }: FigureState) {
             d={`M${x(from)} 99 Q${(x(from)+x(to))/2} ${height}, ${x(to)} 99`} />
         })}
       </svg>
-      <ol>{seats.map(seat => <li key={seat} className={seat <= reachable ? 'arrived' : ''} aria-label={
+      <ol>{seats.map(seat => <li key={seat} style={{animationDelay:choice===0 ? ((seat-1)*.1)+'s':'0s'}} className={seat <= reachable ? 'arrived' : ''} aria-label={
         t(`Seat ${seat}, ${seat <= reachable ? 'received' : 'waiting'}`, `座位 ${seat}，${seat <= reachable ? '已收到' : '等待中'}`)
       }><b>{seat}</b><span aria-hidden="true">{seat <= reachable ? '✓' : '·'}</span></li>)}</ol>
     </div>

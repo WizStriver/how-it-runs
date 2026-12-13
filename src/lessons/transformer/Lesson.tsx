@@ -1,3 +1,4 @@
+import { Derivation } from './Derivation'
 import { FirstGuess } from '../../ui/FirstGuess'
 import { lessonLooks } from '../../content/language/firstLook'
 import { useMemo } from 'react'
@@ -10,7 +11,7 @@ import { Icon } from '../../ui/Icon'
 import type { LessonInfo } from '../registry'
 import { AttentionScene, BlockScene } from './AttentionScenes'
 import { ArchitectureScene } from './ArchitectureScene'
-import { EmbeddingScene, QueryScene, TokenScene } from './InputScenes'
+import { EmbeddingScene, projectionCells, QueryScene, TokenScene } from './InputScenes'
 import { GenerationScene, LearningScene } from './OutputScenes'
 import { defaultPrompts, forward, vocab } from './model'
 import { ReadingNote, Recap } from './ReadingNote'
@@ -52,6 +53,7 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
   const [row, setRow] = useLessonState('row', 1),
     [keyIndex, setKeyIndex] = useLessonState('keyIndex', 0),
     [head, setHead] = useLessonState('head', 0)
+  const [selected, setSelected] = useLessonState(topic === 'queries' ? 'projection-cell' : null, 0)
   const [positions, setPositions] = useLessonState('positions', true)
   const [temperature, setTemperature] = useLessonState('temperature', 1),
     [sampling, setSampling] = useLessonState('sampling', false),
@@ -62,7 +64,15 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
   const run = useMemo(() => forward(tokens, positions), [tokens, positions])
   const step = player.index,
     current = story.steps[step]
-  const props = { run, tokens, step, row, head, keyIndex }
+  // Keep one source for the operation, its operands and the selected figure cell.
+  const [operations, setOperations] = useLessonState<Record<number, number>>('operations', {})
+  const inspected = operations[step] ?? (topic === 'learning' && step !== 1 ? target : 0)
+  const props = {
+    run, tokens, step, row, head, inspected,
+    keyIndex: topic === 'attention' && step === 2 ? Math.min(row, keyIndex) : keyIndex,
+  }
+  const cells = topic === 'queries' && step <= 1 ? projectionCells(props) : []
+  const cell = cells[selected]
   const questions = transformerQuestionSets[topic]
   const contextAt = (index: number) => ({
     ...props, topic, step: index, temperature, sampling, draw, target, rate,
@@ -74,7 +84,7 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
   const scenes = {
     tokens: <TokenScene {...props} />,
     embeddings: <EmbeddingScene {...props} />,
-    queries: <QueryScene {...props} />,
+    queries: <QueryScene {...props} cells={cells} selected={selected} choose={setSelected} />,
     attention: <AttentionScene {...props} selectRow={setRow} />,
     block: <BlockScene {...props} />,
     generation: (
@@ -147,7 +157,7 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
             </a>
           </p>
         )}
-        <div className="tf-workbench">
+        <div className="tf-workbench" data-experiment>
           <section
             className="tf-lab"
             aria-label={t('Interactive diagram', '交互演示')}
@@ -171,7 +181,10 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
                 </span>
                 <h2>{current.title[locale]}</h2>
               </div>
-              <div className="tf-scene" key={step}>
+              <div className="tf-scene" key={step} onClickCapture={() => player.playing && player.seek(step)}>
+                <Derivation {...props} {...{ topic, positions, draw, temperature, sampling, target, rate }}
+                  setRow={setRow} setKeyIndex={setKeyIndex}
+                  inspect={index => setOperations(prev => ({ ...prev, [step]: index }))} />
                 {scenes[topic]}
               </div>
             </div>
@@ -200,8 +213,16 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
               <Icon name="scan" />
               {t('What just happened?', '这一步发生了什么？')}
             </h2>
-            <p className="tf-explanation">{current.body[locale]}</p>
-            <fieldset>
+            <p className="tf-explanation" data-step-cue>
+              {current.body[locale]}
+              {cell && <strong className="tf-cell-note">
+                {t(
+                  `Head ${head + 1} · “${cell.word}” at position ${cell.source}. The four products give ${cell.name} ≈ ${cell.value}.`,
+                  `头 ${head + 1} · 位置 ${cell.source} 的 ${cell.word}。四个乘积相加，得到 ${cell.name} ≈ ${cell.value}。`,
+                )}
+              </strong>}
+            </p>
+            <fieldset onChangeCapture={() => player.playing && player.seek(step)}>
               <legend>
                 <Icon name="sliders" size={16} />
                 {t('Run the experiment', '动手试一试')}
@@ -319,7 +340,10 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
                     {t('Observed target', '实际目标词元')}
                     <select
                       value={target}
-                      onChange={(e) => setTarget(Number(e.target.value))}
+                      onChange={(e) => {
+                      setOperations({})
+                      setTarget(Number(e.target.value))
+                    }}
                     >
                       {vocab.map((w, i) => (
                         <option value={i} key={w}>

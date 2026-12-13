@@ -102,3 +102,8 @@
 @media (prefers-reduced-motion: reduce) {
   .exp-rate-dot { transition: none; }
 }
+.exp-products { color:#ebf7d8; font: .88rem/1.65 var(--mono); margin:12px 0; }
+@media (prefers-reduced-motion:no-preference) {
+  .exp-seat-flow li.arrived { animation:exp-arrive .35s ease-out both; }
+  @keyframes exp-arrive { from { opacity:.3; transform:translateY(-4px); } }
+}

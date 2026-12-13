@@ -1,0 +1,39 @@
+.nn-strip {
+  --mark: light-dark(#235b50, #b4e899);
+  color: inherit; display: flex; align-items: center; justify-content:center;
+  flex-wrap: wrap; gap: 10px; font: 12px/1.4 var(--mono);
+}
+.nn-strip > div { max-width:100%; display:flex; align-items:center; gap:6px; overflow:auto }
+.nn-strip table { width:auto; border-collapse:separate; border-spacing:2px; font:inherit }
+.nn-strip caption { color:inherit; font:13px/1.45 system-ui; padding:2px; white-space:nowrap }
+.nn-strip td {
+  color:light-dark(#21392e,#edf4e6); text-align: center; min-width: 17px; padding:2px 3px; border:0;
+  background: light-dark(#eee, #293932); font:inherit; text-wrap:nowrap;
+}
+.nn-strip [data-sign="1"] { background:light-dark(#cde7ce, #285240) }
+.nn-strip [data-sign="-1"] { background:light-dark(#f3daca, #613d2f) }
+.nn-strip [data-picked="true"] { outline:2px solid var(--mark); outline-offset:-1px }
+.nn-strip tr:has(td:nth-child(11)) td { min-width:11px; padding-inline:1px }
+.nn-strip td span { display:inline-block }
+.nn-xor { display:block; width:min(100%,356px); margin:auto }
+.nn-xor line { stroke:var(--nn-arrow); stroke-width:1.25px }
+.nn-xor line.powered { stroke:var(--nn-teal); stroke-width:2.4px; stroke-dasharray:7 3 }
+.nn-xor circle { stroke:var(--nn-teal); fill:var(--nn-paper) }
+.nn-xor circle.powered { fill:var(--nn-teal) }
+.nn-xor text { fill:var(--nn-chart-ink); text-anchor:middle; font:12px var(--mono) }
+.nn-xor circle.powered + text { fill:var(--nn-paper) }
+@media (prefers-reduced-motion: no-preference) {
+  .nn-strip > div { animation:nn-transfer .32s backwards }
+  .nn-strip td span { animation:nn-cell .4s }
+  .nn-xor line.powered { animation:nn-wire 1.1s ease-out both }
+}
+@keyframes nn-transfer {
+  from { transform: translateX(-8px); opacity:.45 }
+}
+@keyframes nn-cell {
+  from { transform:translateY(-3px); color:var(--mark) }
+}
+@keyframes nn-wire {
+  from { stroke-dashoffset:40 }
+  to { stroke-dashoffset:0 }
+}

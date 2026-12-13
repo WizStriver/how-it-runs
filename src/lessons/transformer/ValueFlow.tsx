@@ -6,11 +6,15 @@ export function ValueFlow({
   weights,
   values,
   row,
+  active,
+  axis,
 }: {
   tokens: string[]
   weights: number[]
   values: number[][]
   row: number
+  active: number
+  axis: number
 }) {
   const { t } = useLanguage()
   return (
@@ -30,7 +34,8 @@ export function ValueFlow({
           w = weights[i]
         const path = `M${x} 39 C${x} 71 180 54 180 82`
         return (
-          <g key={i} className={w === 0 ? 'inactive' : ''}>
+          <g key={i} aria-current={i === active ? 'true' : undefined} className={w === 0 ? 'inactive' : ''}>
+            {i === active && <rect x={x - 56} width="112" y="1" height="37" rx="4" />}
             {w > 0 && (
               <>
                 <path d={path} strokeWidth={2 + w * 7} />
@@ -41,7 +46,9 @@ export function ValueFlow({
               V · {token}
             </text>
             <text className="coordinate" x={x} y="32">
-              [{values[i].map((v) => num(v)).join(', ')}]
+              [{values[i].map((v, j) => <tspan key={j}>
+                {j > 0 && ', '}<tspan textDecoration={j === axis ? 'underline' : undefined}>{num(v, 4)}</tspan>
+              </tspan>)}]
             </text>
           </g>
         )

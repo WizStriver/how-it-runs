@@ -89,12 +89,12 @@ export const CAUSAL_Q_ALL: readonly (readonly number[])[] = [
   [1.1, 0.9],
 ]
 const CAUSAL_Q = CAUSAL_Q_ALL[1]
-const CAUSAL_K: readonly (readonly number[])[] = [
+export const CAUSAL_K: readonly (readonly number[])[] = [
   [1.2, 0.2],
   [0.6, 1.1],
   [1.5, 1.2],
 ]
-const CAUSAL_V: readonly (readonly number[])[] = [
+export const CAUSAL_V: readonly (readonly number[])[] = [
   [0.2, 0.8],
   [1.0, 0.2],
   [0.4, -0.6],
@@ -128,12 +128,12 @@ export function computeCausalAttentionMatrix(useMask: boolean): (number | null)[
 // ---------------------------------------------------------------------------
 
 export const CROSS_SOURCE_TOKENS = ['le', 'chat', 'noir'] as const
-const CROSS_K: readonly (readonly number[])[] = [
+export const CROSS_K: readonly (readonly number[])[] = [
   [1.4, -0.2],
   [0.1, 1.5],
   [-1.3, 1.2],
 ]
-const CROSS_V: readonly (readonly number[])[] = [
+export const CROSS_V: readonly (readonly number[])[] = [
   [1.0, 0.0],
   [0.0, 1.0],
   [-1.0, 0.5],
@@ -192,7 +192,7 @@ export function computeScalingRun(modeIndex: number) {
 
 const HEAD1_OUT = [0.303, 0.697]
 const HEAD2_OUT = [0.88, 0.12]
-const HEAD_WO_COLS: readonly (readonly number[])[] = [
+export const HEAD_WO_COLS: readonly (readonly number[])[] = [
   [0.8, 0.2, -0.3, 0.6],
   [-0.4, 0.9, 0.5, 0.1],
 ]
@@ -232,7 +232,7 @@ export function computePositionalEncoding(posIndex: number) {
 // ---------------------------------------------------------------------------
 
 const FFN_INPUT = [1.2, -0.4, 0.6, 0.2]
-const FFN_W1: readonly (readonly number[])[] = [
+export const FFN_W1: readonly (readonly number[])[] = [
   [1.0, 0.0, -0.5, 0.2],
   [0.0, 1.0, 0.4, -0.6],
   [-0.5, 0.8, 0.5, 0.0],
@@ -240,14 +240,14 @@ const FFN_W1: readonly (readonly number[])[] = [
   [-0.8, 0.2, 0.7, -0.3],
   [0.2, -0.7, -0.3, 0.9],
 ]
-const FFN_B1 = [-0.1, 0.1, 0.2, -0.2, 0.1, 0.0]
-const FFN_W2: readonly (readonly number[])[] = [
+export const FFN_B1 = [-0.1, 0.1, 0.2, -0.2, 0.1, 0.0]
+export const FFN_W2: readonly (readonly number[])[] = [
   [0.6, 0.0, -0.4, 0.5, 0.3, -0.2],
   [-0.3, 0.8, 0.4, -0.2, 0.1, 0.5],
   [0.2, -0.4, 0.7, 0.3, -0.5, 0.2],
   [-0.4, 0.3, -0.2, 0.7, 0.4, 0.6],
 ]
-const FFN_B2 = [0.1, -0.2, 0.0, 0.1]
+export const FFN_B2 = [0.1, -0.2, 0.0, 0.1]
 
 function layerNorm(v: readonly number[]) {
   const mean = v.reduce((a, b) => a + b, 0) / v.length
@@ -289,7 +289,7 @@ export const TIED_E: Record<(typeof TIED_VOCAB)[number], readonly number[]> = {
   dog: [-0.4, 0.7, 0.2, -0.5],
   naps: [0.2, 0.5, -0.3, 0.9],
 }
-const TIED_CONTEXT_H = [0.6, 0.5, 0.1, 0.8]
+export const TIED_CONTEXT_H = [0.6, 0.5, 0.1, 0.8]
 
 export function computeWeightTying(scaleBySqrtD: boolean) {
   const dModel = 4
@@ -325,6 +325,7 @@ const ARCH_ROUTE_ZH = ['编码器栈', '解码器栈', '完整编解码链路'] 
 // ---------------------------------------------------------------------------
 
 const architectureNode: PaperNode = {
+  view: { figure: () => import('./AttentionNumbers').then(m => m.Route) },
   id: 'architecture',
   title: p('How does a translator read a sentence and write the next word?', '翻译器怎么一边读原文，一边写下一个词？'),
   section: '§3',
@@ -366,8 +367,8 @@ const architectureNode: PaperNode = {
     const encSelfFrame: Frame = {
       title: p('What clues does “bank” get from “river” and “boat”? (2D)', 'bank 能从 river 和 boat 得到什么线索？（2 维）'),
       detail: p(
-        'A bank could hold money or border a river. Read across the bank row. The encoder can already see both later words. The percentages say how much of each word’s information goes into the new row for bank.',
-        'bank 既能指银行，也能指河岸。顺着 bank 这一行往右看，读原文时，后面的 river（河流）和 boat（船）都看得见。百分比表示写 bank 的新笔记时，各取了多少信息。',
+        'For a fresh two-box example, bank could hold money or border a river. Read across the bank row. The encoder can already see both later words. The percentages say how much of each word’s information goes into the new row for bank.',
+        '换成两格示例，bank 既能指银行，也能指河岸。顺着 bank 这一行往右看，读原文时，后面的 river（河流）和 boat（船）都看得见。百分比表示写 bank 的新笔记时，各取了多少信息。',
       ),
       heatmap: heatmap(
         SELF_TOKENS.map((t, i) => activeTokPair(t, i === 0)),
@@ -384,8 +385,8 @@ const architectureNode: PaperNode = {
     const ffnFrame: Frame = {
       title: p('Revise one word’s notes (4D)', '给一个词的笔记做修改（4 维）'),
       detail: p(
-        'Keep a copy of the four numbers. A small network computes six temporary numbers, changes negative ones to zero, then produces four edits. Add them to the copy and put the result on a common scale. Each word gets the same treatment.',
-        '保留原来的四个数。小网络先算出六个临时数，把负数改成零，再算出四个修改量。把修改量加到原件上，再把结果调到统一的尺度。每个词都按这套步骤做。',
+        'Switch to a separate four-box example. Keep a copy of [1.2, −0.4, 0.6, 0.2]. The network computes six clues, resets negatives to zero and makes four edits. Add them to the copy and put the row on a common scale.',
+        '换一道独立的四格小题，输入由示例指定为 [1.2, −0.4, 0.6, 0.2]。先留一份原件。小网络算出六条临时线索，把负数改成零，再算出四个修改量。把改动加到原件上，再把结果调到统一尺度。',
       ),
       rows: [
         { label: p('Active ReLU units', 'ReLU 非零单元数'), value: `${ffn.activeReluCount} / 6`, magnitude: ffn.activeReluCount / 6 },
@@ -666,6 +667,7 @@ const architectureNode: PaperNode = {
 }
 
 const selfAttentionNode: PaperNode = {
+  view: { figure: () => import('./AttentionNumbers').then(m => m.Self) },
   id: 'self-attention',
   title: p('How does “bank” decide which nearby words to read?', 'bank 该多看旁边的哪个词？'),
   section: '§3.2.1',
@@ -798,6 +800,7 @@ const selfAttentionNode: PaperNode = {
 }
 
 const causalAttentionNode: PaperNode = {
+  view: { figure: () => import('./AttentionNumbers').then(m => m.Causal) },
   id: 'causal-attention',
   title: p('Can the model see the word it is supposed to guess?', '猜下一个词时，能偷看到答案吗？'),
   section: '§3.2.1 / §3.2.3',
@@ -947,6 +950,7 @@ const causalAttentionNode: PaperNode = {
 }
 
 const crossAttentionNode: PaperNode = {
+  view: { figure: () => import('./AttentionNumbers').then(m => m.Cross) },
   id: 'cross-attention',
   title: p('Why can “black” read the last French word first?', '为什么先写 black，却能读法语最后一个词？'),
   section: '§3.2.3',
@@ -1081,6 +1085,7 @@ const crossAttentionNode: PaperNode = {
 }
 
 const scalingNode: PaperNode = {
+  view: { figure: () => import('./AttentionNumbers').then(m => m.Scaling) },
   id: 'scaling',
   title: p('Why divide a match score by √dₖ?', '为什么匹配分要除以 √dₖ？'),
   section: '§3.2.1',
@@ -1102,8 +1107,8 @@ const scalingNode: PaperNode = {
         {
           title: p('What happens when you add more terms?', '相加的项变多，会怎样？'),
           detail: p(
-            `With independent, centered, unit-variance terms, the typical spread of a sum grows like the square root of the count. We illustrate this by multiplying [1, 0.4, −0.3] by √${r.dk} = ${r.sqrtDk}. This setting then divides all three scores by ${r.divisor}.`,
-            `假设每项彼此独立、平均为零、方差为 1，加总后分数的典型波动会按项数的平方根变大。这里用 [1, 0.4, −0.3] 乘 √${r.dk} = ${r.sqrtDk} 模拟这种变化，再按当前设置把三个分数都除以 ${r.divisor}。`,
+            `Adding many small positive and negative numbers can give a much larger total. Here we imitate that spread. Multiply three sample scores by √${r.dk} = ${r.sqrtDk}, then divide by ${r.divisor}. Does the first score return to 1?`,
+            `许多小正数、小负数加起来，结果可能离零更远。这里模拟这种波动，把三个示例分数放大 √${r.dk} = ${r.sqrtDk} 倍，再按设置除以 ${r.divisor}。第一个分数回到 1 了吗？`,
           ),
           rows: [
             { label: p('Raw dots', '原始点积'), value: formatVec(r.rawDots, 2), magnitude: clamp01(r.rawDots[0] / 10) },
@@ -1182,6 +1187,7 @@ const scalingNode: PaperNode = {
 }
 
 const multiHeadNode: PaperNode = {
+  view: { figure: () => import('./AttentionNumbers').then(m => m.Heads) },
   id: 'multi-head',
   title: p('How do two attention heads combine their notes?', '两个注意力头怎样合并各自的笔记？'),
   section: '§3.2.2',
@@ -1304,6 +1310,7 @@ const multiHeadNode: PaperNode = {
 }
 
 const positionalEncodingNode: PaperNode = {
+  view: { figure: () => import('./AttentionNumbers').then(m => m.Position) },
   id: 'positional-encoding',
   title: p('How can two copies of “the” tell their places apart?', '同一个 the 出现两次，怎么分清各自的位置？'),
   section: '§3.5',
@@ -1411,6 +1418,7 @@ const positionalEncodingNode: PaperNode = {
 }
 
 const ffnPostNormNode: PaperNode = {
+  view: { figure: () => import('./AttentionNumbers').then(m => m.FeedForward) },
   sources: [citations.postNorm, citations.annotated],
   id: 'ffn-postnorm',
   title: p('What does keeping a copy of the input change?', '把原来的数也留一份，会有什么不同？'),
@@ -1528,6 +1536,7 @@ const ffnPostNormNode: PaperNode = {
 }
 
 const weightTyingNode: PaperNode = {
+  view: { figure: () => import('./AttentionNumbers').then(m => m.Tied) },
   id: 'weight-tying',
   title: p('How can one word table help both reading and writing?', '同一张词表怎么既能读词，又能帮忙选词？'),
   section: '§3.4',

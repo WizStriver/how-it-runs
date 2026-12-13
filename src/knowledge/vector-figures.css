@@ -25,3 +25,36 @@
 @media (prefers-reduced-motion: no-preference) {
   .v-pin { transition: transform .5s ease-out; }
 }
+.v-words figcaption, .v-lists .v-visits, .v-lists .v-proof { flex: 1 0 100%; text-align: left; }
+.v-words figcaption code, .v-proof code { display: block; }
+.v-skipped strong, .v-skipped code { text-decoration: line-through; opacity: .74; }
+.v-proof {
+  display: grid;
+  gap: .55rem;
+  font-size: .94rem;
+  line-height: 1.65;
+  padding: .75rem;
+  border-left: 3px solid #ffd38d;
+  background: #0e211d;
+  overflow-wrap: anywhere;
+}
+.v-proof code, .v-words figcaption code { color: #c5f589; }
+.v-choices, .v-visits ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.v-visits li, .v-choices button { border: 1px solid #628978; border-radius: 4px; padding: 4px 8px; }
+.v-choices button { min-width: 44px; min-height: 44px; }
+.v-choices button[aria-pressed="true"] { color: #162c24; background: #ffd38d; }
+@media (prefers-reduced-motion: no-preference) {
+  .v-proof [aria-live], .v-visits li, .v-words figcaption { animation: show-work .36s ease-out both; }
+}
+@keyframes show-work {
+  from { opacity: .25; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}

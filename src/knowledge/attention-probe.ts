@@ -4,7 +4,7 @@ import type { Heatmap, Pair, PaperNode } from './model'
 
 export type ProbeToken = 'BOS' | 'the' | 'cat' | 'dog'
 type Point = [number, number]
-const embedding: Record<ProbeToken, Point> = {
+export const embedding: Record<ProbeToken, Point> = {
   BOS: [0, 1], the: [1, 1], cat: [2, 0], dog: [0, 2],
 }
 const number = (value: number) => String(Number(value.toFixed(3)))
@@ -33,7 +33,7 @@ export function attentionLayer(tokens: readonly ProbeToken[], masked: boolean) {
 }
 
 // Compare just the two possible noun continuations of the supplied prefix.
-function nounReadout(point: Point) {
+export function nounReadout(point: Point) {
   const score = point[1]
   const [cat, dog] = probabilities([score, -score], 1)
   const word: ProbeToken = cat >= dog ? 'cat' : 'dog'
@@ -74,7 +74,9 @@ const options = [
 ]
 
 export const attentionProbeNode: PaperNode = {
-  view: { controls: () => import('./AttentionProbeControls').then(m => m.AttentionProbeControls) },
+  view: {
+    figure: () => import('../lessons/attention-paper/ProbeNumbers').then(m => m.ProbeNumbers),
+    controls: () => import('./AttentionProbeControls').then(m => m.AttentionProbeControls) },
   sources: [citations.transformer, citations.mask],
   id: 'attention-mask-probe', section: '§3.1 · §3.2.2–3',
   title: pair('Can changing tomorrow’s word change today’s prediction?', '只换后面的词，会改变前面的预测吗？'),
@@ -170,4 +172,3 @@ export const attentionProbeNode: PaperNode = {
     }
   },
 }
-

@@ -1,5 +1,5 @@
 import type { ConceptNode } from './model'
-import { fmt, p, row, scalar, step } from './book-primitives'
+import { fmt, panel, p, row, scalar, step } from './book-primitives'
 
 const pooling: ConceptNode = {
   id: 'book-pool',
@@ -39,6 +39,7 @@ const pooling: ConceptNode = {
     return {
       frames: [
         step(
+          [panel('Block','原块',[v.slice(0,2),v.slice(2)]), panel('Row winners','每行最大',[[Math.max(v[0],v[1])],[Math.max(v[2],v[3])]])],
           p('Pick a winner in each row', '每行先挑一个大数'),
           p(
             `Look at just this square of four. The upper row gives ${Math.max(v[0], v[1])}, the lower row gives ${Math.max(v[2], v[3])}. Compare these two winners next.`,
@@ -48,6 +49,7 @@ const pooling: ConceptNode = {
           row('Bottom row', '下行', v.slice(2).join('  ·  ')),
         ),
         step(
+          [panel('Winning square','胜出格',[v.slice(0,2),v.slice(2)],[v.indexOf(max)]), panel('Output','输出',[[max]])],
           p('Pass along the winning score', '最后只传冠军的分数'),
           p(
             `Send ${max} onward and leave the location behind. This is max pooling. The first two arrangements put the 4 in different corners and give the same result. Try the third arrangement to see when the answer changes.`,
@@ -89,6 +91,7 @@ const shrink: ConceptNode = {
     return {
       frames: [
         step(
+          [panel('Weight','权重',[[w]]), panel('Take 10%','扣十分之一',[[w*0.1]]), panel('L2','L2',[[l2]])],
           p('Erase one tenth of what is there', '按比例擦掉十分之一'),
           p(
             `Removing 10% leaves 90%. Here the step size and penalty together give a fraction of 0.1. Multiply ${w} by 0.9 and its sign stays the same. This is the L2 update in our example.`,
@@ -98,6 +101,7 @@ const shrink: ConceptNode = {
           row('L2 result', 'L2 结果', w + ' × 0.9 = ' + fmt(l2)),
         ),
         step(
+          [panel('Size','长度',[[Math.abs(w)]]), panel('Stop at 0','最多扣到零',[[Math.abs(l1)]]), panel('Signed','恢复符号',[[l1]])],
           p('Erase a fixed length and stop at zero', '固定擦去一段，擦到零就停'),
           p(
             `Start from length ${Math.abs(w)}. Subtract 0.1, stop at zero if necessary and put the original sign back. This L1 soft-threshold step can erase small weights completely. Both rules leave the bias alone here.`,

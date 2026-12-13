@@ -1,0 +1,32 @@
+.encoder-work {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #51705c;
+  line-height: 1.6;
+  font-size: .94rem;
+  overflow-wrap: anywhere;
+}
+.encoder-work, .encoder-work > div {
+  display: grid;
+  gap: 8px;
+}
+.encoder-work code { display: block; color: #c5f589; }
+.encoder-work small { color: #d2e4d7; }
+.encoder-work .encoder-choice { display: flex; flex-wrap: wrap; }
+.encoder-choice button {
+  font: 600 .88rem var(--mono);
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1px solid #7da692;
+  min-height: 44px;
+}
+.encoder-choice button[aria-pressed="true"] {
+  color: #142d24;
+  background: #c5f589;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .encoder-work [aria-live] code { animation: encoder-reveal .35s ease-out; }
+  @keyframes encoder-reveal {
+    from { opacity: .2; transform: translateX(-4px); }
+  }
+}

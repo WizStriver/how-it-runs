@@ -296,7 +296,7 @@
 }
 .tf-bar-row {
   display: grid;
-  grid-template-columns: 4.7em 1fr 4.2em;
+  grid-template-columns: 3.6em 1fr 6.8em;
   gap: 9px;
   align-items: center;
   font: 13px var(--mono);
@@ -710,4 +710,54 @@
   color: var(--green);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+
+.tf-test-path { display: flex; gap: 6px; margin: 8px 0; }
+.tf-test-path button {
+  flex: 1;
+  min-height: 36px;
+  border: 1px solid #668576;
+  border-radius: 5px;
+  color: inherit;
+  font: 600 .88rem var(--mono);
+  background: #284940;
+}
+.tf-test-path button[aria-pressed=true] { background: #526d44; border-color: var(--mint); }
+.tf-check-access { color: var(--mint); font-size: .88rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tf-hand { transition: transform .38s ease-out; }
+}
+
+.tf-coordinates b[aria-current='true'] {
+  color: var(--mint);
+  border-color: currentColor;
+  box-shadow: inset 0 -3px currentColor;
+  background: #304e3e;
+}
+.tf-cell-note {
+  display: block;
+  margin-top: 8px;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+
+.tf-formula [aria-current='true'] {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tf-map td[aria-current='true'] {
+  outline: 2px solid var(--mint);
+  outline-offset: 1px;
+  box-shadow: inset 0 -3px currentColor;
+  font-weight: 700;
+}
+.tf-value-flow [aria-current='true'] text {
+  fill: var(--mint);
+  font-weight: bold;
+}
+.tf-value-flow [aria-current='true'] path {
+  stroke: var(--mint);
 }

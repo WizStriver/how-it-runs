@@ -1,5 +1,5 @@
 import type { ConceptNode } from './model'
-import { fmt, p, row, scalar, step } from './book-primitives'
+import { fmt, panel, p, row, scalar, step } from './book-primitives'
 
 const window: ConceptNode = {
   id: 'book-window',
@@ -48,6 +48,7 @@ const window: ConceptNode = {
     return {
       frames: [
         step(
+          [panel('Image','图像',[pixels],[i,i+1]), panel('Pair','选中',[[a,b]])],
           p('Find the two uncovered lights', '先看露出来的两盏'),
           p(
             `Slide one place at a time. Four lights give just three neighboring pairs, starting at 0, 1 or 2. At start ${i} the left reading is ${a} and the right is ${b}.`,
@@ -57,6 +58,7 @@ const window: ConceptNode = {
           row('Visible pair', '当前窗口', '[' + a + ', ' + b + ']'),
         ),
         step(
+          [panel('Pair','所选两格',[[a,b]]), panel('× [−1, 1]','× [−1, 1]',[[-a,b]]), panel('Sum','合计',[[b-a]])],
           p('Use right minus left every time', '每一对都用右边减左边'),
           p(
             'Subtracting the left value means multiplying it by −1. Keep the right value by multiplying it by 1. Reuse the same pair of weights [−1, 1] in every window. A negative answer means it got darker.',
@@ -128,6 +130,7 @@ const pixel: ConceptNode = {
     return {
       frames: [
         step(
+          [panel('Picture','原图',Array.from({length:5},(_,y)=>Array.from({length:3},(_,x)=>Number(x+1===c&&y+1===r))),[slot-1]), panel('Row','当前行',[[1,2,3]],[c-1])],
           p('Count the rows you passed', '先数前面跳过了几格'),
           p(
             `Count rows and columns from 1. The dot sits in row ${r}. Before it there are ${r - 1} whole rows of three squares. Those rows fill the first ${3 * (r - 1)} slots.`,
@@ -137,6 +140,7 @@ const pixel: ConceptNode = {
           row('Slots already passed', '已经越过的格数', r - 1 + ' × 3 = ' + (r - 1) * 3),
         ),
         step(
+          [panel('Slot','格号',[[slot]]), panel('Ordered positions','按顺序从 1 数起',[Array.from({length:15},(_,k)=>Number(k+1===slot))],[slot-1])],
           p('Count across the current row', '再从这行左边数到亮点'),
           p(
             `Go ${c} places into this row. Put a 1 in slot ${slot} and 0 everywhere else. Keeping the order fixed lets the same input wire stand for the same point in every picture.`,
@@ -195,6 +199,7 @@ const interval: ConceptNode = {
     return {
       frames: [
         step(
+          [panel('Tiles','地砖',[[1,2,3,4,5,6]],[x-1]), panel('Switches','开关',[[a,b]])],
           p('Read both switches', '先分别读两个开关'),
           p(
             `Mark a switch 1 once you reach its tile and 0 before you get there. The first changes at 2 and the second at 5. At tile ${x} the readings are ${a} and ${b}.`,
@@ -204,6 +209,7 @@ const interval: ConceptNode = {
           row('Right · x ≥ 5', '右 · x ≥ 5', b, b),
         ),
         step(
+          [panel('On from 2','从 2 起亮',[[0,1,1,1,1,1]],[x-1]), panel('Subtract from 5','从 5 起减',[[0,0,0,0,1,1]],[x-1]), panel('Light','亮度',[[0,3,3,3,0,0]],[x-1])],
           p('Subtract the second switch', '用第一个读数减去第二个'),
           p(
             'Before tile 2 we get 0 − 0. From tile 5 onward we get 1 − 1. Only the middle gives 1 − 0 = 1. Multiply by 3 to set the lamp brightness when it is on.',
@@ -256,6 +262,7 @@ const counted: ConceptNode = {
     return {
       frames: [
         step(
+          [panel('Rare = 1','少见记 1',[Array.from({length:10},(_,k)=>Number(k>=common))]), panel('Count','有几个',[[rare]])],
           p('Count which requests made it in', '看看这十个请求里有什么'),
           p(
             `We kept the total at ten. With ${rare} rare requests, there are 10 − ${rare} = ${common} common ones. Both helpers start with those ${common} correct answers.`,
@@ -265,6 +272,7 @@ const counted: ConceptNode = {
           row('Rare', '罕见', rare, rare / 10),
         ),
         step(
+          [panel('A · B','A · B',[Array(10).fill(1),Array.from({length:10},(_,k)=>Number(k<common))]), panel('Totals','合计',[[10],[common]])],
           p('Give each answer one point', '每答对一个，正确率增加多少？'),
           p(
             `Each of ten requests is worth 10 percentage points. B misses ${rare}, so A leads by ${rare * 10} points. A tie on common requests alone tells us nothing about the rare ones.`,

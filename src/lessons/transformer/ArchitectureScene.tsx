@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useLanguage } from '../../i18n/Language'
 import { Caption, type SceneProps } from './Figures'
 
@@ -13,6 +14,7 @@ function Paths({
   label: string
 }) {
   const { t } = useLanguage()
+  const [inspect, setInspect] = useState<number | null>(null)
   const x = (i: number) => 50 + i * 130
   return (
     <figure className="tf-paths">
@@ -23,7 +25,7 @@ function Paths({
         aria-label={reader + ' ← ' + tokens.slice(0, limit + 1).join(', ')}
       >
         {tokens.map((token, i) => (
-          <g key={i} className={i <= limit ? 'allowed' : 'blocked'}>
+          <g key={i} opacity={inspect === null || i === inspect ? 1 : .42} className={i <= limit ? 'allowed' : 'blocked'}>
             {i <= limit && <path d={`M${x(i)} 34 C${x(i)} 60 180 50 180 76`} />}
             <rect x={x(i) - 43} y="4" width="86" height="28" rx="5" />
             <text x={x(i)} y="23">
@@ -43,8 +45,23 @@ function Paths({
           {reader}
         </text>
       </svg>
+      <div className="tf-test-path">
+        {tokens.map((word, i) => (
+          <button type="button" key={i} onClick={() => setInspect(inspect === i ? null : i)}
+            aria-pressed={inspect === i} aria-label={label + ' · ' + word}>
+            {word}
+          </button>
+        ))}
+      </div>
+      {inspect !== null && <div className="tf-check-access" aria-live="polite">
+        {tokens[inspect]} {inspect <= limit ? '→' : '↛'} {reader} · {inspect <= limit
+          ? t('This path is open', '这条路径可通行')
+          : t('This word comes later', '这个词还没出现')}
+      </div>}
       <small>
         {t('Available', '可读取')} · {tokens.slice(0, limit + 1).join(' · ')}
+        {' · '}{limit + 1}/{tokens.length}
+        {inspect !== null && ' · ' + inspect + (inspect<=limit ? ' ≤ ':' > ') + limit}
       </small>
     </figure>
   )

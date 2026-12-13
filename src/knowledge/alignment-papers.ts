@@ -58,7 +58,7 @@ export const BAHDANAU_CONDITIONS = [
 
 const TARGET_VOCAB = ['the', 'cat', 'black'] as const
 // Readout matrix W_y mapping 2D context c_t -> target logits [the, cat, black]
-const TARGET_READOUT_W: readonly (readonly [number, number])[] = [
+export const TARGET_READOUT_W: readonly (readonly [number, number])[] = [
   [1.0, -1.0], // le=[1.2, 0] favors 'the'
   [-1.0, 1.0], // chat=[0, 1.2] favors 'cat'
   [-1.2, -1.2], // noir=[-0.9, -0.9] favors 'black'
@@ -122,6 +122,7 @@ export function computeBahdanauCredit(choice: number) {
     dLdc,
     sourceCredit,
     dLde,
+    expectedG,
     before,
     after,
     topAfterIdx,
@@ -143,18 +144,18 @@ export const LUONG_HS: readonly (readonly [number, number])[] = [
   [-1.1, 0.8], // noir
 ]
 // Learned bilinear matrix W_a for `general`: h_t^T W_a = [-1.13, 1.08]
-const LUONG_WA: readonly (readonly [number, number])[] = [
+export const LUONG_WA: readonly (readonly [number, number])[] = [
   [-1.3, 0.4],
   [0.2, 3.6],
 ]
 // Weights for `concat`: v_a^T tanh(W_c [h_t; h̄_s])
-const LUONG_CONCAT_W: readonly (readonly [number, number, number, number])[] = [
+export const LUONG_CONCAT_W: readonly (readonly [number, number, number, number])[] = [
   [-1.2, 0.5, -1.4, 0.4],
   [0.3, 1.1, -0.4, 1.3],
 ]
-const LUONG_CONCAT_V: readonly [number, number] = [1.4, 0.7]
+export const LUONG_CONCAT_V: readonly [number, number] = [1.4, 0.7]
 // Attentional layer W_c [c_t; h_t] -> 2D h̃_t
-const LUONG_ATTN_WC: readonly (readonly [number, number, number, number])[] = [
+export const LUONG_ATTN_WC: readonly (readonly [number, number, number, number])[] = [
   [0.8, -0.2, 0.4, 0.3],
   [0.1, 0.9, -0.2, 0.6],
 ]
@@ -224,6 +225,7 @@ function heatmap(rows: Pair[], columns: Pair[], cells: (number | null)[][]): Hea
 const bahdanauCreditNode: PaperNode = {
   sources: readingSources('bahdanau'),
   id: 'bahdanau-credit',
+  view: { figure: () => import('../lessons/reading/PaperEvidence').then(m => m.Correction) },
   title: p(
     'How can a reference word teach the model where to look?',
     '只给正确译词，模型怎样学会该看原句哪里？',
@@ -381,6 +383,7 @@ const bahdanauCreditNode: PaperNode = {
 const luongGlobalNode: PaperNode = {
   sources: readingSources('luong', 'luongScores'),
   id: 'luong-global',
+  view: { figure: () => import('../lessons/reading/PaperEvidence').then(m => m.Contrast) },
   title: p('What changes if the same words get a different scoring rule?', '给同一组词换一种打分公式，读到的内容怎样变？'),
   section: 'Luong, Pham & Manning 2015 · §3.1, Fig. 2 · global scoring',
   intro: p(

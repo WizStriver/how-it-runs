@@ -47,7 +47,7 @@ export interface TrainBiasResult {
   lossAfter: number
 }
 
-const LAYER_NORM_EPS = 1e-5
+export const LAYER_NORM_EPS = 1e-5
 const PROBABILITY_FLOOR = 1e-15
 const ZERO_CLAMP_EPS = 1e-12
 const HEAD_SCALE = Math.SQRT2
@@ -152,6 +152,14 @@ export const workedColumns = {
   hidden: FFN_W1.map((row) => row[0]),
   hiddenBias: FFN_B1[0],
   home: W_LM.map((row) => row[vocab.indexOf('home')]),
+}
+
+export const matrices = {
+  projection: WO, expand: FFN_W1, reduce: FFN_W2, shift: FFN_B1, output: W_LM,
+} as const
+
+export function projection(head: number, kind: 'q' | 'k' | 'v', column: number) {
+  return HEAD_WEIGHTS[head][`w${kind}`].map(row => row[column])
 }
 
 function clampNearZero(value: number): number {

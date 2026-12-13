@@ -12,6 +12,11 @@ export function pixelsFor(label: number, flip: number) {
 export interface TrainedDigitModel {
   epochs: number
   history: readonly number[]
+  hiddenWeights: readonly (readonly number[])[]
+  hiddenBias: readonly number[]
+  readout: readonly (readonly number[])[]
+  readoutBias: readonly number[]
+  costs: readonly number[]
   predict: (x: readonly number[]) => { hidden: number[]; output: number[] }
 }
 
@@ -77,7 +82,12 @@ export function trainDigitsModel(epochs: number): TrainedDigitModel {
     }
     history.push(loss())
   }
-  const model: TrainedDigitModel = { epochs, history, predict }
+  const costs = images.map((x,k) => predict(x).output.reduce(
+    (sum, value, j) => sum + 0.5 * (value - Number(k === j)) ** 2, 0,
+  ))
+  const model: TrainedDigitModel = {
+    epochs, history, predict, hiddenWeights: w, hiddenBias: b, readout: v, readoutBias: c, costs,
+  }
   cachedEpochCount = epochs
   cachedDigitModel = model
   return model
