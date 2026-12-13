@@ -54,7 +54,7 @@ function Inspector({ frame, run, sample, choose }: {
   return (
     <div className="inspector-body" data-phase={frame.phase}>
       <h3>{frame.title}</h3>
-      <p className="frame-detail">{frame.detail}</p>
+      <p className="frame-detail" data-step-cue>{frame.detail}</p>
       {frame.phase === 'encode' && (
         <>
           <div className="small-label">{t('Input text', '输入文本')}</div>
@@ -311,7 +311,7 @@ export function Workbench({
           <p>{lesson.summary}</p>
         </div>
         <FirstGuess item={lessonLooks[lesson.id]} />
-        <div className="studio">
+        <div className="studio" data-experiment>
           <section
             className="canvas-card"
             aria-label={t('Animation canvas', '动画画布')}

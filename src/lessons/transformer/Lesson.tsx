@@ -147,7 +147,7 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
             </a>
           </p>
         )}
-        <div className="tf-workbench">
+        <div className="tf-workbench" data-experiment>
           <section
             className="tf-lab"
             aria-label={t('Interactive diagram', '交互演示')}
@@ -200,7 +200,7 @@ export default function TransformerLesson({ lesson }: { lesson: LessonInfo }) {
               <Icon name="scan" />
               {t('What just happened?', '这一步发生了什么？')}
             </h2>
-            <p className="tf-explanation">{current.body[locale]}</p>
+            <p className="tf-explanation" data-step-cue>{current.body[locale]}</p>
             <fieldset>
               <legend>
                 <Icon name="sliders" size={16} />

@@ -178,7 +178,7 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
           <p>{lesson.summary}</p>
         </header>
         <FirstGuess item={lessonLooks[lesson.id]} />
-        <div className="nn-work">
+        <div className="nn-work" data-experiment>
           <section
             className="nn-stage"
             aria-label={t('Interactive experiment', '交互实验')}
@@ -197,7 +197,7 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
           </section>
           <section className="nn-inspector">
             <h2>{t('Read this step', '读懂这一步')}</h2>
-            <p>{frame.body}</p>
+            <p data-step-cue>{frame.body}</p>
             <div className="nn-formula">{frame.formula}</div>
             {frame.detail && (
               <details className="fd-note" key={player.index}>

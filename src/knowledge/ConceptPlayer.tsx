@@ -65,7 +65,7 @@ export function ConceptPlayer({ node, current, run, player, update, explore }: P
           {node.options.map((option, i) => <option key={i} value={i}>{option[lang]}</option>)}
         </select>
       </label>}
-    <div className="paper-trace">
+    <div className="paper-trace" data-experiment>
       <div className="paper-film">{run.frames.map((f, i) => <button key={i}
         aria-current={current.frame === i ? 'step' : undefined} title={f.title[lang]}
         aria-label={f.title[lang]} onClick={() => player.seek(i)}>{i + 1}</button>)}</div>

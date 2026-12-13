@@ -59,7 +59,7 @@ export function Journey({ onExplore, progress, onProgress }: Props) {
   const scene = describe(run, t)[player.index]
   const question = journeyQuestions[player.index]
   const heading = useId()
-  return <section className="paper-journey" aria-labelledby={heading}>
+  return <section className="paper-journey" data-experiment aria-labelledby={heading}>
     <div className="journey-head">
       <h3 id={heading}>{t('Change just the color', '只换颜色，看看哪一步跟着变')}</h3>
       <p>{t('Try both inputs at step 3, then at step 4. This tiny example uses hand-picked numbers, one set of connections and just two choices, rouge (red) and bleue (blue).', '在第 3 步切换红、蓝两种输入，再到第 4 步切换一次。这个小模型只用一组连线，数字由我们手填，答案只选 rouge（红）或 bleue（蓝）。')}</p>
@@ -77,7 +77,7 @@ export function Journey({ onExplore, progress, onProgress }: Props) {
       <div key={player.index + '-' + choice} className="journey-scene">
         <h4>{scene.title}</h4>
         <SignalDiagram scene={scene} />
-        <p>{scene.detail}</p>
+        <p data-step-cue>{scene.detail}</p>
         {scene.calculation && <details className="journey-weights" onToggle={event => {
           if (event.currentTarget.open && player.playing) player.seek(player.index)
         }}>

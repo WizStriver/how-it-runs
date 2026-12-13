@@ -160,7 +160,7 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
           <p>{t(...unit.intro)}</p>
         </header>
         <FirstGuess item={lessonLooks[lesson.id]} />
-        <div className="nn-work">
+        <div className="nn-work" data-experiment>
           <div className="nn-stage">
             <div className="nn-stage-cap">
               <span>
@@ -206,7 +206,7 @@ export default function Lesson({ lesson }: { lesson: LessonInfo }) {
             aria-label={t('Step explanation', '步骤说明')}
           >
             <h2>{frame.title}</h2>
-            <p>{frame.body}</p>
+            <p data-step-cue>{frame.body}</p>
             <div className="nn-formula">{frame.formula}</div>
             <fieldset>
               <legend>{t('Change the inputs', '改变输入')}</legend>

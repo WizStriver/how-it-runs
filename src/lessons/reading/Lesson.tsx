@@ -102,7 +102,7 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
         ))}
       </nav>
       <section
-        className="reading-work"
+        className="reading-work" data-experiment
         aria-label={t('Compare translation models', '对照翻译模型')}
       >
         <div className="reading-lab">
@@ -126,7 +126,7 @@ export default function PaperReading({ lesson }: { lesson: LessonInfo }) {
             </label>
           </div>
           <figure className="reading-diagram">
-            <figcaption>
+            <figcaption data-step-cue>
               {active.label}
               <span>
                 {t('Target step', '译文步骤')} {step} / {reference.length}

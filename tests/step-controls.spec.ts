@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test'
+
+const release = encodeURIComponent(process.env.GITHUB_SHA || 'local')
+
+test('a narrow reader can step through a tall experiment and inspect a value', { tag: '@published' }, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 667 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('./?release=' + release + '#concept/encoder-to-index')
+  const bar = page.locator('.playback')
+  const cue = page.locator('[data-step-cue]')
+  const range = bar.locator('.range')
+  const next = bar.getByRole('button', { name: 'Next step' })
+  await next.click()
+  await expect(range).toHaveValue('2')
+  await expect(cue).toBeInViewport()
+  await bar.getByRole('button', { name: 'Previous step' }).click()
+  await expect(cue).toBeInViewport()
+  await expect(range).toHaveValue('1')
+
+  await bar.locator('.play').click()
+  await expect(bar.locator('.play')).toHaveText('Pause')
+  await page.getByLabel('Try counting').selectOption('rich cocoa')
+  await expect(bar.locator('.play')).toHaveText('Play')
+  await expect(range).toHaveValue('1')
+  await bar.locator('.speed').selectOption('2')
+  await next.focus()
+  await next.press('Enter')
+  await expect(range).toHaveValue('2')
+  await expect(cue).toBeInViewport()
+})
