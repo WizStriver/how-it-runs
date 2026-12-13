@@ -1455,18 +1455,18 @@ const ffnPostNormNode: PaperNode = {
         {
           title: p('Compare the first slot with the row average', '看看第一格比整行平均数高多少'),
           detail: p(
-            `The first slot starts at ${r.useResidual ? '1.2 + 0.94 = 2.14' : '0.94 alone'}. Subtract the row mean and divide by its spread. (${fmt(r.added[0])} − ${fmt(r.mean)}) ÷ ${fmt(r.std)} ≈ ${fmt(r.normed[0])}. Doing this after the addition is called Post-Norm.`,
-            `第一格${r.useResidual ? '把原数加回来，得到 1.2 + 0.94 = 2.14' : '只取修改量 0.94'}。减去整行平均数，再除以这行的标准差，(${fmt(r.added[0])} − ${fmt(r.mean)}) ÷ ${fmt(r.std)} ≈ ${fmt(r.normed[0])}。先相加再做这一步，叫后归一化。`,
+            `The first slot starts at ${r.useResidual ? '1.2 + 0.94 = 2.14' : '0.94 alone'}. Subtract the row mean and divide by its spread. (${fmt(r.added[0])} − ${fmt(r.mean)}) ÷ ${fmt(r.std)} ≈ ${fmt(r.normed[0])}. ${useResidual ? "Adding the input first and then normalizing is called Post-Norm." : "Here we normalize only the four edits. The original numbers stay out."}`,
+            `第一格${r.useResidual ? '把原数加回来，得到 1.2 + 0.94 = 2.14' : '只取修改量 0.94'}。减去整行平均数，再除以这行的标准差，(${fmt(r.added[0])} − ${fmt(r.mean)}) ÷ ${fmt(r.std)} ≈ ${fmt(r.normed[0])}。${useResidual ? "先相加再做这一步，叫后归一化。" : "这里关闭了残差，只对四个修改量做归一化，原来的数不加回来。"}`,
           ),
           rows: [
             { label: p('Before LayerNorm', '归一化前向量'), value: formatVec(r.added, 3), magnitude: clamp01(norm(r.added) / 3) },
-            { label: p('Post-Norm output', 'Post-Norm 最终输出'), value: formatVec(r.normed, 3), magnitude: clamp01(Math.abs(r.normed[0]) / 2) },
+            { label: useResidual ? p('Post-Norm output', 'Post-Norm 最终输出') : p('LayerNorm of FFN(x) alone', '仅前馈输出归一化后的结果'), value: formatVec(r.normed, 3), magnitude: clamp01(Math.abs(r.normed[0]) / 2) },
           ],
         },
       ],
       question: p(
-        'With this residual setting, how large is dim 0 of the final Post-Norm vector?',
-        '当前残差设置下，Post-Norm 最终输出向量的第 0 维是多少？',
+        'With this setting, what is the first number after normalization?',
+        '按当前设置，归一化后第一格的值是多少？',
       ),
       answers: [
         p(`${fmt(resOn.normed[0], 3)} (residual keeps strong x[0] signal)`, `${fmt(resOn.normed[0], 3)}（残差保留了 x[0] 特征强度）`),
@@ -1475,7 +1475,7 @@ const ffnPostNormNode: PaperNode = {
       ],
       correct: r.useResidual ? 0 : 1,
       reason: p(
-        `Before LayerNorm the vector is ${formatVec(r.added, 3)} (μ = ${fmt(r.mean, 3)}, σ = ${fmt(r.std, 3)}), producing Post-Norm ${formatVec(r.normed, 3)}.`,
+        `Before LayerNorm the vector is ${formatVec(r.added, 3)} (μ = ${fmt(r.mean, 3)}, σ = ${fmt(r.std, 3)}), giving the normalized row ${formatVec(r.normed, 3)}.`,
         `进入 LayerNorm 前向量为 ${formatVec(r.added, 3)}（μ=${fmt(r.mean, 3)}, σ=${fmt(r.std, 3)}），标准化输出为 ${formatVec(r.normed, 3)}。`,
       ),
     }

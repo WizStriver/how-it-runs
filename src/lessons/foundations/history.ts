@@ -172,12 +172,13 @@ export function decodeStep(sPrev: Vec2, prevWord: string, context: Vec2): Decode
   const s1 = Math.tanh(0.45 * sPrev[1] + 0.75 * pw[1] + 0.65 * context[1])
   // Each pair is [fixed multiplier, input]. The final pair contributes the bias.
   // The drawing and probability calculation read exactly the same terms.
+  const inputs = [...context, s0, s1, ...pw, 1]
   const scoreTerms: [number, number][][] = [
-    [[-2.2, context[0]], [-0.7, s0], [-1.4, pw[0]], [-1.6, pw[1]], [-0.45, 1]],
-    [[0.7, context[0]], [-2.1, pw[0]], [-0.7, pw[1]], [0.35, 1]],
-    [[0.5, context[1]], [1.8, pw[0]], [-1.3, pw[1]], [-0.15, 1]],
-    [[-0.3, context[1]], [-0.2, pw[0]], [2, pw[1]], [-0.95, 1]],
-  ]
+    [-2.2, 0, -0.7, 0, -1.4, -1.6, -0.45],
+    [0.7, 0, 0, 0, -2.1, -0.7, 0.35],
+    [0, 0.5, 0, 0, 1.8, -1.3, -0.15],
+    [0, -0.3, 0, 0, -0.2, 2, -0.95],
+  ].map(column => column.map((weight, i): [number, number] => [weight, inputs[i]]))
   const logits = scoreTerms.map(terms => terms.reduce((sum, [w, x]) => sum + w * x, 0))
   const probs = softmax(logits)
   const bestIdx = probs.indexOf(Math.max(...probs))
@@ -616,7 +617,7 @@ export const historyLessons: Record<string, Experiment> = {
 
   translation: {
     controls: translationControls,
-    frames(parameters: number[], t: Translate, inspected: Record<number, number> = {}): Frame[] {
+    frames(parameters: number[], t: Translate, inspected: Record<number, number> = {}, position = 0): Frame[] {
       const turn = inspected[2] ?? 1
       const srcIdx = readOptionIndex(parameters, 0, translationControls[0])
       const modeIdx = readOptionIndex(parameters, 1, translationControls[1])
@@ -629,8 +630,17 @@ export const historyLessons: Record<string, Experiment> = {
 
       const step2 = tr.steps[1]
       const activeProbs2 = isTeacher ? step2.probsTeacher : step2.probsFree
-      const goldIdx2 = SEQ2SEQ_TARGET_CANDIDATES.indexOf(step2.goldToken)
-      const goldProb2 = activeProbs2[goldIdx2] ?? 0
+      const operation = inspected[1] ?? 0
+      const candidate = Math.floor((operation - 3) / 2)
+      const fed = isTeacher ? step2.fedTeacher : step2.fedFree
+      const show = (v: Vec2) => '[' + v.map(x => n(x, 4)).join(', ') + ']'
+      const i = Math.min(position, T)
+      const word = tr.source[i - 1]
+      const old = tr.encoderStates[i - 1]
+      const current = tr.encoderStates[i]
+      const context = `c = h_${T} ≈ ${show(tr.fixedContext)}`
+      const s1 = decodeStep(tr.fixedContext, '<start>', tr.fixedContext)
+      const s2 = decodeStep(s1.nextState, fed, tr.fixedContext)
       const curRet = tr.retentionByLength[srcIdx].firstWordRetention
       const teacherSeq = tr.steps.map((st) => st.predTeacher).join(' → ')
       const freeSeq = tr.steps.map((st) => st.predFree).join(' → ')
@@ -638,7 +648,7 @@ export const historyLessons: Record<string, Experiment> = {
 
       const encTrail = tr.encoderStates.map((st, idx) => ({
         label: idx === 0 ? 'h₀' : `h_${idx} (${tr.source[idx - 1]})`,
-        value: `[${n(st[0], 3)}, ${n(st[1], 3)}]`,
+        value: show(st),
       }))
 
       return [
@@ -648,17 +658,22 @@ export const historyLessons: Record<string, Experiment> = {
             `Ask one reader to read “${tr.source.join(" ")}” and pass only the final note to a writer. After ${T} words, it still has just two numbers. To make missing words easy to spot, the writer tries to copy the first three outputs, including an end mark if the sentence is short.`,
             `让一个人读完「${tr.source.join(" ")}」，只把最后一张笔记递给写的人。读了 ${T} 个词，笔记上仍只有两个数。为了看清哪里会漏词，先做一道抄写题。只观察前三次输出，短句写完就写结束标记。`,
           ),
-          detail: {
-            title: t('How did the first word enter the note?', '第一个词怎样写进笔记？'),
+          detail: i ? {
+            title: t(`How does “${word}” change the note?`, `读到 ${word} 时，笔记怎么变？`),
             body: t(
-              `The starting note is [0, 0]. We assigned [${SEQ2SEQ_SOURCE_VECS[tr.source[0]].join(', ')}] to ${tr.source[0]}. Add ${n(carry, 2)} times the old note and squeeze each sum with tanh. The first note is ${encTrail[1].value}. Repeat with the next word.`,
-              `起初笔记是 [0, 0]。作者给 ${tr.source[0]} 填入 [${SEQ2SEQ_SOURCE_VECS[tr.source[0]].join(', ')}]。每个数都加上旧笔记对应项的 ${n(carry, 2)} 倍，再用 tanh 压缩，就写出了第一张笔记 ${encTrail[1].value}。下一个词也照做。`,
+              `We gave “${word}” the pair ${show(SEQ2SEQ_SOURCE_VECS[word])}. To each number add ${carry} times its partner on the old note ${show(old)}. Apply tanh to each sum to keep it between −1 and 1. The new note is ${show(current)}.`,
+              `给 ${word} 预先填的两个数是 ${show(SEQ2SEQ_SOURCE_VECS[word])}。把旧笔记 ${show(old)} 的两个数分别乘 ${carry}，加到对应位置。用 tanh 把每个和压到 −1 和 1 之间，得到新笔记 ${show(current)}。`,
+            ),
+          } : {
+            title: t('Why start with two zeros?', '为什么从两个零开始？'),
+            body: t(
+              `We chose a blank note [0, 0]. Tap “${tr.source[0]}” below the graph. The first word supplies both numbers because multiplying a blank note by ${carry} still gives zero.`,
+              `我们约定用 [0, 0] 表示空白笔记。点图下的 ${tr.source[0]}。空白笔记乘 ${carry} 仍是零，所以第一次相加的两个数都来自这个词。`,
             ),
           },
-          formula: t(
-            `c = h_${T} = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}]   (fixed 2D regardless of T = ${T})`,
-            `固定交接向量 c = h_${T} = [${n(tr.fixedContext[0], 3)}, ${n(tr.fixedContext[1], 3)}]（无论 T=${T} 都是 2 维）`,
-          ),
+          formula: (i
+            ? `${word} · h_${i} ≈ tanh(${show(SEQ2SEQ_SOURCE_VECS[word])} + ${carry} × ${show(old)}) ≈ ${show(current)}`
+            : 'h₀ = [0, 0]') + ' · ' + t('Final note ', '最后交给写作者的笔记 ') + context,
           trail: encTrail,
           figure: {
             kind: 'lines',
@@ -667,12 +682,12 @@ export const historyLessons: Record<string, Experiment> = {
             x: encXs,
             series: [
               {
-                name: t('c[0]: size/color mix', 'c[0]：大小/颜色混合通道'),
-                values: tr.encoderStates.map((s) => n(s[0], 3)),
+                name: t('h[0] · first number', 'h[0] · 第一个数'),
+                values: tr.encoderStates.map((s) => n(s[0], 4)),
               },
               {
-                name: t('c[1]: noun/action mix', 'c[1]：名词/动作混合通道'),
-                values: tr.encoderStates.map((s) => n(s[1], 3)),
+                name: t('h[1] · second number', 'h[1] · 第二个数'),
+                values: tr.encoderStates.map((s) => n(s[1], 4)),
               },
             ],
             focus: T,
@@ -681,13 +696,13 @@ export const historyLessons: Record<string, Experiment> = {
         {
           title: t('Choose the second word from the note', '照着笔记选第二个词'),
           body: t(
-            `Hide the original. The writer now has the note, its own memory and the word “${isTeacher ? step2.fedTeacher : step2.fedFree}”. Which of the four bars should win next? Compare the chance assigned to the reference word “${step2.goldToken}” when you switch who supplies the previous word.`,
-            `把原句藏起来。写的人手里只剩那张笔记、自己的记忆和刚收到的 ${isTeacher ? step2.fedTeacher : step2.fedFree}。四个候选词里，谁最有希望？切换上一个词的来源，看看正确答案 ${step2.goldToken} 的概率怎么变。`,
+            `Keep c, the reader’s final note. Start the writer with s₀ = c and the blank word <start>. For the second turn use “${fed}” from ${isTeacher ? 'the reference' : 'the first guess'}. The writer has its own word table. In our example red can have different numbers when reading and writing.`,
+            `把读完原句时的笔记 c 留在手边。写作者从 s₀ = c 开始，第一步输入空白起始符 <start>，第二步才用${isTeacher ? '参考答案' : '自己第一次猜的'} ${fed}。读和写各有一张词表，所以同一个 red 在两张表里可以有不同的数。`,
           ),
-          formula: t(
-            `P(y₂ | y₁="${isTeacher ? step2.fedTeacher : step2.fedFree}", c) → ${step2.goldToken}: ${n(goldProb2 * 100, 1)}%`,
-            `条件概率 P(y₂ | y₁="${isTeacher ? step2.fedTeacher : step2.fedFree}", c) → 选中目标“${step2.goldToken}”概率 ${n(goldProb2 * 100, 1)}%`,
-          ),
+          formula: operation === 0 ? `s₀ = c · <start> = [0, 0] → s₁ ≈ ${show(s1.nextState)}`
+            : operation === 1 ? `s₁ ≈ ${show(s1.nextState)} · ${fed} = ${show(s2.previousWord)} → s₂ ≈ ${show(s2.nextState)}`
+            : operation === 2 ? `[${SEQ2SEQ_TARGET_CANDIDATES.join(', ')}] ≈ [${s2.logits.map(x => n(x, 4)).join(', ')}]`
+            : `P(${SEQ2SEQ_TARGET_CANDIDATES[candidate]} | ${fed}, c) ≈ ${n(activeProbs2[candidate] * 100, 2)}%`,
           trail: tr.steps.map((st) => ({
             label: t(`Dec ${st.step} (${isTeacher ? 'train' : 'infer'})`, `解码第 ${st.step} 步`),
             value: `${isTeacher ? st.fedTeacher : st.fedFree} → ${isTeacher ? st.predTeacher : st.predFree}`,

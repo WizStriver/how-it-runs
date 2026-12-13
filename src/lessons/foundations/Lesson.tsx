@@ -117,8 +117,8 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
   const [position, setPosition] = useLessonState('memory-position', 0)
   const [inspected, setInspected] = useLessonState<Record<number, number>>('inspected', {})
   const frames = useMemo(
-    () => experiment.frames(params, t, inspected),
-    [experiment, params, t, inspected],
+    () => experiment.frames(params, t, inspected, position),
+    [experiment, params, t, inspected, position],
   )
   const player = usePlayback(frames.length),
     frame = frames[player.index]
@@ -211,7 +211,9 @@ export default function FoundationsLesson({ lesson }: { lesson: LessonInfo }) {
             <p data-step-cue>{frame.body}</p>
             <div className="nn-formula">{frame.formula}</div>
             {frame.detail && (
-              <details className="fd-note" key={player.index}>
+              <details className="fd-note"
+                key={slug === 'translation' && player.index === 0 ? 'word-' + position : player.index}
+                open={slug === 'translation' && player.index === 0}>
                 <summary>{frame.detail.title}</summary>
                 <p>{frame.detail.body}</p>
               </details>

@@ -361,3 +361,16 @@ test('independent math verification across all 8 compute helpers', () => {
   assert.equal(TIED_VOCAB[tiedScaled.probs.indexOf(Math.max(...tiedScaled.probs))], 'naps')
   assertClose(tiedScaled.probs.reduce((a, b) => a + b, 0), 1, 1e-12)
 })
+
+test('switching off the residual also removes the addition from the instructions', () => {
+  const node = architectureNodes.find(item => item.id === 'ffn-postnorm')!
+  const on = node.run(0).frames[1]
+  const off = node.run(1).frames[1]
+  assert.match(on.detail[0], /1.2 \+ 0.94 = 2.14/)
+  assert.match(on.detail[1], /先相加/)
+  assert.match(off.detail[0], /0.94 alone/)
+  assert.match(off.detail[1], /关闭了残差/)
+  assert.doesNotMatch(off.detail.join(' '), /after the addition|先相加|Post-Norm/)
+  assert.deepEqual(off.rows[1].label, ['LayerNorm of FFN(x) alone', '仅前馈输出归一化后的结果'])
+  assert.match(off.rows[1].value, /0\.992/)
+})

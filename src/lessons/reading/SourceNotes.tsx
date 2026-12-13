@@ -16,6 +16,8 @@ export function SourceNotes({ stop, frame, pause }: {
   const { old, previous, query, target, mix, scores, state } = turn
   const last = decoderInputs.at(-1)!
   const name = stop === 0 ? 'v' : (stop === 1 ? 'h' : 'H') + '[' + (i + 1) + ']'
+  const fromLeft = words.slice(0, i + 1).join(' → ')
+  const fromRight = words.slice(i).reverse().join(' → ')
   const queryLine = stop === 2
     ? `${last} · ${previous} × ${vec(visible)} → softmax → ${vec(target.weights)}`
     : `${last} = ${previous} · ${t('old', '上一步')} = ${n(old)}`
@@ -25,8 +27,8 @@ export function SourceNotes({ stop, frame, pause }: {
     op(t('Write', '更新'), `tanh(${n(old)} ÷ 2 + (${previous}))`, n(state)),
   ] : [
     ...(stop === 1 ? [
-      op('→', `tanh(${inputs[i]} + (${n(forward[i - 1] ?? 0)}) ÷ 2)`, n(forward[i])),
-      op('←', `tanh(${inputs[i]} + (${n(backward[i + 1] ?? 0)}) ÷ 2)`, n(backward[i])),
+      op('→', `${fromLeft} · tanh(${inputs[i]} + (${n(forward[i - 1] ?? 0)}) ÷ 2)`, n(forward[i])),
+      op('←', `${fromRight} · tanh(${inputs[i]} + (${n(backward[i + 1] ?? 0)}) ÷ 2)`, n(backward[i])),
       op(name, `(${n(forward[i])} + (${n(backward[i])})) ÷ 2`, n(notes[i])),
     ] : [
       op(name, `${inputs[i]} × ${vec(inputs)} → softmax → ${vec(encoded[i].weights)}`, `· ${vec(inputs)} ≈ ${n(notes[i])}`),
@@ -52,11 +54,18 @@ export function SourceNotes({ stop, frame, pause }: {
           {stop !== 0 && <i style={{ width: 100 * mix.weights[j] + '%' }} />}
         </button>)}
       </div>
-      <small>{t('Hand-set word numbers. Tap a word to trace its note. This small model shows the reading path. The translation is supplied.',
-        '每个词旁的数是手填的。点词看笔记怎么算。这里只模拟读取过程，译文由样本提供。')}</small>
+      <small>{t('Word numbers are hand-set. Tap a word to trace its note. All three paths use the same reference prefix at each step. The next reference word is shown for comparison, never used in that step’s calculation.',
+        '词旁的数是手填的，点词看笔记怎么算。三条路线在同一步都读相同的参考译文前缀。右侧的下一个参考词仅供对照，不参与这一步计算。')}</small>
     </div>
     <div className="reading-track">
       <div className="reading-operation">{queryLine}</div>
+      {stop === 1 && <small className="reading-directions">
+        {t('Start each direction at 0. Read forward ', '两边都从 0 开始。正向读 ')}
+        {fromLeft} ≈ {n(forward[i])}
+        <br />
+        {t('Read backward ', '反向读 ')}{fromRight} ≈ {n(backward[i])}
+        {t(`. Average these two numbers for ${name}.`, `。两数取平均得到 ${name}。`)}
+      </small>}
       <Operations label={t('Check the arithmetic for ', '核对这个词的计算 ') + words[i]} steps={work} onInspect={pause} />
       <div className="reading-state" key={frame.step}>
         {stop === 2 ? t('Query → source mix', '查询 → 原文加权结果') : t('Previous → new memory', '旧记忆 → 新记忆')}

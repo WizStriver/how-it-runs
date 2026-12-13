@@ -234,3 +234,17 @@
   box-shadow: inset 3px 0 var(--nn-teal);
   background: var(--selected);
 }
+
+.fd-decoder {
+  width: 100%;
+  min-width: 0;
+}
+.fd-decoder .lang-op-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6rem), 1fr));
+}
+.fd-decoder small {
+  display: block;
+  margin: 8px 0;
+  line-height: 1.5;
+}
