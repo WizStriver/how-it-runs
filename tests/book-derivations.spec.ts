@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 
-test('manual calculation retains earlier arithmetic, responds to changes and supports keyboard review', async ({page}) => {
+test('manual calculation retains earlier arithmetic, responds to changes and supports keyboard review', { tag: '@published' }, async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.setViewportSize({width:320,height:770})
-  await page.goto('/#nielsen-neurons')
+  await page.goto('./?release=' + encodeURIComponent(process.env.GITHUB_SHA || 'local') + '#nielsen-neurons')
   const calc=page.locator('.nn-calc')
   const first=calc.getByRole('button',{name:'One line at a time'})
   await first.press('Enter')
@@ -71,4 +71,19 @@ test('an independently selected filter weight gets the sum of the winning pixel 
     const total=values.slice(1,-1).reduce((s,v)=>s+v,0)
     expect(values.at(-1)).toBeCloseTo(total,4)
   }
+})
+
+test('the hidden slope is computed from the same activation when a wire drops out', async ({ page }) => {
+  await page.goto('/#nielsen-ch2-bp-equations')
+  await page.locator('.playback .range').fill('2')
+  const work = page.locator('.nn-calc')
+  for (const wire of [0, 1]) {
+    const row = work.locator('li').filter({ hasText: 'Slope of switch ' + (wire + 1) })
+    const terms = await row.locator('code').innerText()
+    const [a, slope] = terms.split('→').map(value => parseFloat(value.trim()))
+    expect(slope).toBeCloseTo(a * (1 - a), 4)
+  }
+  await page.locator('.nn-knob input').first().fill('0')
+  await expect(work.locator('li').filter({ hasText: /^Switch 1/ })).toContainText('→ 0')
+  await expect(work.locator('li').last()).toContainText('0.246')
 })

@@ -670,6 +670,10 @@ export const ch2: Unit[] = [
           formula: `BP2: δ² = ((w³)ᵀ δ³) ⊙ σ'(z²) = [${n(bp.delta2[0], 4)}, ${n(bp.delta2[1], 4)}]`,
           work: [
             ...w3.map((w, i) => op(t('Wire '+(i+1), '第 '+(i+1)+' 条线'), `${fmt(bp.delta3)} × (${fmt(w)})`, bp.delta3 * w)),
+            ...bp.a2.map((a, i) => op(
+              t('Slope of switch ' + (i + 1), '开关 ' + (i + 1) + ' 的斜率'),
+              `${fmt(a)} × (1 − ${fmt(a)})`, bp.sp2[i],
+            )),
             ...w3.map((w, i) => op(t('Switch '+(i+1), '第 '+(i+1)+' 道开关'), `${fmt(bp.delta3 * w)} × ${fmt(bp.sp2[i])}`, bp.delta2[i])),
           ],
           figure: {

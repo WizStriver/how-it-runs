@@ -9,9 +9,9 @@ async function paper(page: Page, id: string, step: number, choice = 0) {
   return page.locator('.paper-trace-content .workings').first()
 }
 
-test('the calculation stays open while switching colors and following the second memory row', async ({page}) => {
+test('the calculation stays open while switching colors and following the second memory row', { tag: '@published' }, async ({page}) => {
   await page.setViewportSize({width:320,height:667})
-  await page.goto('/#transformer-paper')
+  await page.goto('./?release=' + encodeURIComponent(process.env.GITHUB_SHA || 'local') + '#transformer-paper')
   await expect(page.locator('.journey-weights ol')).toContainText('identity matrices')
   await page.locator('.journey-track button').nth(1).click()
   const row=page.getByRole('button',{name:/^Memory 2/})
