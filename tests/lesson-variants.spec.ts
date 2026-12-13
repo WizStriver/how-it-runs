@@ -7,7 +7,7 @@ test('the explanation follows the paper setting and the residual switch', { tag:
   await page.goto(url + 'concept/ablations')
   const setting = page.locator('.paper-control select')
   const second = page.locator('.paper-film button').nth(1)
-  const explanation = page.locator('.paper-trace-content > p')
+  const explanation = page.locator('.paper-trace-content > [data-step-cue]')
   for (const terms of [
     ['One head', 'Each key', 'feed-forward', 'dropout', 'label smoothing', 'each position'],
     ['单头', '每个键', '前馈网络', '随机丢弃', '标签平滑', '每个位置'],
