@@ -30,6 +30,7 @@ const scoreOptions = options(inputs.map(input => list(scoresFor(input))))
 const multiplication = (a: number[], b: number[]) => a.map((x, i) => `${number(x)} × ${number(b[i])}`).join(' + ')
 
 const vector: PaperNode = {
+  view: { figure: () => import('./SmallPictures').then(m => m.Blocks) },
   id: 'vector', section: '§3.2',
   title: ['How can a pair of numbers describe one bag?', '一对数怎样描述一袋积木？'],
   intro: ['A friend can hear you but cannot see the blocks in your bag. Can two numbers tell them how many blocks of each color you have? Agree to say red first and blue second. Swap a red for a blue and listen for the difference.',
@@ -60,6 +61,7 @@ const vector: PaperNode = {
 }
 
 const dotProduct: PaperNode = {
+  view: { figure: () => import('./SmallPictures').then(m => m.Stars) },
   id: 'dot', section: '§3.2.1',
   title: ['Which card scores higher for this query?', '哪张卡在这次查询中得分更高？'],
   intro: ['Card A has two red stars and one blue. Card B has one red and two blue. Set the points for red and blue, in that order. Can you make the winner switch just by changing how much a star is worth?',
@@ -99,7 +101,9 @@ const dotProduct: PaperNode = {
   },
 }
 
+const pileA = [3, 1, 2]
 const share: PaperNode = {
+  view: { figure: () => import('./SmallPictures').then(m => m.SharesOfFour) },
   id: 'share', section: '§3.2.1',
   title: ['What fraction of the total belongs to A?', 'A 占总量的几分之几？'],
   intro: ['Mark four counters with A or B. Put them in a bag, shake it and pick one without looking. Which letter do you expect to see? Move one counter from the larger pile to the smaller pile and try again.',
@@ -107,7 +111,7 @@ const share: PaperNode = {
   control: ['Counters in piles A and B', 'A 堆和 B 堆的筹码数'],
   options: options(['[3, 1]', '[1, 3]', '[2, 2]']), needs: [],
   run(choice) {
-    const a = [3, 1, 2][choice]
+    const a = pileA[choice]
     const b = 4 - a
     return {
       frames: [
@@ -128,6 +132,7 @@ const share: PaperNode = {
 }
 
 const probability: PaperNode = {
+  view: { figure: () => import('./SmallPictures').then(m => m.Tickets) },
   id: 'probability', section: '§3.2.1',
   title: ['How do two scores turn into shares that add to one?', '两个分数怎样变成总和为 1 的份额？'],
   intro: ['Two cards earn points. Give one whole vote to share between them. You want the higher score to get more, ties to split evenly and even negative scores to get a chance. Try swapping the scores and watching the shares.',
@@ -173,6 +178,7 @@ const probability: PaperNode = {
 }
 
 const mix: PaperNode = {
+  view: { figure: () => import('./SmallPictures').then(m => m.Paint) },
   id: 'mix', section: '§3.2.1',
   title: ['What information comes back from two weighted cards?', '按不同权重读取两张卡，能取回什么信息？'],
   intro: ['Two cards carry recipes. A says [8, 2] and B says [0, 6]. Think of the first number as red paint and the second as blue. If the cards tie, what color amounts do you get? Try [3, 3], then let one card win.',
@@ -225,6 +231,7 @@ function lookupFor(choice: number) {
 }
 
 const lookup: PaperNode = {
+  view: { figure: () => import('./SmallPictures').then(m => m.Drawers) },
   id: 'lookup', section: '§3.4',
   title: ['Where do a token’s first numbers come from?', '词元的第一组数从哪里来？'],
   intro: ['Imagine two numbered drawers, one for cat and one for ran. Each holds a slip with two numbers. The drawer number tells you where to look. Can the slip change while the drawer number stays put? Compare cat before and after one practice round.',
@@ -266,6 +273,7 @@ const lookup: PaperNode = {
 }
 
 const affine: PaperNode = {
+  view: { figure: () => import('./SmallPictures').then(m => m.Affine) },
   id: 'affine', section: '§3.2.2 · §3.3',
   title: ['How does a layer turn two input numbers into two new numbers?', '一层网络怎样把两个输入数变成两个新数？'],
   intro: ['One machine adds two numbers. A second doubles the first number and ignores the other. Feed them the same pair. Can you swap the inputs and change only one result? Then try adding a fixed adjustment to each result.',
@@ -308,6 +316,7 @@ const affine: PaperNode = {
 }
 
 const spread: PaperNode = {
+  view: { figure: () => import('./Normalize').then(m => m.Spread) },
   sources: [citations.norm],
   id: 'spread', section: '§3.1',
   title: ['How can a token measure its own center and spread?', '一个词元怎样量出自己各格数值的中心和分散程度？'],
@@ -353,5 +362,6 @@ const spread: PaperNode = {
   },
 }
 
-export const primitiveNodes: PaperNode[] = [vector, lookup, dotProduct, share, probability, mix, affine, spread]
+export const examples = {inputs, keys, values, columns, featureRows, tokens, scoresFor, lookupFor, pileA}
 
+export const primitiveNodes: PaperNode[] = [vector, lookup, dotProduct, share, probability, mix, affine, spread]

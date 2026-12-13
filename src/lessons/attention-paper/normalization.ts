@@ -151,6 +151,7 @@ const normOrder: PaperNode = {
   },
 }
 const normAffine: PaperNode = {
+  view: { figure: () => import('./Normalize').then(m => m.NormRow) },
   sources: [citations.postNorm, citations.norm],
   id: 'norm-affine',
   section: '§3.1 · LayerNorm',
@@ -257,6 +258,7 @@ const normAffine: PaperNode = {
   },
 }
 const normShortcut: PaperNode = {
+  view: { figure: () => import('./Normalize').then(m => m.Shortcut) },
   sources: [citations.postNorm, citations.shortcut],
   id: 'norm-shortcut',
   section: '§3.1 · Residual',

@@ -33,7 +33,7 @@ export const interpretation: PaperNode = {
           '看见亮格，能下什么结论？'),
           detail: pair('The paper shows bright links between words far apart, including pronouns and possible referents. Test a link by changing it and checking the final translation. Other heads and later layers can change the effect. Section 7 also proposes local attention and work beyond text.',
             '论文附录中，代词和远处可能指代的词之间有亮格。要知道这条联系是否影响译文，可以改动它再检查最后译出的词，其他头和后续层也会起作用。第 7 节还提出了局部注意力和文本以外的研究方向。'),
-          rows: [{label: pair('Change in this head’s output', '本头输出的改变量'),value: (Number(after)-Number(before)).toFixed(1)}] },
+          rows: [{label: pair('Change in this head’s output', '本头输出的改变量'),value: after + ' − ' + before + ' = ' + (Number(after)-Number(before)).toFixed(1)}] },
       ],
       question: pair('The brightest cell moved. Did the value leaving this head change?', '最亮的一格移动了，这个头传出的值变了吗？'),
       answers: [pair('Yes, the mixture changed.', '变了，混合值不同。'), pair('No, the mixture stayed equal.', '没有，混合值相同。')],
@@ -42,4 +42,3 @@ export const interpretation: PaperNode = {
     }
   },
 }
-

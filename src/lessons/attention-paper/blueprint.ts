@@ -1,7 +1,7 @@
 import type { Pair, PaperNode } from './types'
 
 const p = (en: string, zh: string): Pair => [en, zh]
-const settings = [
+export const settings = [
   { decoder: false, width: 512, heads: 8, hidden: 2048 },
   { decoder: true, width: 512, heads: 8, hidden: 2048 },
   { decoder: true, width: 1024, heads: 16, hidden: 4096 },
@@ -9,6 +9,7 @@ const settings = [
 const outputShape = (i: number) => (settings[i].decoder ? 2 : 3) + ' × ' + settings[i].width
 
 export const blueprint: PaperNode = {
+  view: { figure: () => import('./ScalePictures').then(m => m.NetworkShape) },
   id: 'blueprint', section: '§3.1–3.3 · Table 3',
   title: p('What actually fits through the six-layer stack?', '真正的六层网络里，每一步要放多少个数？'),
   intro: p('Give each word a row of empty boxes. The reader needs three rows for the source sentence. The writer needs two for the translation so far. The model makes each row wider and then narrower. How many boxes must still fit at the end?',
@@ -55,4 +56,3 @@ export const blueprint: PaperNode = {
       '位置数始终是 ' + positions + '，六层中的每一层都收回到 ' + width + ' 个通道，最终尺寸是 ' + outputShape(i) + '。')}
   },
 }
-

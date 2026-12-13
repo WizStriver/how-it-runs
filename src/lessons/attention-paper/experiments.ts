@@ -1,3 +1,4 @@
+import { testScores, variation, trainingRound, batchRows, targetShares, bleuRound, letterPairs, lengthScore } from './experimentSamples'
 import type { Frame, Pair, PaperNode, Reading } from './types'
 import { adamSteps, beamTrace, corpusBleu, learningRate, pathFrontier, scheduleSteps, spanScore } from './experimental-math'
 
@@ -14,6 +15,7 @@ const publishedScore = (choice: number) => [28.4, 41.0, 41.8][choice].toFixed(1)
 const fixed = (value: number, digits = 3) => value.toFixed(digits)
 
 const complexity: PaperNode = {
+  view: { figure: () => import('./ScalePictures').then(m => m.Links) },
   id: 'complexity', section: '§4 · Table 1',
   title: pair('When does connecting every pair cost less?', '每两个位置都连起来，什么时候反而省计算？'),
   intro: pair('If everyone in a group can talk at once, how much work is it to hear everyone? Compare sentences of four and sixteen pieces, called tokens. Each carries eight numbers. Count how many pairs have to meet, then how long the last one waits.',
@@ -40,13 +42,13 @@ const complexity: PaperNode = {
         frame(pair('Estimate the mixing work', '估算位置间混合所需计算'),
           pair(`A full comparison uses 8 numbers per link, about ${n*n} × 8 = ${full}. A recurrent layer processes one word at a time and mixes 8 inputs into 8 outputs, about ${n} × 8 × 8 = ${recurrent}. A convolution here reads two words at a time. These counts leave out other layers and hardware.`,
             `全局比较时，每条连线算 8 格，约 ${n*n} × 8 = ${full}。循环网络逐词处理，每个词把 8 个输入混成 8 个输出，约 ${n} × 8 × 8 = ${recurrent}。这里的卷积每次读两个词。这些估算只计这部分工作，实际耗时还受设备和其他层影响。`),
-          row('Full · n²d', '全局 · n²d', String(full), full / Math.max(full,conv)),
-          row('Recurrent · nd²', '递归 · nd²', String(recurrent), recurrent / Math.max(full,conv)),
-          row('Convolution · knd²', '卷积 · knd²', String(conv), conv / Math.max(full,conv)),
-          row('Local · rnd', '局部 · rnd', String(local), local / Math.max(full,conv))),
+          row('Full · n²d', '全局 · n²d', n+' × '+n+' × '+d+' = '+full, full / Math.max(full,conv)),
+          row('Recurrent · nd²', '递归 · nd²', n+' × '+d+' × '+d+' = '+recurrent, recurrent / Math.max(full,conv)),
+          row('Convolution · knd²', '卷积 · knd²', k+' × '+n+' × '+d+' × '+d+' = '+conv, conv / Math.max(full,conv)),
+          row('Local · rnd', '局部 · rnd', r+' × '+n+' × '+d+' = '+local, local / Math.max(full,conv))),
         frame(pair('Compare waiting and travel distance', '比较等待与传播距离'),
-          pair('Read each pair as rounds of waiting in one layer, then hops from the first word to the last. O(1) means a fixed number of rounds as the sentence grows. O(n) grows with sentence length. Dilated convolution can skip farther at each layer. Writing the translation still takes one word at a time.',
-            '每行先看一层里要等几轮，再看首尾传话要跳几次。O(1) 表示句子变长，轮数也固定。O(n) 表示句长翻倍，轮数也约翻倍。膨胀卷积可以一层比一层跳得远。写译文时依然要一个词接一个词地写。'),
+          pair('Read each pair as rounds of waiting in one layer, then hops from the first word to the last. O(1) means a fixed number of rounds as the sentence grows. O(n) grows with sentence length. If each layer doubles the reach, 1 → 2 → 4 → 8 → 16 takes four layers. This is the log₂ n in the table for k = 2. A local window spanning r positions needs roughly n/r hops. Writing the translation still takes one word at a time.',
+            '每行先看一层里要等几轮，再看首尾传话要跳几次。O(1) 表示句子变长，轮数也固定。O(n) 表示句长翻倍，轮数也约翻倍。膨胀卷积若每层把范围翻倍，1 → 2 → 4 → 8 → 16 共四层，这就是表中 k = 2 时的 log₂ n。若局部每次跨约 r 个位置，大约要跳 n/r 次。写译文时依然要一个词接一个词地写。'),
           row('Full attention', '全局注意力', 'O(1) · O(1)'), row('Recurrent', '递归', 'O(n) · O(n)'),
           row('Dilated convolution', '膨胀卷积', 'O(1) · O(logₖ n)'), row('Local attention', '局部注意力', 'O(1) · O(n/r)')),
       ],
@@ -83,6 +85,7 @@ const pathCount: PaperNode = {
   },
 }
 const training: PaperNode = {
+  view: { figure: () => import('./TrainingNumbers').then(m => m.Training) },
   id: 'training', section: '§5',
   title: pair('How does seeing the answer teach a weight?', '看到参考答案之后，权重是怎样学会调整的？'),
   intro: pair('Fill in “the ___” with cat or dog. The first guess is a tie. Reveal the answer, adjust just one number and see whether the correct word gets a better chance on the next try.',
@@ -107,11 +110,7 @@ const training: PaperNode = {
         '参考词为 '+referenceWord(i)+' 时，dropout 可以改变隐藏层活动，残差直连仍传递输入。配对参考词和比较预测与参考的规则保持相同。')),
   ],
   run(i) {
-    const target = i === 0 ? 'cat' : 'dog'
-    const slope = i === 0 ? -0.5 : 0.5
-    const delta = adamSteps([slope], 0.2)[0].delta
-    const cat = 1 / (1 + Math.exp(-delta))
-    const targetP = i === 0 ? cat : 1-cat
+    const { target, slope, delta, cat, targetP } = trainingRound(i)
     return {
       frames: [
         frame(pair('Predict from the reference prefix', '根据参考译文的前缀预测'),
@@ -137,6 +136,7 @@ const training: PaperNode = {
   },
 }
 const gradient: PaperNode = {
+  view: { figure: () => import('./ScalePictures').then(m => m.Gradient) },
   id: 'gradient', section: '§5.3',
   title: pair('Which direction is downhill?', '朝哪个方向走会下坡？'),
   intro: pair('Turn a dial toward 1. The penalty is how far you miss, squared, so missing by two costs four. Start on either side and see how two tiny moves reveal which way is downhill.',
@@ -148,10 +148,10 @@ const gradient: PaperNode = {
       frames: [
         frame(pair('Probe either side', '查看左右两边'), pair(`The dial is at ${w}. Try ${fixed(w - 0.1, 1)} and ${fixed(w + 0.1, 1)}. For each trial subtract 1 and square the result. The lower number marks the better direction. We call this penalty L(w) = (w − 1)².`,
           `旋钮停在 ${w}。试试 ${fixed(w - 0.1, 1)} 和 ${fixed(w + 0.1, 1)}，每次把读数减 1 再平方，哪边小就往哪边走。这份损失写作 L(w) = (w − 1)²。`),
-          row('L(w − 0.1)', 'L(w − 0.1)', fixed(loss(w-.1),2)), row('L(w + 0.1)', 'L(w + 0.1)', fixed(loss(w+.1),2))),
+          row('L(w − 0.1)', 'L(w − 0.1)', fixed(w-.1,1)+' → ('+fixed(w-1.1,1)+')² = '+fixed(loss(w-.1),2)), row('L(w + 0.1)', 'L(w + 0.1)', fixed(w+.1,1)+' → ('+fixed(w-.9,1)+')² = '+fixed(loss(w+.1),2))),
         frame(pair('Step against the slope', '沿斜率反方向迈一步'), pair(`Read the slope as the change in penalty divided by the distance between trials. Here the distance is 0.2. Subtract a tenth of the slope from the old setting, ${w} − 0.1 × (${slope}) = ${next}. Did the penalty fall?`,
           `用右边的损失减左边的损失，除以试探点的距离 0.2，得到斜率。从旧读数减掉斜率的十分之一，${w} − 0.1 × (${slope}) = ${next}。损失降了吗？`),
-          row('Slope', '斜率', fixed(slope,1)), row('w → w − 0.1 × slope', 'w → w − 0.1 × 斜率', w + ' → ' + fixed(next,1)), row('Loss', '损失', '1.00 → '+fixed(loss(next),2))),
+          row('Slope', '斜率', '('+fixed(loss(w+.1),2)+' − '+fixed(loss(w-.1),2)+') ÷ 0.2 = '+fixed(slope,1)), row('w → w − 0.1 × slope', 'w → w − 0.1 × 斜率', w + ' → ' + fixed(next,1)), row('Loss', '损失', '1.00 → '+fixed(loss(next),2))),
       ],
       question: pair('Which way lowers the loss from here?', '从此处出发，哪个方向会让损失下降？'),
       answers: [pair('Increase w', '增大 w'), pair('Decrease w', '减小 w')], correct: i,
@@ -160,6 +160,7 @@ const gradient: PaperNode = {
   },
 }
 const adam: PaperNode = {
+  view: { figure: () => import('./TrainingNumbers').then(m => m.Adam) },
   id: 'adam', section: '§5.3',
   title: pair('How does Adam remember an earlier slope?', 'Adam 怎样记住上一步的斜率？'),
   intro: pair('Yesterday the slope pointed uphill to the right. Today it might point the other way. Should we turn the dial all the way back? Adam remembers both the direction and size of earlier slopes. Try changing just the second slope.',
@@ -216,6 +217,7 @@ const schedule: PaperNode = {
   },
 }
 const batching: PaperNode = {
+  view: { figure: () => import('./TrainingNumbers').then(m => m.Padding) },
   id: 'batching', section: '§5.1–5.2',
   title: pair('Why group translations by length?', '为什么按长度组织翻译训练批次？'),
   intro: pair('Four sentences take 2, 3, 6 and 7 boxes. One box holds a word or part of a word, called a token. Pack them two at a time into rectangles. Can you waste fewer boxes just by changing the pairs?',
@@ -225,8 +227,7 @@ const batching: PaperNode = {
     i => pair('BPE merges create units smaller than or equal to words. The four source lengths here already count those units; the '+(i ? 'similar-length' : 'mixed-length')+' grouping changes padding, not these 18 real units.',
       'BPE 合并得到的单位可以只是词的一部分。这里四句的长度已经按词元计数；'+(i ? '按相近长度' : '混合长短句')+'分组会改变填充量，18 个真实词元仍然相同。'))],
   run(i) {
-    const groups = i === 0 ? [[2,6],[3,7]] : [[2,3],[6,7]]
-    const padding = groups.map(([a,b]) => Math.abs(a-b))
+    const { groups, padding } = batchRows(i)
     return {
       frames: [
         frame(pair('Lay out the source rows', '排出两批原文'), pair('The data contain 18 real source tokens in either arrangement. Each training example also has a paired target translation.', '两种排列都含 18 个真实的原文词元，每个训练样本还配有一条目标译文。'),
@@ -245,6 +246,7 @@ const batching: PaperNode = {
   },
 }
 const smoothing: PaperNode = {
+  view: { figure: () => import('./TrainingNumbers').then(m => m.Smoothing) },
   id:'smoothing', section:'§5.4 · Table 3D',
   title:pair('What target does a less certain teacher give?', '降低参考答案的确定性后，学习目标变成什么？'),
   intro:pair('Imagine dividing 100 target points among three possible words. You can give all 100 to the correct word or save ten to share between the other two. The model still predicts 98%, 1% and 1%. Which rule makes that confidence cost more?',
@@ -254,8 +256,7 @@ const smoothing: PaperNode = {
     i => pair('Your reference keeps '+(i ? '0.90' : '1.00')+'. Splitting the remaining '+(i ? '0.10' : '0.00')+' equally gives each alternative '+(i ? '0.05' : '0.00')+'.',
       '你的参考词保留 '+(i ? '0.90' : '1.00')+'。余下 '+(i ? '0.10' : '0.00')+' 平分后，每个备选词得到 '+(i ? '0.05' : '0.00')+'。'), () => 2)],
   run(i) {
-    const epsilon = i*.1, target=[1-epsilon,epsilon/2,epsilon/2], prediction=[.98,.01,.01]
-    const loss = -target.reduce((s,t,j)=>s+t*Math.log(prediction[j]),0)
+    const { epsilon, target, prediction, loss } = targetShares(i)
     return {
       frames:[
         frame(pair('Spread the target mass', '分配目标概率'),pair(`The first word is the reference. Here ε is the fraction we set aside for alternatives. Give each of them ε ÷ 2 = ${fixed(target[1],2)} and leave the first word 1 − ε = ${fixed(target[0],2)}. This is label smoothing.`,
@@ -263,7 +264,7 @@ const smoothing: PaperNode = {
           ...target.map((v,j)=>row(['Reference','Alternative A','Alternative B'][j],['参考词','备选 A','备选 B'][j],fixed(v,2),v))),
         frame(pair('Measure the same confident prediction', '衡量同一份很自信的预测'),pair('A 1% guess would cost −ln(0.01) ≈ 4.61 if it were correct. A 98% guess costs only about 0.02. Multiply each cost by the target share from the previous step and add. This weighted cost is cross-entropy.',
           '如果猜中机会只有 1%，对应的代价是 −ln(0.01) ≈ 4.61。机会有 98% 时，代价只有约 0.02。把每个代价乘以上一步的目标份额再相加，得到的加权代价叫交叉熵。'),
-          row('Model probabilities', '模型预测概率','0.98 · 0.01 · 0.01'),row('Cross-entropy', '交叉熵',fixed(loss))),
+          row('Model probabilities', '模型预测概率',prediction.map(p => fixed(p,2)).join(' · ')),row('Cross-entropy', '交叉熵',fixed(loss))),
       ],
       question:pair('What target does each alternative receive?', '每个备选词分到的目标概率是多少？'),
       answers:[number('0.00'),number('0.05')],correct:i,
@@ -272,6 +273,7 @@ const smoothing: PaperNode = {
   },
 }
 const dropout: PaperNode = {
+  view: { figure: () => import('./ScalePictures').then(m => m.DropPath) },
   id:'dropout', section:'§5.4',
   title:pair('What survives a dropped signal?', '丢掉一个信号后，什么还在？'),
   intro:pair('Two paths meet. One always delivers 2, the other normally delivers 0.9. During practice we randomly silence the second path one time in ten. How can it still deliver 0.9 on average?',
@@ -297,6 +299,7 @@ const dropout: PaperNode = {
   },
 }
 const evidence: PaperNode = {
+  view: { figure: () => import('./ScoreNumbers').then(m => m.Published) },
   id:'evidence', section:'§6–7 · Tables 2–4',
   title:pair('What did the translation experiments establish?', '翻译实验到底验证了什么？'),
   intro:pair('Two translators take the same test. How many more points did the larger model earn? Start with a pair of scores in Table 2. Then switch between the 2017 paper and its later revision to check which number you would quote.',
@@ -321,7 +324,7 @@ const evidence: PaperNode = {
         '某个头的图可以提示词之间的依赖。'+publishedScore(i)+' 分则来自测试语料上的完整译文，经历了值的混合以及后续所有层的计算。'), () => 1),
   ],
   run(i) {
-    const base = i===0 ? 27.3 : 38.1, big = [28.4,41,41.8][i], difference=big-base
+    const { base, big, difference } = testScores(i)
     return {
       frames:[
         frame(pair('Read a matched test set', '在同一个测试集上比较'),pair(`Both models translated the same unseen sentences from newstest2014. BLEU rewards overlap with human translations. Compare within one language pair and scoring method. Subtract the base score ${base.toFixed(1)} from the big score ${big.toFixed(1)}.`,
@@ -331,7 +334,7 @@ const evidence: PaperNode = {
         frame(pair('Check what else changed', '检查同时变化的条件'),pair('A higher score alone cannot tell us which change helped. The larger model changed width, head count and training time together. The paper estimates work from hardware and time. It averages the last 5 saved models for base and 20 for big.',
           '只看涨了几分，很难说是哪一处起了作用。模型宽度、头数和训练时间都变了。论文根据设备和时间估算计算量，基础版取最后 5 次保存的参数平均，大模型取最后 20 次。'),
           row('Training FLOPs · base / big','训练浮点运算量 · 基础 / 大模型','3.3×10¹⁸ / 2.3×10¹⁹'),
-          row('Big − base · BLEU', '大模型 − 基础模型 · BLEU',fixed(difference,1))),
+          row('Big − base · BLEU', '大模型 − 基础模型 · BLEU',fixed(big,1)+' − '+fixed(base,1)+' = '+fixed(difference,1))),
         frame(pair('Identify the edition', '确认版本'),pair('For English–French the 2017 proceedings give 41.0. The arXiv v7 abstract and Table 2 give 41.8; its §6.1 prose still gives 41.0. The models and measurements shown here are published results.', '英法大模型在 2017 会议版为 41.0。arXiv v7 的摘要和表 2 为 41.8，§6.1 正文仍为 41.0。此处展示的是作者报告的模型与指标。'),
           row('2017 · EN→FR big', '2017 · 英法大模型','41.0'),row('arXiv v7 · Table 2', 'arXiv v7 · 表 2','41.8')),
       ],
@@ -374,6 +377,7 @@ const beam: PaperNode = {
   },
 }
 const bleu: PaperNode = {
+  view: { figure: () => import('./ScoreNumbers').then(m => m.ClippedPhrases) },
   id:'bleu',section:'§6.1 · Table 2',
   title:pair('Which words and word sequences count toward BLEU?', 'BLEU 会给哪些词与词序计分？'),
   intro:pair('A translator repeats “flies” to pad a sentence. Should it earn credit twice? Try a repetition, a missing word and an exact copy of “the black bird flies home”. BLEU checks neighboring words as well as individual words.',
@@ -387,9 +391,7 @@ const bleu: PaperNode = {
       return pair('The four precisions multiply as '+factors+'. Taking the fourth root gives '+mean+' before the brevity penalty.',
         '四个精确率相乘为 '+factors+'，开四次方得到 '+mean+'，之后才乘长度惩罚。')})],
   run(i) {
-    const reference='the black bird flies home'.split(' ')
-    const candidate = [reference.slice(0,4).concat('flies'),reference.slice(0,4),reference][i]
-    const {matches,totals,precisions,bp,score}=corpusBleu([{candidate,reference}])
+    const { reference, candidate, matches, totals, precisions, bp, score } = bleuRound(i)
     return {
       frames:[
         frame(pair('Clip repeated matches', '给重复匹配设上限'),pair('Slide a window of one, two, three, then four words over the candidate. A five-word sentence has four neighboring pairs. Check off each match once in the reference. Only one “flies” is available to check off.',
@@ -407,6 +409,7 @@ const bleu: PaperNode = {
   },
 }
 const ablations: PaperNode = {
+  view: { figure: () => import('./ScoreNumbers').then(m => m.Settings) },
   id: 'ablations', section: '§6.2 · Table 3A–E',
   title: pair('What happens when one design setting changes?', '只改变一项设计设置，分数怎么变？'),
   intro: pair('What happens if the model uses one head, or stops dropping signals during practice? Pick one change from Table 3 and compare it with the same starting model on the English–German newstest2013 development set. These rows use individual saved models.',
@@ -428,8 +431,7 @@ const ablations: PaperNode = {
       '平滑会改变目标概率分配。关闭平滑时 PPL 为 4.67、BLEU 为 25.3，基础行为 4.92、25.8。回到所选的'+['头数','键宽','前馈层','随机丢弃','平滑','位置编码'][i]+'比较，要分别解读这两个指标。'), () => 1)],
   run(i) {
     const settings = ['h: 8 → 1; dₖ,dᵥ: 64 → 512', 'dₖ: 64 → 16', 'dFF: 2048 → 4096', 'p: 0.1 → 0', 'ε: 0.1 → 0', 'sin/cos → Epos']
-    const bleu = [24.9,25.1,26.2,24.6,25.3,25.7][i], ppl = [5.29,5.16,4.75,5.77,4.67,4.92][i]
-    const delta = bleu - 25.8
+    const { bleu, ppl, delta } = variation(i)
     return {
       frames: [
         frame(pair('Hold the evaluation fixed', '固定评测条件'), pair('Look at two marks on the same report card. Lower perplexity (PPL) means the model found the reference pieces easier to guess. Higher BLEU means more word groups matched. Can one improve while the other worsens?',
@@ -438,7 +440,7 @@ const ablations: PaperNode = {
           row('Variant · PPL / BLEU','变体 · PPL / BLEU',fixed(ppl,2)+' / '+fixed(bleu,1))),
         frame(pair('Read the measured difference', '读取测得的差值'),pair(`The change is ${bleu.toFixed(1)} − 25.8 = ${delta.toFixed(1)} BLEU points. In the one-head experiment that head was widened to keep the total width comparable. These differences describe this test. A new training run could give a different gap.`,
           `这里的分数变化是 ${bleu.toFixed(1)} − 25.8 = ${delta.toFixed(1)}。单头实验还加宽了这个头，让总宽度可比。这是本次实测的差距，换一轮训练可能会变。`),
-          row('Δ PPL', 'PPL 差值',fixed(ppl-4.92,2)),row('Δ BLEU','BLEU 差值',fixed(delta,1))),
+          row('Δ PPL', 'PPL 差值',fixed(ppl,2)+' − 4.92 = '+fixed(ppl-4.92,2)),row('Δ BLEU','BLEU 差值',fixed(bleu,1)+' − 25.8 = '+fixed(delta,1))),
       ],
       question: pair('Which direction did development BLEU move for the selected variant?', '选中变体的开发集 BLEU 朝哪个方向变化？'),
       answers: [pair('Lower', '下降'),pair('Higher','上升')],correct: delta>0 ? 1 : 0,
@@ -447,6 +449,7 @@ const ablations: PaperNode = {
   },
 }
 const parsing: PaperNode = {
+  view: { figure: () => import('./ScoreNumbers').then(m => m.Groups) },
   id:'parsing',section:'arXiv v7 · §6.3 · Table 4',
   title:pair('Can the same decoder produce a phrase tree?', '同一个解码思路能输出短语树吗？'),
   intro:pair('In “the birds eat seeds”, which words say who and which say what they do? Put brackets around both groups. A model can write the brackets one at a time just as it writes a translation. Try changing the label on the second pair.',
@@ -477,6 +480,7 @@ const parsing: PaperNode = {
   },
 }
 const subwords: PaperNode = {
+  view: { figure: () => import('./ScoreNumbers').then(m => m.Symbols) },
   id: 'subwords', section: '§5.1',
   title: pair('How can two letters become a reusable token?', '两个字母怎样合成可复用的词元？'),
   intro: pair('Would you save more typing by replacing “lo” or “ne” with one key? Count which letters sit together most often in low, lower and new. Let new appear more often and see whether your shortcut changes.',
@@ -484,26 +488,13 @@ const subwords: PaperNode = {
   control: pair('Copies of “new”', 'new 的出现次数'),
   options: [number(1), number(4)], needs: [],
   run(i) {
-    const occurrences = [1, 4][i]
-    const words = [{word: 'low', count: 2}, {word: 'lower', count: 1}, {word: 'new', count: occurrences}]
-    const counts = new Map<string, number>()
-    for (const { word, count } of words) {
-      for (let j = 1; j < word.length; j++) {
-        const key = word.slice(j - 1, j + 1)
-        counts.set(key, (counts.get(key) ?? 0) + count)
-      }
-    }
-    // Stable sort preserves first encounter for ties.
-    const ranked = [...counts].sort((a, b) => b[1] - a[1])
-    const [winner, count] = ranked[0]
-    const example = i === 0 ? 'lower' : 'newer'
-    const pieces = [winner, ...example.slice(2)]
+    const { occurrences, ranked, winner, count, example, pieces } = letterPairs(i)
     return {
       frames: [
         frame(pair('Count adjacent symbol pairs', '数相邻符号对'),
           pair('The training words are low × 2, lower × 1 and new × '+occurrences+'. Each occurrence votes once for each neighboring pair, inside that word only.',
             '训练词为 low × 2、lower × 1、new × '+occurrences+'。每次出现都为词内的每一对相邻字母计数，不跨词计数。'),
-          ...ranked.slice(0,4).map(([key,value]) => row(key.split('').join(' + '),key.split('').join(' + '),String(value),value/count))),
+          ...ranked.map(([key,value]) => row(key.split('').join(' + '),key.split('').join(' + '),String(value),value/count))),
         frame(pair('Join the winning pair', '合并获胜的一对'),
           pair(`When counts tie, take the first pair seen. Glue ${winner[0]} and ${winner[1]} into one piece and use it in “${example}”. Repeating merges builds a list of shortcuts called byte-pair encoding (BPE). Apply them to new text in the order learned.`,
             `并列时先选最早遇到的一对。把 ${winner[0]} 和 ${winner[1]} 粘成一块，再用到 ${example} 里。不断合并就学出一套规则，叫字节对编码（BPE）。处理新文本时要按学到的顺序用这些规则。`),
@@ -533,7 +524,7 @@ const perplexity: PaperNode = {
         frame(pair('Combine the two prediction steps', '把两次预测结合起来'),
           pair(`To get both words, multiply the chance of the first by the chance of the second given the first. Now ask which single chance used twice would give the same product. That is the square root of ${fixed(p*q,4)}, called the geometric mean.`,
             `要连续猜中，把第一次的概率和接着猜中第二次的概率相乘。换成两次一样的概率，哪个数乘自己能得到同样的结果？求 ${fixed(p*q,4)} 的平方根就知道了，这叫几何平均。`),
-          row('Product', '乘积', fixed(p*q,4)), row('Square root of product', '乘积的平方根',fixed(typical,4),typical)),
+          row('Product', '乘积', p+' × '+q+' = '+fixed(p*q,4)), row('Square root of product', '乘积的平方根','√'+fixed(p*q,4)+' ≈ '+fixed(typical,4),typical)),
         frame(pair('Take its reciprocal', '取倒数'),
           pair('Divide 1 by that typical chance to get perplexity. A value of 2 feels like choosing between two equally likely answers each time. This is also the exponential of the average negative log probability. Keep the same text units when comparing models.',
             '用 1 除以这个代表性的概率，就得到困惑度。结果是 2，难度就相当于每次在两个等可能的答案中选一个。它也等于平均负对数概率取指数。比较模型时要用相同的分词方式。'),
@@ -547,16 +538,14 @@ const perplexity: PaperNode = {
   },
 }
 const lengthPenalty: PaperNode = {
+  view: { figure: () => import('./ScoreNumbers').then(m => m.LengthNumbers) },
   id:'length-penalty', section:'§6.1 · GNMT Eq. 14',
   title:pair('How can length normalization change which sentence wins?', '长度归一化怎样改变译文排名？'),
   intro:pair('A one-word answer gets 0.30. A five-word answer gets 0.25 after five chances to lose points. Should we give the longer answer some credit? Try the length adjustment used in the paper, from Wu and colleagues (2016).',
     '一句只写一个词，得 0.30。另一句写五个词，连乘五次后得 0.25。要不要给长句一些补偿？试试论文采用的长度调整办法，来自 Wu 等人 2016 年的工作。'),
   control:pair('Length-penalty exponent', '长度惩罚指数'),options:[number('α = 0'),number('α = 0.6')],needs:[],
   run(i) {
-    const alpha = i === 0 ? 0 : .6
-    const candidates = [{len:1, p:.30}, {len:5, p:.25}]
-    const factors = candidates.map(({len}) => ((5+len)/6)**alpha)
-    const scores = candidates.map(({p},j) => Math.log(p)/factors[j])
+    const { candidates, alpha, scores, factors } = lengthScore(i)
     return {
       frames:[
         frame(pair('Start with sequence probabilities', '从整句概率开始'),

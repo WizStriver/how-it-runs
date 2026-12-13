@@ -212,3 +212,15 @@
 }
 .journey-weights ol li { display: list-item; }
 .journey-weights ol li::marker { color: #d6f3ab; }
+.journey-weights ol li[hidden] { display:none; }
+.journey-weights ol li[aria-current] { color:#e7ffd0; background:#30463c; }
+.journey-reveal strong { font-size:15px; margin-inline-end:auto; }
+.journey-reveal { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+.journey-reveal button { min-height:44px; border:1px solid #789985; border-radius:4px; padding:6px 10px; color:#e3f4e8; }
+.journey-reveal button[aria-pressed='true'] { background:#cced9c; color:#143627; }
+.journey-reveal button:disabled { opacity:.5; }
+@media (prefers-reduced-motion:no-preference) {
+  .journey-weights li:not([hidden]) { animation:journey-enter .25s ease-out both; }
+  .journey-wiring g { transition:opacity .25s; }
+  @keyframes journey-enter { from { opacity:.25; transform:translateX(-4px) } }
+}

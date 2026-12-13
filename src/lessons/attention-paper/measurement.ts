@@ -1,3 +1,4 @@
+import { gates, returnedCards, winningSpaces } from './experimentSamples'
 import type { Pair, PaperNode } from './types'
 import { spanScore } from './experimental-math'
 
@@ -10,6 +11,7 @@ const row = (en: string, zh: string, value: string, magnitude?: number) => ({
 })
 
 const overlap: PaperNode = {
+  view: { figure: () => import('./SmallPictures').then(m => m.Cards) },
   id: 'overlap-counts',
   section: 'Precision · Recall',
   title: p(
@@ -47,7 +49,7 @@ const overlap: PaperNode = {
     },
   ],
   run(i) {
-    const found = ['ABDE', 'AB', 'ABCD'][i].split(''),
+    const found = returnedCards[i].split(''),
       wanted = ['A', 'B', 'C']
     const s = spanScore(found, wanted)
     const precision = s.hits + '/' + found.length,
@@ -125,6 +127,7 @@ const overlap: PaperNode = {
 }
 
 const factor: PaperNode = {
+  view: { figure: () => import('./SmallPictures').then(m => m.TwoGates) },
   id: 'mean-factor',
   section: 'Geometric mean',
   title: p(
@@ -143,11 +146,7 @@ const factor: PaperNode = {
   ],
   needs: [],
   run(i) {
-    const [a, b] = [
-        [0.5, 0.5],
-        [0.75, 0.25],
-        [1, 0.25],
-      ][i],
+    const [a, b] = gates[i],
       product = a * b,
       g = Math.sqrt(product)
     return {
@@ -221,6 +220,7 @@ const factor: PaperNode = {
 }
 
 const expectation: PaperNode = {
+  view: { figure: () => import('./SmallPictures').then(m => m.Spinner) },
   id: 'weighted-outcomes',
   section: 'Expected value',
   title: p(
@@ -235,7 +235,7 @@ const expectation: PaperNode = {
   options: [numeric(9), numeric(4)],
   needs: [],
   run(i) {
-    const wins = i ? 4 : 9,
+    const wins = winningSpaces[i],
       average = wins / 10
     return {
       frames: [

@@ -8,6 +8,7 @@ type Wire = { from: number; to: number; weight: number; blocked?: boolean }
 export type Scene = {
   title: string; detail: string; left: string; right: string
   calculation?: string[]
+  secondMemory?: string[]
   inputs: Mark[]; outputs: Mark[]; wires: Wire[]; application: Pair
 }
 
@@ -33,6 +34,8 @@ export const steps: readonly Pair[] = [
 // Show the same arithmetic for the three places the reader sees attention.
 function explainMix(query: Coordinates, inputs: readonly Coordinates[], row: Trace['cross'], t: Translate) {
   const terms = row.scores.map(score => Math.exp(score))
+  // Show the two exponentials as well as the final quotient.
+  const tickets = terms.map((v,i) => 'e^(' + num(row.scores[i]) + ') ≈ ' + num(v)).join('   ·   ')
   const fraction = `${num(terms[0])} ÷ (${terms.map(num).join(' + ')}) ≈ ${pct(row.weights[0])}`
   const matches = inputs.map(([a, b], i) =>
     `(${num(query[0])} × ${num(a)} + ${num(query[1])} × ${num(b)}) ÷ √2 ≈ ${num(row.scores[i])}`)
@@ -42,8 +45,10 @@ function explainMix(query: Coordinates, inputs: readonly Coordinates[], row: Tra
       `拿 ${vec(query)} 跟每行比较。对应格子相乘再相加。为免分数太大，按模型的规则除以格数的平方根，这里是 √2。`),
     t(`First row gives ${matches[0]}. Second row gives ${matches[1]}.`,
       `第一行算 ${matches[0]}。第二行算 ${matches[1]}。`),
-    t(`Softmax makes each score positive by raising e (about 2.718) to that power. Divide the first result by the sum to find its share, ${fraction}. The rest goes to the second row.`,
-      `把分数当作指数，算 e（约 2.718）的相应次方，得到两个正数。第一个数除以总数就是第一行的份额，${fraction}。剩下的归第二行。这叫 softmax。`),
+    t(`Raising e (about 2.718) to each score gives two positive amounts. ${tickets}.`,
+      `把两个分数分别放在 e（约 2.718）的指数位置，得到两个正数。${tickets}。`),
+    t(`Divide the first amount by the total to find its share, ${fraction}. The second gets the rest. This is softmax.`,
+      `第一行的份额用第一个数除以两数之和，${fraction}。剩下的归第二行。这叫 softmax。`),
     t(`Take that share of each row, one slot at a time. First slot, ${mix[0]}. Second slot, ${mix[1]}. Only the display rounds the numbers.`,
       `按份额把两行混起来。第一格算 ${mix[0]}。第二格算 ${mix[1]}。计算时保留原值，显示时才取近似数。`),
   ]
@@ -66,8 +71,10 @@ export function describe(run: Trace, t: Translate): Scene[] {
       calculation: [
         t(`We filled three rows by hand so you can follow the color. Red gets ${vec(colorInputs[0])}, blue gets ${vec(colorInputs[1])} and ink gets ${vec(run.inputs[1])}.`,
           `为了方便追踪颜色，我们手填了三行。red 取 ${vec(colorInputs[0])}，blue 取 ${vec(colorInputs[1])}，ink 取 ${vec(run.inputs[1])}。`),
-        t('Here the sign of the first number tells red from blue. In the paper, training adjusts the rows in a much larger table called an embedding matrix.',
+        t('Here the sign of the first number tells red from blue. In the paper, training adjusts the rows of a much larger embedding table.',
           '这里特意用第一个数的正负来区分红蓝。论文里那张表大得多，每行的数会在训练中调整。这张表叫嵌入矩阵。'),
+        t('The paper learns three separate ways to turn a row into a question (Q), a matching key (K) and content (V). We use identity matrices for all three here, so they simply copy the numbers.',
+          '论文会分别学三套变换，把一行数变成提问 Q、匹配用的键 K 和传递的内容 V。这里把三套矩阵都设为单位矩阵，即原样抄写。'),
       ],
       left: t('English input', '英文输入'), right: t('Input coordinates', '输入坐标'),
       inputs: run.source.map(name => ({ name, value: t('source word', '源词') })),
@@ -77,13 +84,14 @@ export function describe(run: Trace, t: Translate): Scene[] {
     },
     {
       title: t('Let each English word read both words', '让每个英文词都读一遍源句'),
-      detail: t(`The part that reads English, the encoder, makes a new row for each word. Follow the thicker line. Memory 1 takes ${encoderRow[0]} of “${color}” and ${encoderRow[1]} of “ink”. Even the row for ink now carries a little color.`,
-        `负责读英文的部分叫编码器。它给每个词写一行新笔记，线越粗，取的份额越大。记忆 1 取 “${color}” 的 ${encoderRow[0]} 和 ink 的 ${encoderRow[1]}。再看第 2 行，连墨水也带上了颜色。`),
+      detail: t(`The encoder reads English. Here Q, K and V copy each input row unchanged. Follow the thicker line. Memory 1 takes ${encoderRow[0]} of “${color}” and ${encoderRow[1]} of “ink”. Even the row for ink now carries a little color.`,
+        `负责读英文的部分叫编码器。这里的 Q、K、V 都照抄输入行。线越粗，取的份额越大。记忆 1 取 “${color}” 的 ${encoderRow[0]} 和 ink 的 ${encoderRow[1]}。再看第 2 行，连墨水也带上了颜色。`),
       calculation: [
         ...explainMix(run.inputs[0], run.inputs, first, t),
         t(`For memory 2 repeat this with the “ink” row ${vec(run.inputs[1])}. Its two scores are ${second.scores.map(num).join(' and ')}. Taking ${pct(second.weights[0])} of “${color}” and ${pct(second.weights[1])} of “ink” gives ${vec(second.value)}.`,
           `算记忆 2 时，换用 ink 的 ${vec(run.inputs[1])} 去比较，两次得分为 ${second.scores.map(num).join(' 和 ')}。取 ${color} 的 ${pct(second.weights[0])} 和 ink 的 ${pct(second.weights[1])}，得到 ${vec(second.value)}。`),
       ],
+      secondMemory: explainMix(run.inputs[1], run.inputs, second, t),
       left: t('Input coordinates', '输入坐标'), right: t('Encoder memory', '编码器记忆'),
       inputs: run.inputs.map((v, i) => coordinate(run.source[i], v)),
       outputs: run.encoded.map((row, i) => coordinate(memory + ' ' + (i + 1), row.value)),
@@ -147,4 +155,3 @@ export function describe(run: Trace, t: Translate): Scene[] {
     },
   ]
 }
-

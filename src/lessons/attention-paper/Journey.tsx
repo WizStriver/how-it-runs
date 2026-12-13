@@ -10,7 +10,7 @@ import {
 import { describe, journeyQuestions, steps, pct, type Mark, type Scene } from './journey-scenes'
 import './journey.css'
 
-function SignalDiagram({ scene }: { scene: Scene }) {
+function SignalDiagram({ scene, focus }: { scene: Scene; focus?: number }) {
   const y = (i: number, n: number) => 100 * (i + 0.5) / n
   function column(label: string, marks: Mark[]) {
     return <div className="journey-column">
@@ -27,7 +27,7 @@ function SignalDiagram({ scene }: { scene: Scene }) {
         {scene.wires.map(w => {
           const a = y(w.from, scene.inputs.length), b = y(w.to, scene.outputs.length)
           const path = `M 0 ${a} C 48 ${a}, 52 ${b}, 100 ${b}`
-          return <g key={w.from + '-' + w.to} className={w.blocked ? 'is-blocked' : undefined}>
+          return <g key={w.from + '-' + w.to} opacity={focus === undefined || focus === w.to ? 1 : .15} className={w.blocked ? 'is-blocked' : undefined}>
             <path className="journey-line" d={path} strokeWidth={1 + 5 * w.weight} />
             {!w.blocked && <path className="journey-pulse" d={path} pathLength="100" />}
           </g>
@@ -35,6 +35,48 @@ function SignalDiagram({ scene }: { scene: Scene }) {
       </svg>
     </div>
     {column(scene.right, scene.outputs)}
+  </div>
+}
+
+function SceneView({ scene, pause, index }: { scene: Scene; index: number; pause: () => void }) {
+  const { t } = useLanguage()
+  const [memory, selectMemory] = useState<number>()
+  const [oneLine, setOneLine] = useState(false)
+  const [cursor, setCursor] = useState(0)
+  const calculation = (memory === 1 && scene.secondMemory) || scene.calculation
+  const at = Math.min(cursor, (calculation?.length ?? 1) - 1)
+  return <div className="journey-scene">
+    <h4>{scene.title}</h4>
+    <SignalDiagram scene={scene} focus={memory} />
+    <p data-step-cue>{scene.detail}</p>
+    {calculation && <section className="journey-weights" onClick={pause}>
+      <div className="journey-reveal">
+        <strong>{t('Follow the numbers', '跟着算一遍')}</strong>
+        <button type="button" aria-pressed={oneLine} onClick={() => {setCursor(0);setOneLine(!oneLine)}}>
+          {oneLine ? t('Show all lines', '查看全部') : t('One line at a time', '逐行跟算')}
+        </button>
+      </div>
+      {scene.secondMemory && <div className="journey-reveal">
+        {scene.outputs.map(({name,value},i)=><button key={name} type="button" aria-pressed={i===(memory ?? 0)}
+          onClick={()=>selectMemory(i)}>{name} {value}</button>)}
+      </div>}
+      <ol>{calculation.map((line,i) => <li key={i} hidden={oneLine && i > at}
+        aria-current={oneLine && i===at ? 'true' : undefined}>{line}</li>)}</ol>
+      {oneLine && <div className="journey-reveal">
+        <span aria-live="polite">{at+1} / {calculation.length}</span>
+        <button type="button" disabled={at===0} onClick={()=>setCursor(at-1)}>{t('Back one line','退一行')}</button>
+        <button type="button" disabled={at===calculation.length-1} onClick={()=>setCursor(at+1)}>{t('Next calculation','接着算')}</button>
+      </div>}
+    </section>}
+    {index > 0 && index < 5 ? <details className="journey-weights" onToggle={event => {
+      if (event.currentTarget.open) pause()
+    }}>
+      <summary>{t('Inspect each connection', '查看每条连线的数值')}</summary>
+      <ul>{scene.wires.map(wire => <li key={wire.from + '-' + wire.to}>
+        <span>{scene.inputs[wire.from].name} → {scene.outputs[wire.to].name}</span>
+        <b>{pct(wire.weight)}</b>
+      </li>)}</ul>
+    </details> : null}
   </div>
 }
 
@@ -74,24 +116,8 @@ export function Journey({ onExplore, progress, onProgress }: Props) {
           <span className="journey-number">{i + 1}</span>{t(...pair)}
         </button>)}
       </div>
-      <div key={player.index + '-' + choice} className="journey-scene">
-        <h4>{scene.title}</h4>
-        <SignalDiagram scene={scene} />
-        <p data-step-cue>{scene.detail}</p>
-        {scene.calculation && <details className="journey-weights" onToggle={event => {
-          if (event.currentTarget.open && player.playing) player.seek(player.index)
-        }}>
-          <summary>{t('Follow the numbers', '跟着算一遍')}</summary>
-          <ol>{scene.calculation.map(line => <li key={line}>{line}</li>)}</ol>
-        </details>}
-        {player.index > 0 && player.index < 5 && <details className="journey-weights">
-          <summary>{t('Inspect each connection', '查看每条连线的数值')}</summary>
-          <ul>{scene.wires.map(wire => <li key={wire.from + '-' + wire.to}>
-            <span>{scene.inputs[wire.from].name} → {scene.outputs[wire.to].name}</span>
-            <b>{pct(wire.weight)}</b>
-          </li>)}</ul>
-        </details>}
-      </div>
+      <SceneView key={player.index} scene={scene} index={player.index}
+        pause={() => {if (player.playing) player.seek(player.index)}}/>
     </div>
     <Playback player={player} />
     <button className="journey-ask" type="button" onClick={() => {
@@ -108,4 +134,3 @@ export function JourneyScene({ progress, onProgress, onExplore }: {
 }
 
 export default Journey
-
