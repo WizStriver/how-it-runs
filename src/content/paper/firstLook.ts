@@ -59,8 +59,8 @@ export const firstLooks = {
     ],
     correct: 1,
     why: [
-      'Peeking turns guessing into copying. Below, toggle the mask off and on to see how covering future words keeps earlier predictions unchanged.',
-      '偷看后面就成了抄答案。下面试着开关遮罩，看看遮住未来词后，前面的预测怎样保持不变。',
+      'Peeking turns guessing into copying. Turn the mask on and off. Watch the share given to the hidden answer “sat” drop to zero when it is covered.',
+      '偷看后面就成了抄答案。下面开关遮罩，看看把未来词 sat 遮起来时，它的份额怎样变成 0%。',
     ],
   },
   'cross-attention': {
@@ -139,33 +139,21 @@ export const firstLooks = {
     ],
   },
   'weight-tying': {
-    prompt: [
-      'Reading and answering use the same 50 animal cards. Which plan needs fewer printed rows?',
-      '读题、选答都用相同的 50 张动物卡。哪种办法要印的行数更少？',
-    ],
-    choices: [
-      ['Two separate charts', '做两张分开的表'],
-      ['One shared chart', '读写共用同一张表'],
-    ],
+    prompt: ['A card has a 1 cm blue line and a 1.4 cm red line. Double just the blue line on a copy. Which is longer now?', '卡片上蓝线长 1 厘米，红线长 1.4 厘米。只把副本上的蓝线拉长到两倍，现在谁更长？'],
+    choices: [['Red', '红线'], ['Blue', '蓝线']],
     correct: 1,
     why: [
-      'One shared chart needs 50 rows instead of 100. Watch how the same row helps the model both read a word and score it as a possible answer.',
-      '两张表共需 100 行，共用一张只需 50 行。看看同一行数怎样既用来读词，又用来给候选词打分。',
+      'The copy has 2 cm of blue. The original card stays the same. Below, double the word signal going in and compare it with the position signal. The output still reads the original card.',
+      '副本上蓝线变成 2 厘米，原卡没改。下面把输入端读到的词信号放大两倍，和位置信号比长短。输出打分仍用原卡。',
     ],
   },
-  complexity: {
-    prompt: [
-      'Four friends sit in a row. The first wants everyone to hear a message. Which way needs fewer rounds?',
-      '四个人排成一排，第一个人要让所有人知道消息。怎么传，需要的轮数更少？',
-    ],
-    choices: [
-      ['Tell everyone at once', '同时告诉所有人'],
-      ['Pass down the line', '排队逐个传纸条'],
-    ],
+  'complexity': {
+    prompt: ['Four children each check all four names, including their own. If eight children each check all eight names, how many checks?', '四个孩子各自核对全班四个名字，包括自己的。换成八个孩子各查八个名字，总共查几次？'],
+    choices: [['64 checks', '64 次'], ['32 checks', '32 次']],
     correct: 0,
     why: [
-      'One announcement reaches everyone. Passing a note takes three turns. Compare 4 words with 16 to see why fewer rounds can still mean more calculations.',
-      '一起说只要一轮，逐个传要三轮。把 4 个词换成 16 个词，看看为什么轮数少，计算量却可能更大。',
+      'Twice as many children each do twice the work. That makes four times as many checks. Below, switch from 4 words to 16 and count the pairs.',
+      '人数翻倍，每人查的名字也翻倍，总次数就成了四倍。下面把 4 个词换成 16 个，看看一共有多少对要比较。',
     ],
   },
   'path-count': {
@@ -239,38 +227,26 @@ export const firstLooks = {
     ],
     correct: 0,
     why: [
-      'Checking the local tilt tells you which way lowers the error without seeing the whole curve. Nudge the dial below to read the slope at this spot.',
-      '不用看全山，量出脚下往哪边倾斜就能找下坡路。下面轻拨参数，亲手读出当前位置的局部斜率。',
+      'Checking the local tilt tells you which way lowers the error without seeing the whole curve. Switch the starting point from 0 to 2 to see which way leads downhill.',
+      '不用看全山，量出脚下往哪边倾斜就能找下坡路。下面切换起点 0 和 2，看看哪边是下坡。',
     ],
   },
-  schedule: {
-    prompt: [
-      'Starting a bike on loose gravel toward a stop line: is it safer to sprint full speed at second zero or build up gently?',
-      '碎石路上刚起步蹬车，前方要稳稳停线。第 0 秒就全力冲刺安全，还是先慢稳住再加速、临近收慢？',
-    ],
-    choices: [
-      ['Build up, then ease', '先稳步提速再收慢'],
-      ['Sprint from zero', '起步就全力冲刺'],
-    ],
+  'schedule': {
+    prompt: ['Your scooter can go up to 12 km/h. The park allows up to 8. How fast can you go while obeying both limits?', '滑板车最快每小时能跑 12 公里，公园限速每小时 8 公里。两条限制都要遵守，最快能跑多少？'],
+    choices: [['8 km/h', '每小时 8 公里'], ['12 km/h', '每小时 12 公里']],
     correct: 0,
     why: [
-      'Big moves while weights are chaotic overshoot badly, and big moves near the end miss the target. Watch how warmup and decay trade off across training steps.',
-      '刚起步参数乱时步子太猛容易跑偏，快到终点时不减速又会冲过头。下面对比预热与衰减两段谁起主导。',
+      'The lower limit wins. Here one limit rises while the other falls. Change the training step and check which limit sets the size of the move.',
+      '两条都得遵守，就听较小的。下面一条上限在升，一条在降。换个训练步数，看这一步能迈多大由谁决定。',
     ],
   },
-  smoothing: {
-    prompt: [
-      'In a guessing game where a prompt can be noisy, is it wiser to leave a tiny chance on other doors or go 100% all-in?',
-      '玩偶尔会出歧义题的猜门游戏，是留一丁点机会给其他门，还是永远 100% 押死一扇门？',
-    ],
-    choices: [
-      ['Always bet 100% on one', '永远 100% 押死一门'],
-      ['Keep a tiny cushion', '给备选留一点余地'],
-    ],
+  'smoothing': {
+    prompt: ['The answer key gives 90 of 100 stars to one word. Split the rest evenly between two backups. How many does each get?', '评分表有 100 颗星。给标准答案 90 颗，剩下的平分给两个备选词。每个备选词分几颗？'],
+    choices: [['10 stars', '10 颗'], ['5 stars', '5 颗']],
     correct: 1,
     why: [
-      'Forcing 100% confidence drives scores to extremes and hurts on borderline examples. Adjust the target share below to see the exact fraction given to rivals.',
-      '逼模型给 100% 绝对把握会把分数推向极端。下面调整目标确定度，直接看备选词分到了多少余量。',
+      'Ten stars remain. Each backup gets five. Try reserving 10% instead of zero and see how the training target changes even though the prediction stays fixed.',
+      '还剩 10 颗，一人一半就是 5 颗。下面把预留份额从 0 改成 10%，看看同一次预测要对照的目标怎样变了。',
     ],
   },
   dropout: {
@@ -318,19 +294,13 @@ export const firstLooks = {
       '留下 B 才有机会看到它后来反超。试试保留两个候选开头，再比一比完整短语。',
     ],
   },
-  bleu: {
-    prompt: [
-      'The target is “the black bird”. A says “bird black the”. B says “a black bird”. Which keeps two neighboring words in order?',
-      '原句是「那只 黑色的 鸟」。甲写「鸟 黑色的 那只」，乙写「一只 黑色的 鸟」。谁保留了相邻两个词的顺序？',
-    ],
-    choices: [
-      ['B · a black bird', '乙，黑色的 鸟'],
-      ['A · bird black the', '甲，鸟 黑色的'],
-    ],
+  'bleu': {
+    prompt: ['The answer sheet says “bird flies” once. You write “bird flies flies”. How many copies of “flies” have a match?', '标准译文里只有一个 flies。你写了 bird flies flies。能有几个 flies 在标准译文里找到各自的搭档？'],
+    choices: [['One', '一个'], ['Both', '两个']],
     correct: 0,
     why: [
-      'Only B keeps “black bird” together in order. The score checks longer groups too. See what happens when the last word is repeated.',
-      '只有乙保留了「黑色的 鸟」的顺序。评分还会检查更长的词组。看看重复最后一个词会怎样。',
+      'You can use each matching word only once. Try removing the extra “flies” and check how the score changes for words and groups of words.',
+      '标准译文里的每个词只能配对一次。下面删掉多写的 flies，分别看单词和连续词组能得多少分。',
     ],
   },
   ablations: {
@@ -378,19 +348,13 @@ export const firstLooks = {
       'lo 出现三次，er 只出现一次。每用一次双字母印章就少按一下。改变词的出现次数，看看哪对字母先合并。',
     ],
   },
-  perplexity: {
-    prompt: [
-      'A sticker sits behind closed doors. Is guessing right out of 2 doors less surprising than guessing right out of 10?',
-      '贴纸藏在门后。从 2 扇门里猜中，还是从 10 扇门里猜中，哪一种没那么让人意外？',
-    ],
-    choices: [
-      ['2 doors (less surprise)', '2 扇门（更不意外）'],
-      ['10 doors (less surprise)', '10 扇门（更不意外）'],
-    ],
+  'perplexity': {
+    prompt: ['A sticker hides behind one of several equally likely doors. When is a lucky first guess less surprising?', '贴纸藏在门后，每扇门机会一样大。哪种情况下，一猜就中更容易？'],
+    choices: [['2 doors', '只有 2 扇门'], ['10 doors', '有 10 扇门']],
     correct: 0,
     why: [
-      'A chance of 1/2 means narrowing it down to 2 equal doors instead of 10. Below, change the model’s chance on the true word and read the effective number of doors.',
-      '猜中概率 1/2 相当于在 2 扇等机会门里挑，远比 10 扇门轻松。下面改写模型给真词的概率，观察等效门数怎样跳。',
+      'One chance in two beats one in ten. For two words, multiply the chances of getting both right. Below, compare ½ × ½ with ¾ × ¼ and see how many equally likely choices each feels like per word.',
+      '二选一比十选一容易。连猜两个词，把两次猜中的机会相乘。比较 ½ × ½ 和 ¾ × ¼，看看平均到每个词相当于几选一。',
     ],
   },
   'length-penalty': {
@@ -529,18 +493,12 @@ export const firstLooks = {
     ],
   },
   'norm-shortcut': {
-    prompt: [
-      'You place a clear sheet over a photo and doodle on the sheet. If you change the doodle, does the photo underneath change?',
-      '照片上盖一张透明膜画涂鸦。改透明膜上的涂鸦时，底下的原照片会跟着改吗？',
-    ],
-    choices: [
-      ['No, stays intact', '不会，底照不变'],
-      ['Yes, photo changes', '会，底照跟着变'],
-    ],
+    prompt: ['Two pipes feed a bucket. One adds 3 cups. The other is turned off. How much arrives?', '两根水管往一个桶里加水。第一根送来 3 杯，第二根关了。桶里新添了多少？'],
+    choices: [['3 cups', '3 杯'], ['Nothing', '一滴也没有']],
     correct: 0,
     why: [
-      'The shortcut wire delivers the untouched input x straight to the add junction, while the side branch supplies only an add-on change. Switch branch numbers below to verify.',
-      '捷径线把原值 x 原样送进相加节点，支路只负责提供另外要加上的增量。下面改写支路数，检验捷径上是不是仍保留原样。',
+      'The open pipe still works. Set the update to zero below. The shortcut still brings the original numbers to the sum.',
+      '第一根照常送水。下面把支路更新设成零，看看另一条直通的路送到加法这一步的原数还在不在。',
     ],
   },
   'attention-mask-probe': {
@@ -570,7 +528,7 @@ export const firstLooks = {
     correct: 0,
     why: [
       'Swap the order without agreeing and 2 red, 1 blue becomes 2 blue, 1 red. Keep slot order fixed below so short number pairs stay clear to compare.',
-      '不守顺序，2 红 1 蓝就会被误会成 2 蓝 1 红。下面试着添减积木，看固定位置的两个数怎样记录袋子里的东西。',
+      '不守顺序，2 红 1 蓝就会被误会成 2 蓝 1 红。下面切换三袋积木，看固定位置的两个数怎样记录袋子里的东西。',
     ],
   },
   lookup: {
@@ -674,8 +632,8 @@ export const firstLooks = {
     ],
     correct: 1,
     why: [
-      'Numbers with the same average can sit miles apart or huddle tight. Below, adjust the two inputs to watch how centering and dividing by spread standardize them.',
-      '平均数相同的两组数，分散程度可能天差地别。下面改写两个数，看减去均值再除以离散幅度怎样把它们对齐。',
+      'Numbers with the same average can sit miles apart or huddle tight. Below, switch between pairs to watch how centering and dividing by spread standardize them.',
+      '平均数相同的两组数，分散程度可能天差地别。下面切换三组数，看减去均值再除以离散幅度怎样把它们对齐。',
     ],
   },
 } satisfies Record<string, FirstLook>

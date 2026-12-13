@@ -65,12 +65,12 @@ export const lessonLooks: Record<string, FirstLook> = {
     ],
   },
   'nielsen-ch3-cross-entropy-softmax': {
-    prompt: ['A child is certain of a wrong answer. Which response gives a stronger reason to change it?', '小朋友非常肯定地答错了。哪种反馈会给他更强的改正信号？'],
-    choices: [['A tiny nudge', '几乎没提醒'], ['A clear correction', '明确指出错了']],
+    prompt: ['A dial is ten marks off. One rule moves it one mark per try, another moves it five. Which gets closer after one try?', '旋钮离正确刻度差 10 格。一条规则每次向目标挪 1 格，另一条挪 5 格。只试一次，哪条离目标更近？'],
+    choices: [['One mark', '挪 1 格'], ['Five marks', '挪 5 格']],
     correct: 1,
     why: [
-      'What matters for learning is how strongly the score tells the dial to move. Compare the two rules when a confident guess is wrong.',
-      '学习要看评分规则给旋钮多强的调整信号。试着比较两条规则，看它们在十分自信却猜错时，分别让旋钮动多少。',
+      'Five marks leaves five to go. One mark leaves nine. Compare how far the two training rules move a dial after a very confident wrong answer.',
+      '挪 5 格后还差 5 格，挪 1 格后还差 9 格。下面让模型很有把握地猜错一次，比较两种打分规则各让旋钮动多少。',
     ],
   },
   'nielsen-ch3-overfitting-l1-l2': {
@@ -137,7 +137,7 @@ export const lessonLooks: Record<string, FirstLook> = {
     ],
   },
   'nielsen-towers': {
-    prompt: ['A square earns one point for each strip covering it. Where can it earn two points?', '一张纸上压着横、竖两条彩带。每盖住一格就给它加一分。哪里能拿到两分？'],
+    prompt: ['Two paper strips cross on a grid. Each square earns one point per strip covering it. Where can it earn two points?', '一张纸上压着横、竖两条彩带。每盖住一格就给它加一分。哪里能拿到两分？'],
     choices: [['Along either strip', '任意一条带上'], ['At the crossing', '两条带相交处']],
     correct: 1,
     why: [
@@ -257,12 +257,12 @@ export const firstLooks: Record<string, FirstLook> = {
     ],
   },
   'book-mean': {
-    prompt: ['One helper suggests moving 2 steps, another 4 in the same direction. What is halfway between their suggestions?', '两位帮手都让你往前走，一位说走 2 步，一位说走 4 步。折中走几步？'],
-    choices: [['3', '3 步'], ['6', '6 步']],
+    prompt: ['One friend stands three steps left of you. One stands a step right. Where is the midpoint?', '一位朋友在你左边 3 步，另一位在右边 1 步。两人的中点在哪里？'],
+    choices: [['One step left', '左边 1 步'], ['Two steps left', '左边 2 步']],
     correct: 0,
     why: [
-      'Together they suggest six steps. Divide by two helpers for three. We can average the changes suggested by practice examples too.',
-      '两个建议合起来是 6 步，除以 2 人，得到 3 步。每道练习题给的调整建议也能这样取平均。',
+      'Count left as negative. (−3 + 1) ÷ 2 gives −1. Try the pair −3 and +3 next and see when the two slopes cancel.',
+      '把左边记作负数，(−3 + 1) ÷ 2 得到 −1。下面再试试 −3 和 +3，看两道题给的斜率什么时候恰好抵消。',
     ],
   },
   'book-heldout': {

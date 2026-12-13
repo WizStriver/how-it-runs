@@ -11,7 +11,7 @@ export const lessonLooks: Record<string, FirstLook> = {
     ],
   },
   'before-transformer-coordinates': {
-    prompt: ['Two toy boxes wear labels 5 and 9. If we swap just the labels, which box holds more toys?', '两只玩具箱的编号是 5 和 9。只把标签对调，能看出哪箱玩具更多吗？'],
+    prompt: ['Two closed toy boxes are labeled 5 and 9. Can the labels alone tell us which holds more toys?', '两只玩具箱的编号是 5 和 9。只看箱上的编号，能看出哪箱玩具更多吗？'],
     choices: [['We can’t tell', '看不出来'], ['Box 9', '9 号箱']],
     correct: 0,
     why: [

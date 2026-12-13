@@ -41,21 +41,21 @@ export const firstLooks: Record<string, FirstLook> = {
     ],
   },
   'bahdanau-credit': {
-    prompt: ['A translator gets the color wrong. The teacher gives only the right translation. Did she also mark which source word to look at?', '翻译器写错了颜色，老师只交给它一份正确译文。老师还逐个标出了应该回看哪个原词吗？'],
-    choices: [['No', '没有'], ['Yes', '标了']],
+    prompt: ['You turn a focus knob a little and the picture gets sharper. Can that help you choose which way to turn next?', '你把对焦旋钮往右拧了一点，照片清楚了些。没人告诉你该拧几格，这个变化能帮你决定下一步吗？'],
+    choices: [['Yes, try that direction', '能，试着沿用这个方向'], ['No clue yet', '还没有线索']],
     correct: 0,
     why: [
-      'The right word gives a way to check a guess. By tracing how the guess was made, we can also adjust where the translator looks.',
-      '有了正确译词，就能检查猜得怎样。沿着猜词的过程往回追，也能调整翻译器下次往哪里看。',
+      'You can see which move helped. In the translator we can trace how a better word score depends on the focus knob, even without a marked place to look.',
+      '照片变清楚，说明刚才那一小步有用。翻译时也能从正确译词的得分往回追，算出注意力旋钮该怎么调，老师不用标出该看哪儿。',
     ],
   },
   'luong-global': {
-    prompt: ['A clue could be anywhere on a page. If you check only the last line, could you miss it?', '线索可能藏在整页的任意一行。只读最后一行，有可能漏掉吗？'],
-    choices: [['Yes', '有可能'], ['No', '不可能']],
-    correct: 0,
+    prompt: ['One judge rewards speed and another rewards accuracy. Must the same child win both contests?', '一位裁判比谁更快，另一位比谁更准。两次比赛的第一名一定是同一个孩子吗？'],
+    choices: [['Yes', '一定是'], ['No', '不一定']],
+    correct: 1,
     why: [
-      'The first line could hold the answer. Here the translator compares what it has written with every position in the original.',
-      '第一行就可能藏着答案。这里的翻译器每写一步，都拿当前的笔记和原句每一处比一比。',
+      'The fastest child can make more mistakes. Keep the word cards fixed and switch the three scoring rules. Does the same word stay on top?',
+      '最快的孩子也可能出错更多。下面让词卡保持原样，只换三种打分规则，看看第一名是不是同一个词。',
     ],
   },
 }
