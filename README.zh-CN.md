@@ -4,7 +4,9 @@
 
 [![持续集成](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/WizStriver/how-it-runs/actions/workflows/ci.yml) · [MIT 许可证](LICENSE)
 
-「原理现场」收录可以动手运行的算法与计算机系统实验。每篇从一个具体问题出发，把一次执行拆成可以观察的步骤。你可以在关键决策前暂停，预测下一步，再换一组输入检验自己的解释。
+「原理现场」用可以反复操作的小实验讲清算法和计算机系统。每篇都从一个日常问题开始。你可以先猜一猜，看看理由，再改一个输入验证自己的想法。也可以直接开始实验。
+
+可以先试试[在风味地图上找咖啡](https://wizstriver.github.io/how-it-runs/#vector-search)、[用投票猜下一个词](https://wizstriver.github.io/how-it-runs/#before-transformer-examples)，或是[教电脑认手写数字](https://wizstriver.github.io/how-it-runs/#nielsen-digits)。
 
 首次访问时，网站使用英文和白天主题。在页首选择 **简体中文**，即可在当前步骤切换整站语言。点击页首的月亮可切换到夜间，点击太阳可切回日间。浏览器会记住你选择的主题和语言。
 
