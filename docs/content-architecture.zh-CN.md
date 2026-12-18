@@ -21,22 +21,26 @@
 
 ## 把课程接到另一个学科
 
-假设线性查找已检查三个元素中的一个或两个。分数实验 `share` 位于另一个主题，扫描课程可以直接复用它。
+沿用[三张牌的线性查找](../CONTRIBUTING.zh-CN.md#添加一篇实验)。从第二次比较起，读者可以问「三张牌已经检查了几分之几？」。复用 [share 实验](../src/lessons/attention-paper/primitives.ts)，先用四枚筹码理解「一部分的数量除以总数」，回来再把这条规则用到三张牌。
 
 ```ts
 // src/content/search/questions.ts
 import { defineLessonQuestions } from '../../knowledge/lesson-questions'
 
-export const scanQuestions = defineLessonQuestions<{ compared: number }>([{
+type Scan = { target: number; compared: number }
+
+export const scanQuestions = defineLessonQuestions<Scan>([{
   id: 'share',
-  ask: ['What fraction of the three items have we checked?', '三个元素已经检查了几分之几？'],
-  when: ({ compared }) => compared > 0,
-  resolve: ({ compared }) => ({
+  ask: ['What fraction of the three cards have we checked?', '三张牌已经检查了几分之几？'],
+  when: ({ compared }) => compared >= 2,
+  resolve: ({ target, compared }) => ({
     check: {
-      question: ['How much of this list have we checked?', '这次扫描已经检查了几分之几？'],
+      question: [`How much of the row have we checked looking for ${target}?`,
+        `为了找 ${target}，我们已检查了整排的几分之几？`],
       answers: [['1/3', '1/3'], ['2/3', '2/3'], ['3/3', '3/3']],
       correct: compared - 1,
-      reason: [`Checked ${compared} of 3 items.`, `已检查 3 个元素中的 ${compared} 个。`],
+      reason: [`Divide the ${compared} cards checked by all 3 cards to get ${compared}/3.`,
+        `已检查 ${compared} 张，除以总数 3，得到 ${compared}/3。`],
     },
   }),
 }])
@@ -47,14 +51,16 @@ export const scanQuestions = defineLessonQuestions<{ compared: number }>([{
 import type { PackMetadata } from '../../knowledge/content'
 import { scanQuestions } from './questions'
 
-export const nodes = []
+export const nodes = [] as const
 export default {
   group: ['Algorithms', '算法'],
   questions: { 'linear-search': scanQuestions.edges },
 } satisfies PackMetadata
 ```
 
-课程把 `scanQuestions.at({ compared: step.index + 1 })` 传给 `KnowledgeLinks`。从图谱进入时，调用 `scanQuestions.locate(id, steps.length, i => ({ compared: i + 1 }))`，返回非负值就跳到对应帧。图谱上的提问和回到原题时的验算由同一处定义产生。验收时走到第二次比较，返回后答案应为 2/3。[生产课程接入示例](../src/lessons/vector/Workbench.tsx)
+同一组定义的 `.edges` 供图谱使用，`.at(...)` 根据当前输入生成追问和验算，`.locate(...)` 把深链定位到首次满足 `when` 的帧。回程题包含当前目标。即使两次都只翻了两张，换目标后也要重答。这里的三个答案按已看张数排列，选项下标从 0 开始，所以看过两张时，正确下标是 `2 − 1 = 1`。
+
+用新的浏览器标签打开 `/#linear-search?study=share`，应定位到第二张。按默认预设，四枚筹码有三枚写着 A，选择 `0.75` 后点「带着结果返回」。这次查找翻过 7、2 两张牌，一共三张，所以选 `2/3`。改找 `4`，到末帧再追问。现在三张都已翻过，答案应是 `3/3`。再按[ELI5 验收指南](eli5-review.zh-CN.md)核对返回时的高亮、输入和讲解。[生产课程接入示例](../src/lessons/vector/Workbench.tsx)
 
 ## 怎样表达两个知识点的关系
 

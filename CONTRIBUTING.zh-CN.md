@@ -35,45 +35,98 @@ npm run dev
 
 每篇实验负责自己的输入、算法、步骤和画面。对于按步骤推进的实验，共用播放器控制播放速度与当前步骤下标。涉及模拟时间时，由本课提供事件的时间戳。画面、文字和数字都读取同一步骤，读者后退时才能还原整个现场。
 
-下面用线性查找示例说明怎样添加可运行的实验，并连接一个前置知识点。
+以三张牌为例。读者应当能解释，为什么找 `2` 只检查两张，找 `4` 却要检查全部三张。先写下两条预期路径，再按[ELI5 验收指南](docs/eli5-review.zh-CN.md)逐帧对照。
 
-**1. 创建 `src/lessons/linear-search/Lesson.tsx`。** 示例逐项比较并记录过程，遇到目标值时停止。
+**1. 创建 `src/lessons/linear-search/Lesson.tsx`。** 每次只比较一张。划掉已排除的牌，标出当前牌，在 `data-step-cue` 中写出比较和下一步。让讲解和播放器共用一个 `data-experiment` 容器，手动步进时播放器就能找到讲解。换目标时先回到第一张。
 
 ```tsx
+import { lessonLooks } from '../../content/search/firstLook'
+import { scanQuestions } from '../../content/search/questions'
 import { useLanguage } from '../../i18n/Language'
+import { KnowledgeLinks } from '../../knowledge/KnowledgeLinks'
+import { useLessonState } from '../../knowledge/useLessonState'
 import { Playback, usePlayback } from '../../player/Playback'
-import type { LessonInfo } from '../registry'
+import { FirstGuess } from '../../ui/FirstGuess'
+import type { LessonInfo } from '../definition'
 
-const values = [7, 2, 9]
-const target = 2
+const cards = [7, 2, 9]
 
-function traceSearch() {
+function traceSearch(target: number) {
   const steps = []
-  for (const [index, value] of values.entries()) {
-    steps.push({ index, value, found: value === target })
-    if (value === target) break
+  for (const [index, value] of cards.entries()) {
+    const found = value === target
+    steps.push({ index, value, found })
+    if (found) break
   }
   return steps
 }
 
-const steps = traceSearch()
-
 export default function Lesson({ lesson }: { lesson: LessonInfo }) {
   const { t } = useLanguage()
+  const [target, setTarget] = useLessonState('target', 2)
+  const steps = traceSearch(target)
   const player = usePlayback(steps.length)
-  const step = steps[player.index]
+  const { index, value, found } = steps[player.index]
+  const contextAt = (i: number) => ({ target, compared: i + 1 })
+  const action = found
+    ? t('Match. Stop here.', '找到了，就停在这里。')
+    : index + 1 === cards.length
+      ? t('No cards left. The number is missing.', '已经看完，找不到这个数。')
+      : t('No match. Try the next card.', '不相等，接着看下一张。')
+
   return (
     <main>
       <h1>{lesson.title}</h1>
-      <p>{t('Target', '目标')} {target} · values[{step.index}] = {step.value}</p>
-      <p>{step.found ? t('Found', '已找到') : t('Continue', '继续')}</p>
-      <Playback player={player} />
+      <FirstGuess item={lessonLooks[lesson.id]} />
+      <section data-experiment>
+        <label>
+          {t('Find', '要找的数')}
+          <select value={target} onChange={event => {
+            setTarget(Number(event.target.value))
+            player.seek(0)
+          }}>
+            {[2, 9, 4].map(n => <option key={n}>{n}</option>)}
+          </select>
+        </label>
+        <p>{cards.map((n, i) => (
+          <span key={i}>
+            {i < index ? <s>{n}</s> : i === index ? <mark>{n}</mark> : n}{' '}
+          </span>
+        ))}</p>
+        <p data-step-cue>
+          {t(`Card ${index + 1} of ${cards.length}`, `共 ${cards.length} 张，正看第 ${index + 1} 张`)}
+          {' · '}{value} {found ? '=' : '≠'} {target}. {action}
+        </p>
+        <Playback player={player} />
+      </section>
+      <KnowledgeLinks origin={lesson.id} questions={scanQuestions.at(contextAt(index))}
+        locate={id => {
+          const frame = scanQuestions.locate(id, steps.length, contextAt)
+          if (frame >= 0) player.seek(frame)
+        }} />
     </main>
   )
 }
 ```
 
-**2. 在 `src/content/search/lessons.ts` 创建课程清单。** 导出排序值与双语课程条目。目录使用稳定 ID 生成访问入口。第 3 步会为新主题提供配套的内容包。[向量课清单](src/content/vector/lessons.ts)
+**2. 在 `src/content/search/firstLook.ts` 写开场题。** 两个选项都能查看原因。跳过这道题，实验本身仍要讲清楚为什么停。
+
+```ts
+import type { FirstLook } from '../../knowledge/firstLook'
+
+export const lessonLooks: Record<string, FirstLook> = {
+  'linear-search': {
+    prompt: ['Find the first 2. You turn over 7, then 2. Do you need the last card?',
+      '从左往右找第一张 2。依次翻出 7 和 2，还要翻最后一张吗？'],
+    choices: [['Stop here', '停下来'], ['Turn it over', '继续翻']],
+    correct: 0,
+    why: ['The first card was 7. The second is already the first 2.',
+      '第一张是 7，第二张已经是我们要找的第一张 2。'],
+  },
+}
+```
+
+**3. 在 `src/content/search/lessons.ts` 登记课程。** 目录按 `order` 排序，以稳定 ID 生成路由。[向量课清单](src/content/vector/lessons.ts)
 
 ```tsx
 import { lazy } from 'react'
@@ -98,15 +151,23 @@ export const lessons: RegisteredLesson[] = [{
 }]
 ```
 
-完成第 3 步后，打开开发服务器上的 `/#linear-search`。第一帧比较 7 和目标值 2，点击「下一步」在下标 1 找到 2，点击「上一步」还原第一次比较。刷新该地址，检查直接进入实验的路径。
+**4. 把扫描课程接到分数实验。** 将[接入示例](docs/content-architecture.zh-CN.md#把课程接到另一个学科)的 `questions.ts` 和 `pack.ts` 放进 `src/content/search/`。从第二次比较起，读者可以追问已检查了几分之几。
+
+打开 `/#linear-search`，跳过开场题，用下表手工核对。每次换目标只改这一个输入。
+
+| 目标 | 依次看到的比较 | 为什么停 | 末帧追问并返回 |
+| --- | --- | --- | --- |
+| 2 | 7 ≠ 2，2 = 2 | 第二张就命中，不比较 9 | 2/3 |
+| 9 | 7 ≠ 9，2 ≠ 9，9 = 9 | 最后一张命中 | 3/3 |
+| 4 | 7 ≠ 4，2 ≠ 4，9 ≠ 4 | 已无下一张，未找到 | 3/3 |
+
+找 `4` 时，从末帧退一步。第二张牌应重新高亮，讲解应恢复为「2 ≠ 4，接着看下一张」，此时追问的答案也应回到 2/3。切换语言，核对目标和位置保持不变。
 
 扩展为正式实验时，可以把步骤生成提取为纯函数，用能独立验算的小例子测试。算法测试放在 `src/lessons/<topic>/` 目录下，文件名以 `*.test.ts` 结尾，`npm test` 会自动发现它们。向量检索实验分别提供了[步骤生成](src/lessons/vector/lessonData.ts)、[步骤类型](src/lessons/vector/scene.ts)、[画布](src/lessons/vector/Space.tsx)和[算法测试](src/lessons/vector/trace.test.ts)。
 
 添加多篇系列时，为每篇分配独立、稳定的实验 ID，并登记同一个 `series` ID 和英中双语系列名。目录会按注册顺序把篇目分组。[Transformer 篇目表](src/lessons/transformer/outline.ts)演示了多条路由怎样复用同一个视图和数值模型。
 
 扩展 Nielsen 课程时，在[课程目录](src/lessons/nielsen/catalog.ts)定义双语标题、简介和稳定路由，在相应的 `chN.ts` 中定义计算和分帧。每帧的图、公式与正文共用同一组计算结果。图形和可调参数的类型在[实验接口](src/lessons/nielsen/types.ts)中；第四章的[曲线构造](src/lessons/nielsen/ch4.ts)提供了一个可手算的例子。两份练习索引中的四列表格同时供页面读取，变更时保留离线位置与实验路由，并运行课程测试核对两种语言。[中文练习索引](docs/lessons/nielsen-practice.zh-CN.md)
-
-**3. 把扫描课程接到分数实验。** 在同一内容包中建立 `questions.ts` 和 `pack.ts`。为现有知识点 `share` 声明一次双语问题、适用帧与回程验算。把这组定义的 `.at(...)` 传给课堂界面，把 `.edges` 导出给图谱。跑到第二次比较，用原来的输入验算答案为 2/3。完整代码见[接入示例](docs/content-architecture.zh-CN.md#把课程接到另一个学科)。
 
 ## 验证改动
 
@@ -116,6 +177,8 @@ npm run build
 npx playwright install chromium
 npm run test:e2e
 ```
+
+构建后可用 `npm run test:eli5` 单独复查逐帧交互。提交前还要运行上面的完整测试，并按[ELI5 验收指南](docs/eli5-review.zh-CN.md)检查每一步能否独立看懂。
 
 构建会运行 TypeScript 类型检查，静态站点输出到 `dist/`。Playwright 会在 4196 端口启动构建产物的预览。修改代码后请重新构建，再运行浏览器测试。如果 Linux 开发机缺少浏览器系统依赖，可以使用 CI 的安装命令 `npx playwright install --with-deps chromium`。[浏览器测试](tests/workbench.spec.ts) · [CI 配置](.github/workflows/ci.yml)
 
