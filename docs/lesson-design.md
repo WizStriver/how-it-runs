@@ -4,6 +4,8 @@
 
 ## ELI5 comes first
 
+Use the [ELI5 review guide](eli5-review.md) for every lesson and prerequisite. Before coding, rehearse the example with one changed input. Before merging, replay every frame, check a boundary case, and record what you observed. The guide includes a walkthrough, regression examples and the automated checks.
+
 Assume a curious reader who has never studied the subject. Give them a situation they can reason about before introducing a technical name. Keep the exact computation available so they can explain a second example on their own.
 
 1. **Start with a choice.** Two cups are equally fruity. You prefer a light roast. Which cup would you try? Give enough information for one defensible answer.
