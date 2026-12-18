@@ -13,6 +13,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "screenshots:readme": "npm run build && node scripts/capture-readme.mjs",
     "test:e2e": "playwright test",
+    "test:eli5": "playwright test tests/eli5.spec.ts",
     "content:index": "tsx scripts/generate-content.ts",
     "prebuild": "npm run content:index",
     "pretest": "npm run content:index",
