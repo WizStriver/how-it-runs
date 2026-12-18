@@ -6,10 +6,16 @@ What can a reader or contributor do after this change? Link a related issue if t
 
 ## Verification / 验证
 
-List the checks you ran. For a lesson change, give an input and the step or result a reviewer can check. A screenshot or short recording helps when the visual explanation changes.
+List checks run, failures and untested cases. / 列出运行过的检查、失败项与未验证的范围。
 
-列出实际运行的检查。修改实验时，请提供一组输入和可核对的步骤或结果。视觉表达有变化时，可附截图或短录屏。
+## Lesson evidence / 课程验收
 
-For a prerequisite change, give the original input and question, the value calculated in the smaller experiment, and the answer after returning. Link its knowledge-map entry.
+For each new or revised lesson or concept, copy the block below or link equivalent evidence. Answer in either language. Delete this section for unrelated changes. [Review guide](https://github.com/WizStriver/how-it-runs/blob/main/docs/eli5-review.md)
 
-涉及知识依赖时，请给出原输入与原问题、基础实验算出的值、返回后据此得到的答案，以及相应知识图谱入口。
+每篇新增或修改的课程、基础实验各填一份，也可链接等价记录。任选中英文填写。无关改动可删去本节。[验收指南](https://github.com/WizStriver/how-it-runs/blob/main/docs/eli5-review.zh-CN.md)
+
+- Route, initial input and frame after skipping the opening / 入口、原输入、跳过开场题后要看的帧
+- Visible operation and independently derived result or source / 画面中的操作、独立复算过程或可核对的来源
+- One changed input and one boundary case, expected vs observed, what stayed fixed / 改一项输入，再试一个边界，分别写出预期、实测与不变量
+- Question → linked experiment → answer back on the original input, or explain why no detour is needed / 原问题 → 图谱中的基础实验 → 回来怎样解原题，或说明为什么无需下钻
+- Both languages, narrow screen, reverse, keyboard, pause and reduced motion. Link the regression test and any visual evidence / 双语、窄屏、回退、键盘、暂停和减弱动效的检查结果，附回归测试和画面证据
