@@ -13,9 +13,16 @@ body:
     id: experiment
     attributes:
       label: "A small, runnable example / 一个可运行的小例子"
-      description: "Give a small input and a decision worth pausing at. What can the reader change, and where can they see the consequence? / 给出一个小输入，以及值得暂停的一步。读者能改什么，又能在哪里看到后果？"
+      description: "Skip the opening question. Show one input, the operation and its result. Change one thing. What moves and what stays fixed? / 跳过开场题，用一组输入演示一次操作和结果。只改一个条件，什么会变，什么保持不变？"
+      placeholder: "Find 2 in [7, 2, 9]. After 7 fails, 2 matches. Change the target to 4 and the search must check all three."
     validations:
       required: true
+  - type: textarea
+    id: prerequisite
+    attributes:
+      label: "Where could a beginner get stuck? / 新手可能在哪一步卡住？"
+      description: "Name the question at that step, a smaller example that answers it, and how to use the answer back in the lesson. / 写下这一步的具体疑问、能解开它的小例子，以及回到原题后怎样用上答案。"
+      placeholder: "Why 2/3? Mark the two cards already checked and count all three. Return to the search and explain the fraction."
   - type: textarea
     id: reference
     attributes:
